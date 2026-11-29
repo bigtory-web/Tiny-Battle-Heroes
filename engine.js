@@ -504,7 +504,7 @@
         // 대상: 없거나 죽었거나, 상대에 도발이 걸렸으면 다시 골라요
         var taunting = alive(foes(u)).some(function (x) { return tauntsMe(x, u); });
         if (!u.tgt || !u.tgt.alive || (taunting && !tauntsMe(u.tgt, u) && !(u.tbT > 0)) || (!taunting && u.tgt.h.mob !== 'goblin' && nearGoblin(u))) u.tgt = pickTarget(u);
-        if (JP(u).blinkTo && u.tgt && !u.blinkDone && !(u.stats.dealt > 0) && !(u.tgt.taunt > 0) && !u.tgt.h.mob && !(u.root > 0) && dist(u, u.tgt) > u.reach) { /* 2026-11-27 암살자: 첫 공격 전에 한 번만, 체력 가장 낮은 적 등 뒤로 순간이동(도발·몹·묶임은 제외) (사용자: "첫 공격 시 체력이 가장 낮은 적에게로") */
+        if (JP(u).blinkTo && u.tgt && !u.blinkDone && t >= (JP(u).blinkAt || 0) /* 2026-11-29 blinkAt초 뒤부터(사용자: "특성을 1초 후에 발동되게") */ && !(u.stats.dealt > 0) && !(u.tgt.taunt > 0) && !u.tgt.h.mob && !(u.root > 0) && dist(u, u.tgt) > u.reach) { /* 2026-11-27 암살자: 첫 공격 전에 한 번만, 체력 가장 낮은 적 등 뒤로 순간이동(도발·몹·묶임은 제외) (사용자: "첫 공격 시 체력이 가장 낮은 적에게로") */
           u.blinkDone = true; var jf = u.tgt.x >= u.x ? 1 : -1, jx = u.x, jy = u.y; u.x = u.tgt.x + jf * 30; u.y = u.tgt.y; u.face = -jf; if (rec) log.push({ t: t, kind: 'jobBlink', uid: u.uid, to: u.tgt.uid, fx: jx, fy: jy }); }
         var tg = u.tgt; if (tg && dist(u, tg) > u.reach) { /* 2026-11-26: 대상이 막혀 못 닿으면 사거리 안의 적부터 쳐요(같은 편이 안 비켜 주니 갇히지 않게) */ var nr = alive(foes(u)).filter(function (x) { return dist(u, x) <= u.reach && x.h.mob !== 'chest'; })[0]; if (nr && !(tg.taunt > 0) && !(B.jobTarget && B.jobTarget[u.h.job])) tg = u.tgt = nr; } /* 2026-11-27: 자기 대상 규칙이 있는 직업(궁수 먼 적·암살자 약한 적)은 걷다가 바꾸지 않음, 막히면 아래 stuck 규칙만 (사용자: "궁수·암살자만") */
         if (tg && dist(u, tg) > u.reach && tg.h.mob !== 'goblin' && (B.crowd || {}).stuck) { /* 2026-11-26: 대상 쪽으로 가는데 가까워지지 않으면(아군에 막힘) crowd.stuck초 뒤 다른 적으로 바꿔요 */ var dNow = dist(u, tg); u.stuckT = (u.lastTg === tg && u.lastD != null && dNow >= u.lastD - 0.5) ? (u.stuckT || 0) + B.dt : 0; u.lastTg = tg; u.lastD = dNow;
@@ -1038,7 +1038,7 @@
     function startHero() { var id = R.startHero; if (campfireAtStart(data)) { var ids = rollCampfire(data, rnd, 1); id = ids.splice(lootPick(data, ids, 1, rnd), 1)[0]; events.campfire.seen++; for (var sp = 1; sp < (data.events.campfire.startPicks || 1) && ids.length; sp++) { var x2 = ids.splice(lootPick(data, ids, 1, rnd), 1)[0]; newUnit(units, x2, 1); levels[x2] = data.startLevel; } } newUnit(units, id, 1); levels[id] = data.startLevel;
       startExtras(data, rnd, [id]).forEach(function (x) { newUnit(units, x, 1); levels[x] = data.startLevel; }); }
     var log = [], attempts = 0, battleTime = 0, idleTime = 0, seed = (opts.seed || 1) * 7919, rnd = makeRng(seed + 5);
-    var recruits = { new: 0, merge: 0, star: 0, max: 0, dropped: 0 }, skills = [], pads = {}, xp = 0, plv = 1, shop = rollShop(data, rnd, 1), rerolls = 0, sold = 0, spent = 0, stuck = false, mana = 0, manaGot = 0, manaSpent = 0;
+    var recruits = { new: 0, merge: 0, star: 0, max: 0, dropped: 0 }, skills = [], pads = {}, xp = 0, mimicXp = 0, plv = 1, shop = rollShop(data, rnd, 1), rerolls = 0, sold = 0, spent = 0, stuck = false, mana = 0, manaGot = 0, manaSpent = 0;
     // 상점 봇: 진열된 것 중 살 수 있는 걸 앞에서부터 사요. 반환: 산 개수
     function shopping() { var n = 0, again = true;
       while (again) { again = false;
@@ -1058,7 +1058,7 @@
     // 체력이 0이 되면 판 전체를 처음(1-1)으로: 영웅·스킬·골드·마나스톤·경험치를 모두 잃어요
     function resetRun() { runs.push({ best: best, time: time - runStart }); runStart = time;
       units.length = 0; levels = {}; startHero();
-      skills.length = 0; pads = {}; gold = C.startGold || 0; mana = 0; xp = 0; plv = 1; stage = 0; best = 0; tries = 0; streak = 0; bellPaidN = 0; life = LF.max; stood = false; lastHp = 0; crys = crystalStart(data, rnd) || []; crysCells = crystalCells(data, rnd); shop = rollShop(data, rnd, 1, skills); shopH = rollShopHeroes(data, rnd, 1, 0); }
+      skills.length = 0; pads = {}; gold = C.startGold || 0; mana = 0; xp = 0; mimicXp = 0; plv = 1; stage = 0; best = 0; tries = 0; streak = 0; bellPaidN = 0; life = LF.max; stood = false; lastHp = 0; crys = crystalStart(data, rnd) || []; crysCells = crystalCells(data, rnd); shop = rollShop(data, rnd, 1, skills); shopH = rollShopHeroes(data, rnd, 1, 0); }
     var lastHp = 0, bells = { rung: 0, lost: 0 }, fails = [], bellPaidN = 0; // bellPaidN: 이 판에서 골드를 이미 받은 종 횟수 // fails[n] = 스테이지 n에서 진 횟수
     var crys = crystalStart(data, rnd) || [], crysCells = crystalCells(data, rnd); // 2026-11-27 봇: 수정 슬롯(수정 상인 전엔 시작 수정만)
     var potions = []; // 2026-11-26 봇: 들고 있는 물약 id(최대 player.potion, 레벨별). 다음 일반 전투에 모두 마셔요
@@ -1111,7 +1111,7 @@
         var mmres = battle(data, padTeam(team, pads), st.team, { seed: seed + attempts * 31, modules: opts.modules, skills: skills, enemySkills: [] }); attempts++; time += mmres.time; battleTime += mmres.time;
         events.mimic = events.mimic || {}; events.mimic.seen = (events.mimic.seen || 0) + 1; events.mimic.gold = events.mimic.gold || 0; events.mimic.killed = events.mimic.killed || 0;
         mobLoot(st, mmres.units).forEach(function (key) { var mk = lootParse(key); if (mk.type === 'g') { gold += mk.amt; events.mimic.gold += mk.amt; } else if (mk.type === 's' && canTake(data, skills, mk.id, data.player ? perk(data, plv).skillSlots : 0)) takeSkill(data, skills, mk.id); });
-        events.mimic.killed += mmres.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length;
+        var mk2 = mmres.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length; events.mimic.killed += mk2; if (data.player) mimicXp += (data.player.xpPerKill || 1) * mk2; /* 2026-11-29 미믹 1마리당 경험치(화면과 같게, 사용자: "1마리당 1씩 줘"). shortcut: 다음 전투 경험치에 합쳐 레벨업(상점 한 번은 예전 레벨), 바로 올려야 하면 레벨업 처리를 함수로 빼기 */
         shop = rollShop(data, rnd, plv, skills, units.map(function (x) { return x.id; })); rerolls = 0; continue; }
       if (ev && ev.kind === 'mobs') { // 몹 무리 판: 지지 않아요. 몹을 쓰러뜨리면 그 몹의 drops 칸 중 1개를 받고 넘어가요
         var mres = battle(data, padTeam(team, pads), st.team, { seed: seed + attempts * 31, modules: opts.modules, skills: skills, enemySkills: [] }); attempts++; time += mres.time; battleTime += mres.time;
@@ -1133,7 +1133,7 @@
       var plvAt = plv; // 클리어 골드·전리품은 화면처럼 전투 시작 때 레벨로 (2026-11-24)
       var res = battle(data, padTeam(team, pads), st.team, { seed: seed + attempts * 31, modules: opts.modules, skills: skills, enemySkills: st.skills, curse: st.curse, potions: potions.map(function (id) { return { id: id }; }), crystal: crysCells ? { cells: crysCells, ids: crys.filter(Boolean), more: st.crystalMore } : null }); if (potions.length) { events.potionDrunk = (events.potionDrunk || 0) + potions.length; potions = []; } // 물약은 마신 전투가 끝나면 사라져요
       attempts++; tries++; time += res.time; battleTime += res.time;
-      if (data.player) { var gx = data.player.xpPerKill * res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length; if (!res.win) gx = Math.max(gx, data.player.xpLoseMin || 0); xp += gx; var plv0 = plv; plv = playerLevel(data, xp).level; if (LF && LF.perLevel) life += (plv - plv0) * LF.perLevel;
+      if (data.player) { var gx = data.player.xpPerKill * res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length; if (!res.win) gx = Math.max(gx, data.player.xpLoseMin || 0); xp += gx + mimicXp; mimicXp = 0; var plv0 = plv; plv = playerLevel(data, xp).level; if (LF && LF.perLevel) life += (plv - plv0) * LF.perLevel;
         for (var lp = plv0; lp < plv && data.player.levelPick; lp++) { var LK = levelPickKind(data, lp + 1, units, skills); // 레벨마다 하나만, 번갈아
           if (LK === 'relic') { var rid = levelPickRoll(data, rnd, 'relic', units, skills); if (rid) { takeSkill(data, skills, rid); recruits.lvRelic = (recruits.lvRelic || 0) + 1; } } else if (LK === 'skill') { var sid2 = levelPickRoll(data, rnd, 'skill', units, skills); if (sid2 != null && skillUp(data, units, sid2)) recruits.lvSkill = (recruits.lvSkill || 0) + 1; } } }
       if (res.win) { shop = rollShop(data, rnd, plv, skills, units.map(function (x) { return x.id; }), stage + 1); shopH = rollShopHeroes(data, rnd, plv, stage + 1); rerolls = 0; // 판을 깨야 상점이 새로 채워져요

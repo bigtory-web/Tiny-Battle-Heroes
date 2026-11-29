@@ -1,6 +1,6 @@
 {
  "seeds": 120,
- "at": "2026-11-29T07:38:43.545Z",
+ "at": "2026-11-29T14:10:54.388Z",
  "heroes": [
   {
    "name": "블레이크",
@@ -23,17 +23,6 @@
    "casts": 1.89,
    "at100": 1.08,
    "note": "3번 안 나옴 → 2번"
-  },
-  {
-   "name": "셰이드",
-   "job": "assassin",
-   "grade": 4,
-   "want": 2,
-   "tier": 2,
-   "cost": 70,
-   "casts": 1.15,
-   "at100": 0.82,
-   "note": ""
   },
   {
    "name": "아이리스",
@@ -91,17 +80,6 @@
    "note": ""
   },
   {
-   "name": "트레사",
-   "job": "assassin",
-   "grade": 3,
-   "want": 2,
-   "tier": 2,
-   "cost": 15,
-   "casts": 1.45,
-   "at100": 0.33,
-   "note": ""
-  },
-  {
    "name": "헬가",
    "job": "archer",
    "grade": 4,
@@ -124,17 +102,6 @@
    "note": ""
   },
   {
-   "name": "스파키",
-   "job": "assassin",
-   "grade": 2,
-   "want": 2,
-   "tier": 2,
-   "cost": 20,
-   "casts": 1.19,
-   "at100": 0.28,
-   "note": ""
-  },
-  {
    "name": "러시",
    "job": "warrior",
    "grade": 1,
@@ -144,17 +111,6 @@
    "casts": 1.86,
    "at100": 1.11,
    "note": ""
-  },
-  {
-   "name": "섀도",
-   "job": "assassin",
-   "grade": 1,
-   "want": 3,
-   "tier": 2,
-   "cost": 20,
-   "casts": 1.29,
-   "at100": 0.17,
-   "note": "3번 안 나옴 → 2번"
   },
   {
    "name": "엠버",
@@ -177,17 +133,6 @@
    "casts": 1.93,
    "at100": 1.06,
    "note": ""
-  },
-  {
-   "name": "지프",
-   "job": "assassin",
-   "grade": 2,
-   "want": 3,
-   "tier": 2,
-   "cost": 20,
-   "casts": 2.03,
-   "at100": 0.38,
-   "note": "3번 안 나옴 → 2번"
   },
   {
    "name": "로빈",
@@ -245,28 +190,6 @@
    "note": ""
   },
   {
-   "name": "레이븐",
-   "job": "assassin",
-   "grade": 4,
-   "want": 3,
-   "tier": 2,
-   "cost": 70,
-   "casts": 1.09,
-   "at100": 0.81,
-   "note": "3번 안 나옴 → 2번"
-  },
-  {
-   "name": "더크",
-   "job": "assassin",
-   "grade": 3,
-   "want": 2,
-   "tier": 2,
-   "cost": 15,
-   "casts": 1.22,
-   "at100": 0.3,
-   "note": ""
-  },
-  {
    "name": "캐넌",
    "job": "archer",
    "grade": 3,
@@ -300,17 +223,6 @@
    "note": ""
   },
   {
-   "name": "데미안",
-   "job": "assassin",
-   "grade": 4,
-   "want": 2,
-   "tier": 2,
-   "cost": 35,
-   "casts": 1.27,
-   "at100": 0.8,
-   "note": ""
-  },
-  {
    "name": "게일",
    "job": "archer",
    "grade": 4,
@@ -319,6 +231,94 @@
    "cost": 25,
    "casts": 1.91,
    "at100": 1.05,
+   "note": ""
+  },
+  {
+   "name": "셰이드",
+   "job": "assassin",
+   "grade": 4,
+   "want": 2,
+   "tier": 2,
+   "cost": 45,
+   "casts": 2.09,
+   "at100": 1.13,
+   "note": ""
+  },
+  {
+   "name": "트레사",
+   "job": "assassin",
+   "grade": 3,
+   "want": 2,
+   "tier": 2,
+   "cost": 45,
+   "casts": 1.99,
+   "at100": 1.18,
+   "note": ""
+  },
+  {
+   "name": "스파키",
+   "job": "assassin",
+   "grade": 2,
+   "want": 2,
+   "tier": 2,
+   "cost": 15,
+   "casts": 1.77,
+   "at100": 0.76,
+   "note": ""
+  },
+  {
+   "name": "섀도",
+   "job": "assassin",
+   "grade": 1,
+   "want": 3,
+   "tier": 2,
+   "cost": 15,
+   "casts": 2.01,
+   "at100": 0.88,
+   "note": "3번 안 나옴 → 2번"
+  },
+  {
+   "name": "지프",
+   "job": "assassin",
+   "grade": 2,
+   "want": 3,
+   "tier": 3,
+   "cost": 25,
+   "casts": 3.13,
+   "at100": 1.27,
+   "note": ""
+  },
+  {
+   "name": "레이븐",
+   "job": "assassin",
+   "grade": 4,
+   "want": 3,
+   "tier": 3,
+   "cost": 15,
+   "casts": 2.66,
+   "at100": 1.04,
+   "note": ""
+  },
+  {
+   "name": "더크",
+   "job": "assassin",
+   "grade": 3,
+   "want": 2,
+   "tier": 2,
+   "cost": 50,
+   "casts": 1.98,
+   "at100": 1.07,
+   "note": ""
+  },
+  {
+   "name": "데미안",
+   "job": "assassin",
+   "grade": 4,
+   "want": 2,
+   "tier": 2,
+   "cost": 35,
+   "casts": 2.01,
+   "at100": 1.01,
    "note": ""
   }
  ]
