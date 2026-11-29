@@ -143,6 +143,7 @@
     var magic = false, burning = false; // 지금 피해가 스킬(궁극기·팀 스킬)에서 나왔는지: 로그 hit.mag로 화면이 평타와 색을 구분해요
     var inLink = false; // 영혼 사슬이 서로 끝없이 주고받지 않게
     function hurt(src, dst, mul) {
+      var quiet = noFeed; noFeed = false; /* 2026-11-29 패시브 추가 피해는 맞은 쪽 에너지를 안 채움(사용자: "되돌리고 추가피해만") */
       if (!dst.alive || dst.stone > 0) return 0; // 돌이 된 동안은 피해 없음
       var basic = !magic && !burning;
       if (basic && src.blind > 0 && rand() < (src.blindAmt || 0)) return 0; // 실명: 평타가 빗나가요
@@ -174,8 +175,8 @@
       var gd = guardOf(dst); if (gd) { var share = dmg * gd.pv; dmg -= share; var ga = Math.min(gd.shield, share); gd.shield -= ga; gd.hp -= share - ga; gd.stats.taken += share; if (gd.hp <= 0) die(gd, src); }
       var hadSh = dst.shield > 0, absorbed = Math.min(dst.shield, dmg); dst.shield -= absorbed; dmg -= absorbed;
       dst.hp -= dmg; src.stats.dealt += dmg + absorbed; dst.stats.taken += dmg + absorbed;
-      if (dst.trig) { if (dst.trig.kind === 'struck') dst.energy = Math.min(dst.enMax, dst.energy + dst.enMax / dst.trig.n); } // 발동 타입: 피격 N회마다
-      else if (EN.onHitScale && JP(dst).hitEnergy) /* 2026-11-29 맞아서 차는 에너지는 기사만(사용자: "맞으면 피 차지마. 기사의 특권임.") */ dst.energy = Math.min(dst.enMax, dst.energy + (dmg / dst.maxHp) * EN.onHitScale * JP(dst).hitEnergy * (dst.enMul || 1)); // 기사: 맞으면 차는 에너지 배
+      if (quiet) {} else if (dst.trig) { if (dst.trig.kind === 'struck') dst.energy = Math.min(dst.enMax, dst.energy + dst.enMax / dst.trig.n); } // 발동 타입: 피격 N회마다
+      else if (EN.onHitScale) dst.energy = Math.min(dst.enMax, dst.energy + (dmg / dst.maxHp) * EN.onHitScale * (JP(dst).hitEnergy || 1) * (dst.enMul || 1)); // 기사: 맞으면 차는 에너지 배
       if (rec) log.push({ t: t, kind: 'hit', from: src.uid, to: dst.uid, amt: Math.round(dmg + absorbed), crit: crit || undefined, mag: magic || undefined, burn: burning || undefined });
       if (dst.linkT > 0 && dst.linkTo && dst.linkTo.alive && dst.linkTo.linkT > 0 && !inLink && dmg + absorbed > 0) { inLink = true; var lk = dst.linkTo, la = (dmg + absorbed) * (dst.linkV || 0); lk.hp -= la; (dst.linkSrc || src).stats.dealt += la; lk.stats.taken += la; if (rec) log.push({ t: t, kind: 'skillHit', to: lk.uid, amt: Math.round(la), link: true }); if (lk.hp <= 0) die(lk, dst.linkSrc || src); inLink = false; } /* 2026-11-28 영혼 사슬(헬가): 묶인 짝도 같이 받음 */
       if (dst.hp <= 0) die(dst, src);
@@ -207,6 +208,7 @@
       if (ultSrc === src && ultEl && !burning) { ultHit = true; elemHit(src, dst, dmg, ultEl); }
       return dmg;
     }
+    var noFeed = false; function extraHit(u, x) { noFeed = true; hurt(u, x, u.pv); }
     function heal(src, dst, amt) {
       if (!dst.alive) return; if (dst.linkT > 0 && dst.linkNoHeal) return; /* 2026-11-28 헬가 패시브 */ if (dst.lineCare) amt *= 1 + dst.lineCare;
       if (HD.pick === 'on') amt *= Math.max(HD.o.minMul, 1 - (t / B.timeLimit) * (1 - HD.o.minMul));
@@ -396,7 +398,7 @@
       if (u.nextBurn && has(u, 'killBurn')) { u.nextBurn = false; tg.burn = { src: u, left: u.pv, tick: 1 }; }
       if (has(u, 'comboN')) { u.atkC2 = (u.atkC2 || 0) + 1; if (u.atkC2 % (PP(u).n || 4) === 0) hurt(u, tg, u.pv); }
       /* 2026-11-29 패시브 다시 설계: 평타 N번째마다(nthChain 옆 적 · nthBolt 무작위 적 · nthDouble 같은 적 · nthPierce 뒤 적), 평타 효과(atkBlind·atkHealAlly·atkVuln·atkStack·atkSlow) */
-      var NK = u.pas && { nthChain: 1, nthBolt: 1, nthDouble: 1, nthPierce: 1, nthSplash: 1, nthAll: 1 }[u.pas.kind] ? u.pas.kind : null; if (NK) { u.nthC = (u.nthC || 0) + 1; if (u.nthC % (u.pas.n || 3) === 0) { if (NK === 'nthSplash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 80)) hurt(u, x, u.pv); }); else if (NK === 'nthAll') alive(foes(u)).forEach(function (x) { hurt(u, x, u.pv); }); else { var OF = alive(foes(u)).filter(function (x) { return x !== tg; }), nt2 = NK === 'nthDouble' ? tg : NK === 'nthBolt' ? (alive(foes(u))[Math.floor(rand() * alive(foes(u)).length)]) : OF.sort(function (a, b) { return dist(a, tg) - dist(b, tg); })[0]; if (nt2 && nt2.alive) hurt(u, nt2, u.pv); } } } /* 2026-11-29 nthSplash 주변 적 · nthAll 적 전체 */
+      var NK = u.pas && { nthChain: 1, nthBolt: 1, nthDouble: 1, nthPierce: 1, nthSplash: 1, nthAll: 1 }[u.pas.kind] ? u.pas.kind : null; if (NK) { u.nthC = (u.nthC || 0) + 1; if (u.nthC % (u.pas.n || 3) === 0) { if (NK === 'nthSplash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 80)) extraHit(u, x); }); else if (NK === 'nthAll') alive(foes(u)).forEach(function (x) { extraHit(u, x); }); else { var OF = alive(foes(u)).filter(function (x) { return x !== tg; }), nt2 = NK === 'nthDouble' ? tg : NK === 'nthBolt' ? (alive(foes(u))[Math.floor(rand() * alive(foes(u)).length)]) : OF.sort(function (a, b) { return dist(a, tg) - dist(b, tg); })[0]; if (nt2 && nt2.alive) extraHit(u, nt2); } } } /* 2026-11-29 nthSplash 주변 적 · nthAll 적 전체 */
       if (has(u, 'atkBlind') && tg.alive && rand() < u.pv) { tg.blind = Math.max(tg.blind || 0, PP(u).dur || 2); tg.blindAmt = Math.max(tg.blind > 0 ? tg.blindAmt || 0 : 0, PP(u).amt || 0.5); }
       if (has(u, 'atkHealAlly')) { var hl = alive(team(u.side)).reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); heal(u, hl, atkOf(u) * u.pv); }
       if (has(u, 'atkVuln') && tg.alive) { var vk = u.pv, vd = PP(u).dur || 2; [tg].concat(alive(foes(u)).filter(function (x) { return x !== tg; }).sort(function (a, b) { return dist(a, tg) - dist(b, tg); }).slice(0, (PP(u).n || 1) - 1)).forEach(function (x) { x.markT = Math.max(x.markT || 0, vd); x.markV = Math.max(x.markV || 0, vk); }); } /* n: 옆 적까지(헬가) */
