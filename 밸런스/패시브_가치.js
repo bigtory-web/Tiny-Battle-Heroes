@@ -1,4 +1,4 @@
-// 영웅별 패시브(3성 스킬) 가치: node 밸런스/패시브_가치.js --job=guardian [--seeds=120] [--off=0] → 밸런스/패시브_가치/<job>.json (2026-11-28) [--fit] 등급 목표에 패시브 위력 맞추기 [--names=]
+// 영웅별 패시브(3성 스킬) 가치: node 밸런스/패시브_가치.js --job=guardian [--seeds=120] [--off=0] → 밸런스/패시브_가치/<job>.json (2026-11-28) [--fit] 등급 목표에 패시브 위력 맞추기 [--names=] [--slope] 기울기로 환산(시험)
 // 궁극기_맞추기.js와 같은 측정(실제 길이 전투 + 크게 섞기 + 기준 팀원 고정)을 전원 3성으로, 그 영웅만 패시브를 끈 쪽(engine spec.noPas)과 비교
 // 결과: 패시브 = 그 영웅 체력·공격·방어를 몇 % 올린 것과 같은지(사용자가 목표를 정하기 전 지금 값 보기)
 process.chdir(require('path').join(__dirname, '..'));
@@ -26,8 +26,8 @@ function score(t0, idx, m) { let w = 0, n = 0; for (let s = 1 + OFF; s <= SEEDS 
   const r = rng(s * 977 + 11); b.A.forEach((u, i) => { const fh = 1 - JIT + 2 * JIT * r(), fa = 1 - JIT + 2 * JIT * r(); [u, b.E[i]].forEach(v => { v.maxHp *= fh * HPK; v.hp *= fh * HPK; v.atk *= fa; }); });
   const X = sw ? b.E : b.A, Y = sw ? b.A : b.E, M0 = X.reduce((a, u) => a + u.maxHp, 0); allUp(Y[idx], m);
   while (!b.result && b.time < 90) b.step(); const left = S => S.reduce((a, u) => a + Math.max(0, u.alive ? u.hp : 0), 0); w += (left(X) - left(Y)) / M0; n++; } return 0.5 + w / n; }
-const ITER = 10, MLO = -0.6, MHI = 6;
-function lvEquiv(t, idx) { const f = m => score(t, idx, m); let lo = MLO, hi = MHI; if (f(0) > 0.5) lo = 0; else hi = 0; /* 2026-11-28 궁극기 켬이 이기면 0 위로만(팀원 섞기로 생기는 거꾸로 구간을 피함) */ if (f(hi) > 0.5) return Infinity; if (f(lo) < 0.5) return -Infinity;
+const SLOPE = process.argv.includes('--slope'), ITER = 10, MLO = -0.6, MHI = 6;
+function lvEquiv(t, idx) { const f = m => score(t, idx, m); if (SLOPE) { /* 2026-11-29 --slope: 비기는 점 대신 기울기로 환산 = (패시브 켠 우세) ÷ (상대 -30%~+100% 평균 기울기). 곡선이 평평해도 값이 안 튐 */ const a = f(0) - 0.5, k = (f(-0.3) - f(1)) / 1.3; if (k < 0.01) return a > 0 ? Infinity : -Infinity; return GL * (a / k) / G; } let lo = MLO, hi = MHI; if (f(0) > 0.5) lo = 0; else hi = 0; /* 2026-11-28 궁극기 켬이 이기면 0 위로만(팀원 섞기로 생기는 거꾸로 구간을 피함) */ if (f(hi) > 0.5) return Infinity; if (f(lo) < 0.5) return -Infinity;
   for (let i = 0; i < ITER; i++) { const m = (lo + hi) / 2; if (f(m) > 0.5) lo = m; else hi = m; } return GL * (lo + hi) / 2 / G; }
 // 능력치 가격표(최신 기록): 1레벨 = 그 영웅 체력·공격·방어 점수 × G/GL
 const pF = REC.list('능력치_가격').pop(), PR = JSON.parse(fs.readFileSync(path.join(REC.DIR, pF), 'utf8'));
