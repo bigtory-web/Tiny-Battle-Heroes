@@ -39,6 +39,8 @@ function ratio(h, pow) { const hh = D.heroes.find(x => x.id === h.id); hh.ultPow
 const FIT = process.argv.includes('--fit'), PT = [10, 20, 40, 60] /* 2026-11-28 처음 25·50·100·150 → 65명 중 10명만 맞아 낮춤(사용자: "범위를 일단 낮춰야겠네 … a로") */, IDS = arg('names', '') ? arg('names').split(',') : null;
 const pctOf = h => { const base = teamFor(h.job), idx = base.findIndex(x => x.id === B_(REP[h.job])), t1 = base.map((x, i) => i === idx ? { ...x, id: h.id } : x); const lv = lvEquiv(t1, idx); return Math.abs(lv) === Infinity ? lv * 999 : Math.round(lv * G / GL * 1000) / 10; };
 const L = heroes.filter(h => h.job === JOB_ && (!IDS || IDS.includes(h.name))), t0 = Date.now(), OUT = [];
+// --set='[{"dur":0.5},{"pow":1,"v":0.4}]' (--names 한 명): 패시브 숫자 후보를 차례로 재기만 함(pow = pasPow)
+if (arg('set', '')) { const hh = D.heroes.find(x => x.id === L[0].id), P0 = hh.passive, w0 = hh.pasPow; for (const c of JSON.parse(arg('set'))) { const { pow, ...f } = c; hh.passive = { ...P0, ...f }; hh.pasPow = pow || w0; console.log(L[0].name, '목표', PT[(L[0].grade || 1) - 1], JSON.stringify(c), '→', pctOf(L[0]) + '%'); } process.exit(0); }
 for (const h of L) { const hh = D.heroes.find(x => x.id === h.id), p00 = hh.pasPow || 1, tgt = PT[(h.grade || 1) - 1], tries = [];
   const ev = p => { hh.pasPow = p; const r = pctOf(h); tries.push([Math.round(p * 1000) / 1000, r]); process.stderr.write(h.name + ' ×' + p.toFixed(2) + ' → ' + r + '% (목표 ' + tgt + ')\n'); return r; };
   let r0 = ev(p00), res = { pow: p00, pct: r0 };

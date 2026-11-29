@@ -336,7 +336,7 @@
       else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { heal(u, lo, dmg * F.heal); trig('heal', u); } }
       else if (el === 'dark' && tg.alive && rand() < F.chance) { tg.stun = Math.max(tg.stun || 0, F.dur); if (rec) log.push({ t: t, kind: 'fx', fx: 'stun', uid: tg.uid }); trig('stun', u); } }
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
-      if (x.burn) { x.burn.left -= B.dt; x.burn.tick -= B.dt; if (x.burn.tick <= 0) { x.burn.tick += 1; var bs = x.burn.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; hurt(bs, x, EFX.fire.mul * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1)); /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
+      if (x.burn) { x.burn.left -= B.dt; x.burn.tick -= B.dt; if (x.burn.tick <= 0) { x.burn.tick += 1; var bs = x.burn.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!x.burn.quiet; hurt(bs, x, EFX.fire.mul * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1)); /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
           holders(bs.side, 'burnEnergy').forEach(function (h) { alive(team(bs.side)).forEach(function (y) { gainEnergy(y, h.pv); }); }); }
         if (x.burn.left <= 0 || !x.alive) x.burn = null; }
       if (x.fstT > 0) { x.fstT -= B.dt; if (x.fstT <= 0) x.fst = 0; }
@@ -451,7 +451,7 @@
         if (u.bShT > 0) { u.bShT -= B.dt; if (u.bShT <= 0) { u.shield = Math.max(0, u.shield - (u.bSh || 0)); u.bSh = 0; } } // 바위곰: 1초 보호막이 사라져요
         if (PP(u).every) { var EP = PP(u); u.evT = (u.evT || 0) + B.dt; if (u.evT >= EP.every) { u.evT -= EP.every; var pk = EP.kind, mt = alive(team(u.side));
           if (pk === 'teamShieldEvery') mt.forEach(function (x) { addShield(x, x.maxHp * u.pv); });
-          else if (pk === 'burnAllEvery') alive(foes(u)).forEach(function (x) { x.burn = { src: u, left: Math.max(x.burn ? x.burn.left : 0, u.pv), tick: x.burn ? x.burn.tick : 1 }; }); /* 2026-11-29 볼란·칸델라 */
+          else if (pk === 'burnAllEvery') alive(foes(u)).forEach(function (x) { x.burn = { src: u, left: Math.max(x.burn ? x.burn.left : 0, u.pv), tick: x.burn ? x.burn.tick : 1, quiet: x.burn ? x.burn.quiet : true }; }); /* 2026-11-29 볼란·칸델라 · quiet: 이 화상은 에너지를 안 채움(이미 걸린 다른 화상은 그대로) */
           else if (pk === 'slowAllEvery') alive(foes(u)).forEach(function (x) { x.slow = Math.max(x.slow || 0, EP.dur || 2); x.slowAmt = Math.max(x.slow > 0 ? x.slowAmt || 0 : 0, Math.min(0.8, u.pv)); }); /* 네베 */
           else if (pk === 'stealthCrit') u.stealth = Math.max(u.stealth || 0, EP.dur || 1); /* 셰이드: 잠깐 숨기 */
           else if (pk === 'teamEnergyEvery') mt.forEach(function (x) { if (x !== u) gainEnergy(x, u.pv); }); /* 2026-11-29 테티스 */
@@ -531,7 +531,7 @@
         if (!ultReady || (u.h.ult && u.h.ult.onTop)) { /* 2026-11-28 onTop: 궁극기 + 평타(녹스) */ if (TG === 'lowest' || TG === 'random') { var nt = pickTarget(u); if (nt && dist(u, nt) <= u.reach) tg = u.tgt = nt; }
           magic = false; var am = 1; if (u.boostN > 0) { am *= 1 + u.boostV; u.boostN--; } if (has(u, 'secondHit')) { u.atkC = (u.atkC || 0) + 1; if (u.atkC % 2 === 0) am *= 1 + u.pv; }
           hurt(u, tg, am); trig('attack', u); u.energy = Math.min(u.enMax, u.energy + (u.trig ? (u.trig.kind === 'hits' ? u.enMax / u.trig.n : 0) : EN.onAttack + (JP(u).attackEnergy || 0)) + (u.tideT > 0 ? u.tideV || 0 : 0)); afterAttack(u, tg); /* 마법사: 평타 때 에너지 더 */ // 발동 타입: N번째 공격마다 에너지
-          if (u.pas && u.pas.kind === 'splash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 70)) hurt(u, x, u.pv); }); }
+          if (u.pas && u.pas.kind === 'splash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 70)) extraHit(u, x); }); }
         if (!alive(E).length) { result = 'win'; break; }
         if (!alive(A).length) { result = 'lose'; break; }
       }
