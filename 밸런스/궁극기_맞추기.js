@@ -1,4 +1,4 @@
-// 영웅별 궁극기 위력(hero.ultPow) 찾기: node 밸런스/궁극기_맞추기.js --job=guardian [--seeds=30] → 밸런스/궁극기_맞추기/<job>.json (2026-11-28) [--names=아이리스,셀레네] 그 영웅만 [--off=100] 시드 묶음 바꾸기 [--rebase] 기준 팀원 다시 찍기
+// 영웅별 궁극기 위력(hero.ultPow) 찾기: node 밸런스/궁극기_맞추기.js --job=guardian [--seeds=30] → 밸런스/궁극기_맞추기/<job>.json (2026-11-28) [--names=아이리스,셀레네] 그 영웅만 [--off=100] 시드 묶음 바꾸기 [--rebase] 기준 팀원 다시 찍기 [--check] 지금 위력 그대로 재기만
 // 목표(궁극기 점수 ÷ 1000, 1성): 직업 평균 기사 60 · 마법사 80 · 서포터 70 · 전사·궁수·암살자 30 (사용자), 등급 한 칸마다 +12% (사용자: "응"), 직업 평균은 그대로
 // 측정: 실제 게임 길이 전투(양쪽 체력 ×0.6, 약 14초) + 크게 섞기(판마다 팀원 무작위 + 자리별 체력·공격 ±25%) — 절벽이 생기지 않게(2026-11-28)
 // 그 영웅만 궁극기를 끈 쪽(engine spec.noUlt)을 몇 레벨 올려야 비기는지 = 궁극기 가치(레벨) → 능력치 가격표 점수 → ÷ 1000
@@ -40,7 +40,7 @@ const IDS = arg('names', '') ? arg('names').split(',') : null, L = heroes.filter
 for (const h of L) { const tgt = TARGET[JOB_] * GF[(h.grade || 1) - 1] / mf, tries = [];
   const ev = p => { const r = ratio(h, p); tries.push([Math.round(p * 1000) / 1000, Math.round(r)]); process.stderr.write(JN[JOB_] + ' ' + h.name + ' 위력 ×' + p.toFixed(2) + ' → ' + Math.round(r) + '% (목표 ' + Math.round(tgt) + '%)\n'); return r; };
   let p0 = D.heroes.find(x => x.id === h.id).ultPow || 1, r0 = ev(p0), res; /* 지금 data.js 위력에서 시작 */
-  if (r0 <= 0 || Math.abs(r0) === 999) res = { pow: null, note: r0 >= 999 ? '못 잼(너무 셈)' : '궁극기가 손해 — 스킬 내용 문제' };
+  if (process.argv.includes('--check')) res = { pow: p0, ratio: Math.round(r0), note: '' }; /* 2026-11-29 --check: 지금 위력 그대로 한 번만 재기 */ else if (r0 <= 0 || Math.abs(r0) === 999) res = { pow: null, note: r0 >= 999 ? '못 잼(너무 셈)' : '궁극기가 손해 — 스킬 내용 문제' };
   else { /* 2026-11-28 로그 이분 탐색(측정이 흔들려도 범위 안에서 안 튐), 가장 가까운 값을 씀 */ let lo = 0.1, hi = 6, best = [p0, r0]; if (r0 < tgt) lo = p0; else hi = p0;
     for (let i = 0; i < 7 && Math.abs(best[1] - tgt) > tgt * 0.07; i++) { const p = Math.sqrt(lo * hi), r = ev(p); if (Math.abs(r - tgt) < Math.abs(best[1] - tgt)) best = [p, r]; if (r < tgt) lo = p; else hi = p; }
     const [p1, r1] = best; res = { pow: Math.round(p1 * 100) / 100, ratio: Math.round(r1) }; if (lo > 5 && r1 < tgt * 0.85) res.note = '위력 ×6으로도 모자람 — 스킬 내용 문제'; if (hi < 0.12 && r1 > tgt * 1.15) res.note = '위력 ×0.1로도 셈 — 스킬 내용 문제'; }
