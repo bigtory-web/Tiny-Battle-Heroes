@@ -2,7 +2,7 @@
  "job": "assassin",
  "seeds": 120,
  "target": 30,
- "at": "2026-11-30T02:09:10.849Z",
+ "at": "2026-11-30T03:10:06.858Z",
  "heroes": [
   {
    "id": "shadow",
@@ -47,36 +47,6 @@
    ],
    "pow": 0.33,
    "ratio": 27,
-   "note": ""
-  },
-  {
-   "id": "valkyrie",
-   "name": "레이븐",
-   "grade": 4,
-   "target": 34,
-   "tries": [
-    [
-     0.35,
-     35
-    ]
-   ],
-   "pow": 0.35,
-   "ratio": 35,
-   "note": ""
-  },
-  {
-   "id": "assassin",
-   "name": "더크",
-   "grade": 3,
-   "target": 31,
-   "tries": [
-    [
-     0.94,
-     31
-    ]
-   ],
-   "pow": 0.94,
-   "ratio": 31,
    "note": ""
   },
   {
@@ -153,24 +123,47 @@
   {
    "id": "spark",
    "name": "지프",
-   "grade": 2,
-   "target": 28,
+   "grade": 1,
+   "target": 26,
    "tries": [
     [
-     0.54,
-     13
-    ],
-    [
-     1.8,
-     49
-    ],
-    [
-     0.986,
-     27
+     0.99,
+     25
     ]
    ],
    "pow": 0.99,
-   "ratio": 27
+   "ratio": 25,
+   "note": ""
+  },
+  {
+   "id": "valkyrie",
+   "name": "레이븐",
+   "grade": 3,
+   "target": 32,
+   "tries": [
+    [
+     0.35,
+     33
+    ]
+   ],
+   "pow": 0.35,
+   "ratio": 33,
+   "note": ""
+  },
+  {
+   "id": "assassin",
+   "name": "더크",
+   "grade": 2,
+   "target": 29,
+   "tries": [
+    [
+     0.94,
+     28
+    ]
+   ],
+   "pow": 0.94,
+   "ratio": 28,
+   "note": ""
   }
  ]
 }

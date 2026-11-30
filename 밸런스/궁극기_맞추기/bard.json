@@ -2,23 +2,8 @@
  "job": "bard",
  "seeds": 120,
  "target": 70,
- "at": "2026-11-30T01:44:07.947Z",
+ "at": "2026-11-30T03:09:59.027Z",
  "heroes": [
-  {
-   "id": "song",
-   "name": "멜로디",
-   "grade": 2,
-   "target": 66,
-   "tries": [
-    [
-     3.25,
-     59
-    ]
-   ],
-   "pow": 3.25,
-   "ratio": 59,
-   "note": ""
-  },
   {
    "id": "sprout",
    "name": "블룸",
@@ -110,21 +95,6 @@
    "note": ""
   },
   {
-   "id": "coral",
-   "name": "코라",
-   "grade": 3,
-   "target": 74,
-   "tries": [
-    [
-     5.67,
-     67
-    ]
-   ],
-   "pow": 5.67,
-   "ratio": 67,
-   "note": ""
-  },
-  {
    "id": "archmage",
    "name": "테티스",
    "grade": 4,
@@ -152,6 +122,36 @@
    ],
    "pow": 4.88,
    "ratio": 86,
+   "note": ""
+  },
+  {
+   "id": "song",
+   "name": "멜로디",
+   "grade": 1,
+   "target": 61,
+   "tries": [
+    [
+     3.25,
+     50
+    ]
+   ],
+   "pow": 3.25,
+   "ratio": 50,
+   "note": ""
+  },
+  {
+   "id": "coral",
+   "name": "코라",
+   "grade": 2,
+   "target": 68,
+   "tries": [
+    [
+     5.67,
+     74
+    ]
+   ],
+   "pow": 5.67,
+   "ratio": 74,
    "note": ""
   }
  ]
