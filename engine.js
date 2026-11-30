@@ -166,7 +166,7 @@
       if (!burning && src.pact && has(src, 'bloodPact')) { src.pact = false; mul *= 1 + src.pv; }
       if (magic && ultSrc === src && src.ultStk) mul *= 1 + src.pv * src.ultStk; // 천둥새: 쌓인 만큼 궁극기가 세져요
       if (B.enrage && t > B.enrage.at) mul *= 1 + B.enrage.perSec * (t - B.enrage.at); // 광폭화: 오래 끌면 양쪽 피해가 점점 커져요
-      var dmg = atkOf(src) * mul * (1 - dst.def / (dst.def + B.defK)) * elemMul(src, dst);
+      var dfE = dst.def * (dst.defT > 0 ? 1 + (dst.defAmt || 0) : 1), dmg = atkOf(src) * mul * (1 - dfE / (dfE + B.defK)) * elemMul(src, dst);
       if (dst.markT > 0) dmg *= 1 + (dst.markV || 0); // 표식: 받는 피해 증가
       if (dst.lineDR) dmg *= 1 - Math.min(0.8, dst.lineDR); // 열 유물: 받는 피해 감소
       if (dst.coralT > 0) dmg *= 1 - (dst.coralDR || 0); /* 2026-11-28 산호 갑옷(코라) */
@@ -225,17 +225,19 @@
       ultimate0(u, ult0, k0, kr0);
       if (!ultHit && u.alive) { var e0 = ultEl; if (e0 === 'forest' || e0 === 'light') elemHit(u, null, atkOf(u), e0); else { var nt = pickTarget(u); if (nt) elemHit(u, nt, atkOf(u), e0); } }
       ultSrc = ps; ultEl = pe; ultHit = ph; }
-    function tauntOn(u, dur) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur); u.tauntSet = n ? alive(foes(u)).sort(function (a, b) { return dist(a, u) - dist(b, u); }).slice(0, n) : null; } /* 2026-11-28 도발은 가까운 적 n명만(등급별 battle.tauntN, 0 = 전부. 사용자: "223") */
-    function tauntsMe(x, u) { return x.taunt > 0 && (!x.tauntSet || x.tauntSet.indexOf(u) >= 0); }
+    function tauntOn(u, dur, r) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur || 0); u.tauntSet = r ? alive(foes(u)).filter(function (x) { return dist(x, u) <= r; }) /* 2026-11-30 r: 주변 r 안의 적(애비 2칸) */ : n ? alive(foes(u)).sort(function (a, b) { return dist(a, u) - dist(b, u); }).slice(0, n) : null;
+      if (B.tauntInstant) { (u.tauntSet || alive(foes(u))).forEach(function (x) { if (x.h.mob) return; x.tgt = u; x.stuckT = 0; x.lastD = null; x.tbT = 0; }); u.tauntSet = []; } } /* 2026-11-30 즉시 도발: 쓰는 순간 대상만 기사로 바꾸고 그 뒤는 평소 규칙(막히면 다른 적). u.taunt는 "도발 뒤 몇 초" 창(애비 에너지 빼앗기)으로만 남음 (사용자: "도발은 즉시야") */ /* 2026-11-28 도발은 가까운 적 n명만(등급별 battle.tauntN, 0 = 전부. 사용자: "223") */
+    function tauntHold(x) { return !B.tauntInstant && x.taunt > 0; } /* 2026-11-30 즉시 도발이면 도발 중이라고 대상을 붙잡지 않음 */
+    function tauntsMe(x, u) { return !B.tauntInstant && x.taunt > 0 && (!x.tauntSet || x.tauntSet.indexOf(u) >= 0); }
     function ultimate0(u, ult0, k0, kr0) {
       magic = true; var U0 = ult0 || u.h.ult, k = k0 || u.uk || 1, kr = kr0 || k0 || u.ukLv || 1, U = {}; for (var q in U0) U[q] = U0[q]; /* 2026-11-28 위력(k: 레벨 × 직업 × 영웅)은 본 효과의 양(피해·회복·보호막)에만, 덤 효과(확률·비율·감소·나눠 받기)는 레벨(kr)만 (사용자: "피해에만 곱하기") */
-      if (U.mul) U.mul *= k; if (U.shieldPct) U.shieldPct *= k; if (U.tick) U.tick *= k; if (U.blast) U.blast *= k; if (U.thorns) U.thorns *= k; if (U.hitMul) U.hitMul *= k; if (U.aoeMul) U.aoeMul *= k; if (U.follow) U.follow *= k; if (U.amount) U.amount *= U.kind === 'seeds' ? k : kr; if (U.dr) U.dr = Math.min(0.8, U.dr * kr); if (U.share) U.share = Math.min(1, U.share * kr); // 궁극기 레벨만큼 세져요
+      if (U.mul) U.mul *= k; if (U.shieldPct) U.shieldPct *= k; if (U.tick) U.tick *= k; if (U.blast) U.blast *= k; if (U.thorns) U.thorns *= k; if (U.hitMul) U.hitMul *= k; if (U.nearMul) U.nearMul *= k; if (U.healPct) U.healPct *= k; if (U.defPct) U.defPct *= k; if (U.aoeMul) U.aoeMul *= k; if (U.follow) U.follow *= k; if (U.amount) U.amount *= U.kind === 'seeds' ? k : kr; if (U.dr) U.dr = Math.min(0.8, U.dr * kr); if (U.share) U.share = Math.min(1, U.share * kr); // 궁극기 레벨만큼 세져요
       var F = alive(foes(u)), T = alive(team(u.side)); u.stats.ults++; if (JP(u).ultEnergy && !(u.trig && u.trig.kind === 'start')) T.forEach(/* 2026-11-28 전투 시작형 궁극기는 서포터 직업 에너지 없음(피프·클라렌, 사용자: A) */function (x) { if (x !== u) gainEnergy(x, JP(u).ultEnergy); }); // 서포터: 궁극기를 쓰면 다른 아군 에너지
       // shortcut: 초월 추가 스킬의 창도 같은 u.win을 써서 기본 스킬 창을 덮어써요, 둘 다 창이 있는 조합이 많아지면 창을 여러 개로 나눠요
       if (U0.win) { u.win = U0.win; u.winT = U0.win.t || 0.5; u.pv = (U0.win.v || 0) * kr; u.pvWin = true; if (U0.win.every) u.evT = 0; if (U0.win.kind === 'comboN') u.atkC2 = 0; if (U0.win.kind === 'hasteStack') u.dStk = 0; } /* 2026-11-29 버그: 궁극기를 쓸 때마다 패시브의 몇 초마다 타이머·평타 횟수·쌓인 공속이 0으로 돌아가던 것 — 창이 같은 종류일 때만 */
       if (rec) log.push({ t: t, kind: 'ult', uid: u.uid, ult: U.kind });
       switch (U.kind) {
-        case 'taunt': tauntOn(u, U.dur); addShield(u, u.maxHp * U.shieldPct); break;
+        case 'taunt': tauntOn(u, U.dur, U.r); if (U.shieldPct) addShield(u, u.maxHp * U.shieldPct); if (U.nearMul) F.forEach(function (x) { if (dist(x, u) <= (U.nearR || 100)) hurt(u, x, U.nearMul); }); /* 2026-11-30 nearMul: 도발하며 주변 적에게 바로 피해(로즈) */ break;
         case 'teamShield': T.forEach(function (x) { addShield(x, U.shieldPct ? x.maxHp * U.shieldPct : atkOf(u) * U.mul); }); /* 2026-11-28 shieldPct: 각 아군 최대 체력 비율(테티스) */ if (U.rally) u.stkAtk = (u.stkAtk || 0) + U.rally * T.length; break;
         case 'strike': { var tg = pickTarget(u); if (tg) { if (U.crit) u.forceCrit = true; hurt(u, tg, U.mul); for (var hi = 1; hi < (U.hits || 1) && tg.alive; hi++) hurt(u, tg, U.mul); /* 2026-11-26 hits: 같은 적을 여러 번(연타 연출) */ if (U.follow && tg.alive) hurt(u, tg, U.follow); if (U.root && tg.alive) tg.root = U.root; } if (U.boost) { u.boostN = U.boostN || 3; u.boostV = U.boost; } break; }
         case 'multi': { var mm = U.mul; if (U.scale === 'missing') mm *= 1 + (1 - u.hp / u.maxHp); if (U.scale === 'low' && u.hp / u.maxHp < 0.3) mm *= 2;
@@ -247,6 +249,8 @@
         case 'barrage': (u.brgL = u.brgL || []).push({ left: U.hits, every: U.every || 0.4, t: 0, mul: U.mul, el: ultEl }); break; /* 2026-11-28 연발 여러 개를 함께(초월로 연발 둘이 붙으면 하나가 덮이던 것) */ // 여러 번 공격: 0.4초마다 1번씩 (첫 발은 바로)
         case 'shieldOne': { var na = T.filter(function (x) { return x !== u; }).sort(function (a, b) { return dist(a, u) - dist(b, u); })[0] || u; addShield(na, na.maxHp * U.shieldPct); break; }
         case 'selfShield': addShield(u, u.maxHp * U.shieldPct); break;
+        case 'selfHeal': heal(u, u, u.maxHp * U.healPct); break; /* 2026-11-30 버클리: 자기 회복 */
+        case 'defUp': u.defT = U.dur; u.defAmt = U.defPct; break; /* 2026-11-30 매디: 몇 초 동안 자기 방어력 +% */
         case 'revive1': { var d1 = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; })[0]; if (d1) reviveU(u, d1, U.pct); else T.forEach(function (x) { addShield(x, atkOf(u) * (U.mul || 1)); }); break; }
         case 'reviveAll': { var ds = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; }); if (ds.length) ds.forEach(function (x) { reviveU(u, x, U.pct); }); else T.forEach(function (x) { heal(u, x, atkOf(u) * (U.mul || 1.5)); }); break; }
         case 'stone': u.stone = U.dur; tauntOn(u, U.dur); u.stoneHeal = U.heal * k; break; // 돌이 풀릴 때 u.pv만큼 회복
@@ -406,7 +410,7 @@
       if (has(u, 'atkStack')) u.kStk = Math.min(u.pas.max || 10, (u.kStk || 0) + 1);
       if ((has(u, 'atkSlow') || has(u, 'atkChill')) && tg.alive) { tg.slow = Math.max(tg.slow || 0, PP(u).dur || 1); tg.slowAmt = Math.max(tg.slowAmt || 0, PP(u).slow || u.pv); }
       if (has(u, 'burnCrit') && tg.alive && !tg.burn) tg.burn = { src: u, left: PP(u).burn || 2, tick: 1 }; }
-    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
+    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
     function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
     // 겹친 유닛끼리 살짝 밀어내요 (같은 편은 더 넓게)
     function separate(all) {
@@ -445,7 +449,7 @@
         var u = all[k]; if (!u.alive) continue; shSrc = u;
         if (EN.perSec && !(u.trig && u.trig.kind === 'start')) u.energy = Math.min(u.enMax, u.energy + EN.perSec * B.dt * (u.enMul || 1));
         if (u.pas && u.pas.kind === 'auraRegen') alive(team(u.side)).forEach(function (x) { if (x.hp < x.maxHp) heal(u, x, x.maxHp * u.pv * B.dt); });
-        ['taunt', 'slow', 'haste', 'buffT', 'stun', 'stealth', 'root', 'blind', 'burnAmp', 'winT', 'markT', 'tbT', 'drumT', 'coralT', 'linkT', 'tideT', 'petCd'].forEach(function (f) { if (u[f] > 0) u[f] = Math.max(0, u[f] - B.dt); }); if (u.stealth > 0) u.hid = true; if (u.pvWin && !(u.winT > 0)) { u.pvWin = false; u.pv = u.pv0 || 0; } /* 2026-11-28 버그: 궁극기 창 값이 패시브 값을 끝까지 덮어쓰던 것 — 창이 끝나면 되돌림. shortcut: 창이 켜진 동안 다른 종류 패시브도 창 값을 읽음, 겹치는 영웅이 문제되면 값을 나눔 */ /* 2026-11-28 drumT 전투 북 · coralT 산호 갑옷 · linkT 영혼 사슬 */
+        ['taunt', 'defT', 'slow', 'haste', 'buffT', 'stun', 'stealth', 'root', 'blind', 'burnAmp', 'winT', 'markT', 'tbT', 'drumT', 'coralT', 'linkT', 'tideT', 'petCd'].forEach(function (f) { if (u[f] > 0) u[f] = Math.max(0, u[f] - B.dt); }); if (u.stealth > 0) u.hid = true; if (u.pvWin && !(u.winT > 0)) { u.pvWin = false; u.pv = u.pv0 || 0; } /* 2026-11-28 버그: 궁극기 창 값이 패시브 값을 끝까지 덮어쓰던 것 — 창이 끝나면 되돌림. shortcut: 창이 켜진 동안 다른 종류 패시브도 창 값을 읽음, 겹치는 영웅이 문제되면 값을 나눔 */ /* 2026-11-28 drumT 전투 북 · coralT 산호 갑옷 · linkT 영혼 사슬 */
         if (u.seed) { u.seed.t -= B.dt; if (u.seed.t <= 0 || u.hp / u.maxHp < 0.5) { var sd0 = u.seed; u.seed = null; if (sd0.src) { heal(sd0.src, u, u.maxHp * sd0.heal); if (has(sd0.src, 'seedRoot')) alive(foes(u)).forEach(function (x) { if (dist(x, u) <= 90) x.root = Math.max(x.root || 0, sd0.src.pv || 1); }); if (rec) log.push({ t: t, kind: 'seedBloom', uid: u.uid, from: sd0.src.uid }); } } } /* 2026-11-28 블룸 새싹 씨앗: 5초 뒤 또는 체력이 반 아래로 떨어지면 핌 */
         if (u.stone > 0) { u.stone -= B.dt; if (u.stone <= 0) { u.stone = 0; heal(u, u, u.maxHp * (u.stoneHeal != null ? u.stoneHeal : u.pv)); u.stoneHeal = null; } u.moving = false; continue; } // 가고일: 돌이 된 동안 아무것도 안 해요
         if (u.bShT > 0) { u.bShT -= B.dt; if (u.bShT <= 0) { u.shield = Math.max(0, u.shield - (u.bSh || 0)); u.bSh = 0; } } // 바위곰: 1초 보호막이 사라져요
@@ -504,11 +508,11 @@
         // 대상: 없거나 죽었거나, 상대에 도발이 걸렸으면 다시 골라요
         var taunting = alive(foes(u)).some(function (x) { return tauntsMe(x, u); });
         if (!u.tgt || !u.tgt.alive || (taunting && !tauntsMe(u.tgt, u) && !(u.tbT > 0)) || (!taunting && u.tgt.h.mob !== 'goblin' && nearGoblin(u))) u.tgt = pickTarget(u);
-        if (JP(u).blinkTo && u.tgt && !u.blinkDone && t >= (JP(u).blinkAt || 0) /* 2026-11-29 blinkAt초 뒤부터(사용자: "특성을 1초 후에 발동되게") */ && !(u.stats.dealt > 0) && !(u.tgt.taunt > 0) && !u.tgt.h.mob && !(u.root > 0) && dist(u, u.tgt) > u.reach) { /* 2026-11-27 암살자: 첫 공격 전에 한 번만, 체력 가장 낮은 적 등 뒤로 순간이동(도발·몹·묶임은 제외) (사용자: "첫 공격 시 체력이 가장 낮은 적에게로") */
+        if (JP(u).blinkTo && u.tgt && !u.blinkDone && t >= (JP(u).blinkAt || 0) /* 2026-11-29 blinkAt초 뒤부터(사용자: "특성을 1초 후에 발동되게") */ && !(u.stats.dealt > 0) && !tauntHold(u.tgt) && !u.tgt.h.mob && !(u.root > 0) && dist(u, u.tgt) > u.reach) { /* 2026-11-27 암살자: 첫 공격 전에 한 번만, 체력 가장 낮은 적 등 뒤로 순간이동(도발·몹·묶임은 제외) (사용자: "첫 공격 시 체력이 가장 낮은 적에게로") */
           u.blinkDone = true; var jf = u.tgt.x >= u.x ? 1 : -1, jx = u.x, jy = u.y; u.x = u.tgt.x + jf * 30; u.y = u.tgt.y; u.face = -jf; if (rec) log.push({ t: t, kind: 'jobBlink', uid: u.uid, to: u.tgt.uid, fx: jx, fy: jy }); }
-        var tg = u.tgt; if (tg && dist(u, tg) > u.reach) { /* 2026-11-26: 대상이 막혀 못 닿으면 사거리 안의 적부터 쳐요(같은 편이 안 비켜 주니 갇히지 않게) */ var nr = alive(foes(u)).filter(function (x) { return dist(u, x) <= u.reach && x.h.mob !== 'chest'; })[0]; if (nr && !(tg.taunt > 0) && !(B.jobTarget && B.jobTarget[u.h.job])) tg = u.tgt = nr; } /* 2026-11-27: 자기 대상 규칙이 있는 직업(궁수 먼 적·암살자 약한 적)은 걷다가 바꾸지 않음, 막히면 아래 stuck 규칙만 (사용자: "궁수·암살자만") */
+        var tg = u.tgt; if (tg && dist(u, tg) > u.reach) { /* 2026-11-26: 대상이 막혀 못 닿으면 사거리 안의 적부터 쳐요(같은 편이 안 비켜 주니 갇히지 않게) */ var nr = alive(foes(u)).filter(function (x) { return dist(u, x) <= u.reach && x.h.mob !== 'chest'; })[0]; if (nr && !tauntHold(tg) && !(B.jobTarget && B.jobTarget[u.h.job])) tg = u.tgt = nr; } /* 2026-11-27: 자기 대상 규칙이 있는 직업(궁수 먼 적·암살자 약한 적)은 걷다가 바꾸지 않음, 막히면 아래 stuck 규칙만 (사용자: "궁수·암살자만") */
         if (tg && dist(u, tg) > u.reach && tg.h.mob !== 'goblin' && (B.crowd || {}).stuck) { /* 2026-11-26: 대상 쪽으로 가는데 가까워지지 않으면(아군에 막힘) crowd.stuck초 뒤 다른 적으로 바꿔요 */ var dNow = dist(u, tg); u.stuckT = (u.lastTg === tg && u.lastD != null && dNow >= u.lastD - 0.5) ? (u.stuckT || 0) + B.dt : 0; u.lastTg = tg; u.lastD = dNow;
-          if (u.stuckT >= B.crowd.stuck && tg.taunt > 0) { /* 도발한 적에게 막혀 못 닿으면 tauntWait초 동안 사거리 안의 다른 적을 쳐요. 2026-11-28: 사거리 안에 없으면 도발한 적을 빼고 평소 규칙으로 다시 골라 그쪽으로 가요(사용자: "도발의 기능이 공격타깃을 바꾸는데 그게 안되면 다시 대상 찾는거지?" / "너가말한대로 고쳐"). 예전: 그대로 서 있었음 */ var nr2 = alive(foes(u)).filter(function (x) { return x !== tg && dist(u, x) <= u.reach && x.h.mob !== 'chest' && !(x.stealth > 0); })[0] || pickTarget(u, tg); if (nr2) { u.tbT = B.crowd.tauntWait || 1.5; tg = u.tgt = nr2; } u.stuckT = 0; u.lastD = null; }
+          if (u.stuckT >= B.crowd.stuck && tauntHold(tg)) { /* 도발한 적에게 막혀 못 닿으면 tauntWait초 동안 사거리 안의 다른 적을 쳐요. 2026-11-28: 사거리 안에 없으면 도발한 적을 빼고 평소 규칙으로 다시 골라 그쪽으로 가요(사용자: "도발의 기능이 공격타깃을 바꾸는데 그게 안되면 다시 대상 찾는거지?" / "너가말한대로 고쳐"). 예전: 그대로 서 있었음 */ var nr2 = alive(foes(u)).filter(function (x) { return x !== tg && dist(u, x) <= u.reach && x.h.mob !== 'chest' && !(x.stealth > 0); })[0] || pickTarget(u, tg); if (nr2) { u.tbT = B.crowd.tauntWait || 1.5; tg = u.tgt = nr2; } u.stuckT = 0; u.lastD = null; }
           else if (u.stuckT >= B.crowd.stuck) { var old = tg; u.tgt = null; var others = alive(foes(u)).filter(function (x) { return x !== old && !(x.stealth > 0); }); if (others.length) { var keep = F0hack(u, others); tg = u.tgt = keep; } else tg = u.tgt = old; u.stuckT = 0; u.lastD = null; } }
         if (!tg) { // 칠 수 있는 적이 없으면 가장 가까운 적 쪽으로 다가가요
           var near = alive(foes(u)).sort(function (a, b) { return Math.abs(a.x - u.x) - Math.abs(b.x - u.x); })[0];
