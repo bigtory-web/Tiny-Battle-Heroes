@@ -250,7 +250,9 @@
         case 'shieldOne': { var na = T.filter(function (x) { return x !== u; }).sort(function (a, b) { return dist(a, u) - dist(b, u); })[0] || u; addShield(na, na.maxHp * U.shieldPct); break; }
         case 'selfShield': addShield(u, u.maxHp * U.shieldPct); break;
         case 'selfHeal': heal(u, u, u.maxHp * U.healPct); break; /* 2026-11-30 버클리: 자기 회복 */
-        case 'defUp': u.defT = U.dur; u.defAmt = U.defPct; break; /* 2026-11-30 매디: 몇 초 동안 자기 방어력 +% */
+        case 'defUp': u.defT = U.dur; u.defAmt = U.defPct; break;
+        case 'teamDefUp': T.forEach(function (x) { x.defT = U.dur; x.defAmt = U.defPct; }); break; /* 2026-11-30 매디: 아군 전체 방어력 +% (사용자: "아군 전체로") */
+        case 'healPctAll': T.forEach(function (x) { heal(u, x, x.maxHp * U.healPct); }); break; /* 2026-11-30 버클리: 아군 전체 최대 체력 % 회복 */ /* 2026-11-30 매디: 몇 초 동안 자기 방어력 +% */
         case 'revive1': { var d1 = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; })[0]; if (d1) reviveU(u, d1, U.pct); else T.forEach(function (x) { addShield(x, atkOf(u) * (U.mul || 1)); }); break; }
         case 'reviveAll': { var ds = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; }); if (ds.length) ds.forEach(function (x) { reviveU(u, x, U.pct); }); else T.forEach(function (x) { heal(u, x, atkOf(u) * (U.mul || 1.5)); }); break; }
         case 'stone': u.stone = U.dur; tauntOn(u, U.dur); u.stoneHeal = U.heal * k; break; // 돌이 풀릴 때 u.pv만큼 회복
@@ -410,7 +412,7 @@
       if (has(u, 'atkStack')) u.kStk = Math.min(u.pas.max || 10, (u.kStk || 0) + 1);
       if ((has(u, 'atkSlow') || has(u, 'atkChill')) && tg.alive) { tg.slow = Math.max(tg.slow || 0, PP(u).dur || 1); tg.slowAmt = Math.max(tg.slowAmt || 0, PP(u).slow || u.pv); }
       if (has(u, 'burnCrit') && tg.alive && !tg.burn) tg.burn = { src: u, left: PP(u).burn || 2, tick: 1 }; }
-    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
+    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, teamDefUp: 1, healPctAll: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
     function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
     // 겹친 유닛끼리 살짝 밀어내요 (같은 편은 더 넓게)
     function separate(all) {
