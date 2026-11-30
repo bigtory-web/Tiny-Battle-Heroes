@@ -225,7 +225,7 @@
       ultimate0(u, ult0, k0, kr0);
       if (!ultHit && u.alive) { var e0 = ultEl; if (e0 === 'forest' || e0 === 'light') elemHit(u, null, atkOf(u), e0); else { var nt = pickTarget(u); if (nt) elemHit(u, nt, atkOf(u), e0); } }
       ultSrc = ps; ultEl = pe; ultHit = ph; }
-    function tauntOn(u, dur, r) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur || 0); u.tauntSet = r ? alive(foes(u)).filter(function (x) { return dist(x, u) <= r; }) /* 2026-11-30 r: 주변 r 안의 적(애비 2칸) */ : n ? alive(foes(u)).sort(function (a, b) { return dist(a, u) - dist(b, u); }).slice(0, n) : null;
+    function tauntOn(u, dur, r) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur || 0); r = r || B.tauntR; var near = alive(foes(u)).filter(function (x) { return !r || dist(x, u) <= r; }).sort(function (a, b) { return dist(a, u) - dist(b, u); }); u.tauntSet = n ? near.slice(0, n) : near; /* 2026-11-30 도발은 칸 기준: 주변 r(기본 battle.tauntR) 안의 적 중 가까운 n명(등급별, 0 = 그 안의 전부). 안에 없으면 안 걸림 (사용자: "일단 칸 기준으로 해 … 범위없으면안걸림") */
       var got = (u.tauntSet || alive(foes(u))).filter(function (x) { return !x.h.mob; }); if (B.tauntInstant) { got.forEach(function (x) { x.tgt = u; x.stuckT = 0; x.lastD = null; x.tbT = 0; }); u.tauntSet = []; } return got; } /* 2026-11-30 즉시 도발: 쓰는 순간 대상만 기사로 바꾸고 그 뒤는 평소 규칙(막히면 다른 적). u.taunt는 "도발 뒤 몇 초" 창(애비 에너지 빼앗기)으로만 남음 (사용자: "도발은 즉시야") */ /* 2026-11-28 도발은 가까운 적 n명만(등급별 battle.tauntN, 0 = 전부. 사용자: "223") */
     function tauntHold(x) { return !B.tauntInstant && x.taunt > 0; } /* 2026-11-30 즉시 도발이면 도발 중이라고 대상을 붙잡지 않음 */
     function tauntsMe(x, u) { return !B.tauntInstant && x.taunt > 0 && (!x.tauntSet || x.tauntSet.indexOf(u) >= 0); }
