@@ -149,7 +149,7 @@
       var basic = !magic && !burning;
       if (basic && src.blind > 0 && rand() < (src.blindAmt || 0)) return 0; // 실명: 평타가 빗나가요
       var crit = !burning && rand() < (src.crit || 0) + (src.pas && src.pas.kind === 'crit' ? src.pv : 0) + (dst.burn && has(src, 'burnCrit') ? src.pv : 0); /* burnCrit(2026-11-28 스파키): 화상 걸린 적에게 치명 확률 + */
-      if (basic && src.nextHitMul) { mul *= src.nextHitMul; src.nextHitMul = 0; } /* allyUltPower(2026-11-28 탬버): 아군 궁극기 뒤 다음 평타 */
+      if (basic && has(src, 'dmgStack')) { mul *= 1 + src.pv * (src.dStk || 0); src.dStk = Math.min(PP(src).max || 5, (src.dStk || 0) + 1); } /* 2026-11-30 페드라: 평타마다 피해 쌓기 */ if (basic && src.nextHitMul) { mul *= src.nextHitMul; src.nextHitMul = 0; } /* allyUltPower(2026-11-28 탬버): 아군 궁극기 뒤 다음 평타 */
 
       if (src.forceCrit && !burning) { src.forceCrit = false; crit = true; } // 그림자: 첫 공격은 치명타
       if (crit) mul *= (data.crit && data.crit.mul) || 2; // 화상 틱은 치명타 없음
@@ -247,7 +247,7 @@
         case 'multi': { var mm = U.mul; if (U.scale === 'missing') mm *= 1 + (1 - u.hp / u.maxHp); if (U.scale === 'low' && u.hp / u.maxHp < 0.3) mm *= 2;
           for (var i = 0; i < U.hits; i++) { var tg2 = pickTarget(u); if (tg2) hurt(u, tg2, mm); } break; }
         case 'zigzag': F.slice().sort(function () { return rand() - 0.5; }).slice(0, U.hits).forEach(function (x) { hurt(u, x, U.mul); }); break;
-        case 'blink': var bx0 = u.x, by0 = u.y, bf0 = u.face; for (var bc = 0; bc < (U.chain || 1); bc++) { var BF = alive(foes(u)); if (!BF.length) break; var bt0 = BF.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; });
+        case 'blink': var bx0 = u.x, by0 = u.y, bf0 = u.face; for (var bc = 0; bc < (U.chain || 1) + (has(u, 'ultChainUp') ? Math.round(u.pv) : 0); bc++) /* 2026-11-30 레이븐: 이어 베기 + */ { var BF = alive(foes(u)); if (!BF.length) break; var bt0 = BF.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; });
           u.x = bt0.x + u.face * 30; u.y = bt0.y; u.face = -u.face; hurt(u, bt0, U.mul); if (bt0.alive) break; } if (U.back) { u.x = bx0; u.y = by0; u.face = bf0; } break; // 등 뒤로 순간이동해 베고, 쓰러뜨리면 다음 적으로. back이면 제자리로 돌아와요
         case 'mark': F.slice().sort(function (a, b) { return atkOf(b) - atkOf(a); }).slice(0, U.n || 1).forEach(function (mk) { hurt(u, mk, U.mul); if (mk.alive) { mk.markT = U.dur; mk.markV = U.amount; } }); break; /* 2026-11-28 n: 공격력 높은 적 n명(트레사) */
         case 'barrage': (u.brgL = u.brgL || []).push({ left: U.hits, every: U.every || 0.4, t: 0, mul: U.mul, el: ultEl }); break; /* 2026-11-28 연발 여러 개를 함께(초월로 연발 둘이 붙으면 하나가 덮이던 것) */ // 여러 번 공격: 0.4초마다 1번씩 (첫 발은 바로)
@@ -265,8 +265,8 @@
         case 'selfHaste': u.haste = U.dur; u.hasteAmt = U.amount; break;
         case 'chillAll': F.forEach(function (x) { x.slow = U.dur; x.slowAmt = Math.min(0.8, U.amount); }); break;
         case 'nova': F.forEach(function (x) { if (dist(x, u) <= (U.r || 100)) { hurt(u, x, U.mul); x.stun = Math.max(x.stun || 0, U.stun || 1); } }); break;
-        case 'dash': if (F.length) { var far = F.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }); var dx0 = u.x, dy0 = u.y; u.x = far.x - u.face * 40; u.y = far.y; if (rec) log.push({ t: t, kind: 'dash', uid: u.uid, to: far.uid, fx: dx0, fy: dy0 }); /* 2026-11-27 화면 돌진 연출용: 떠난 자리 fx·fy */ hurt(u, far, U.mul); if (U.stun && far.alive) far.stun = Math.max(far.stun || 0, U.stun); } break;
-        case 'bombard': if (F.length) { var rr = U.r || 90, ctr = F.reduce(function (m, x) { var c1 = F.filter(function (y) { return dist(x, y) <= rr; }).length, c0 = F.filter(function (y) { return dist(m, y) <= rr; }).length; return c1 > c0 ? x : m; });
+        case 'dash': if (F.length) { var far = F.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }); var dx0 = u.x, dy0 = u.y, dfar = dist(u, far); u.x = far.x - u.face * 40; u.y = far.y; if (rec) log.push({ t: t, kind: 'dash', uid: u.uid, to: far.uid, fx: dx0, fy: dy0 }); /* 2026-11-27 화면 돌진 연출용: 떠난 자리 fx·fy */ hurt(u, far, U.mul * (has(u, 'dashFar') ? 1 + u.pv * Math.min(1, dfar / 210) : 1)); /* 2026-11-30 러시: 멀수록 피해 */ if (U.stun && far.alive) far.stun = Math.max(far.stun || 0, U.stun); } break;
+        case 'bombard': if (F.length) { var rr = (U.r || 90) * (has(u, 'ultRadius') ? 1 + u.pv : 1), /* 2026-11-30 캐넌: 포탄 범위 + */ ctr = F.reduce(function (m, x) { var c1 = F.filter(function (y) { return dist(x, y) <= rr; }).length, c0 = F.filter(function (y) { return dist(m, y) <= rr; }).length; return c1 > c0 ? x : m; });
           F.forEach(function (x) { if (dist(x, ctr) <= rr) hurt(u, x, U.mul); }); } break;
         case 'pierce': { var pt = pickTarget(u); if (pt) F.forEach(function (x) { if (x === pt || Math.abs(x.y - pt.y) < 35) hurt(u, x, U.mul); }); break; }
         case 'backstab': { if (U.crit) u.forceCrit = true; if (U.deadBonus) U.mul *= 1 + U.deadBonus * team(u.side).filter(function (x) { return !x.alive && !x.escaped; }).length; var back = TG === 'near' ? F.slice().sort(function (a, b) { return dist(u, b) - dist(u, a); }).slice(0, Math.max(1, F.length - 2)) : F.filter(function (x) { return !x.front; }), pool = back.length ? back : F; // 가까운 2명을 뺀 뒤쪽
@@ -279,7 +279,7 @@
         case 'haste': T.forEach(function (x) { x.haste = U.dur; x.hasteAmt = U.amount; }); break;
         case 'coral': T.forEach(function (x) { x.coralT = U.dur; x.coralDR = U.dr; x.coralTh = U.thorns; if (U.shieldPct) addShield(x, x.maxHp * U.shieldPct); }); break; // 2026-11-28 산호 갑옷(코라)
         case 'seeds': T.slice().sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; }).slice(0, U.n || 3).forEach(function (x) { x.seed = { t: U.dur, heal: U.amount, src: u }; }); break; // 2026-11-28 새싹 씨앗(블룸)
-        case 'link': { var la0 = pickTarget(u); if (la0) { hurt(u, la0, U.mul); var lb0 = alive(foes(u)).filter(function (x) { return x !== la0; }).sort(function (a, b) { return dist(a, la0) - dist(b, la0); })[0]; if (U.both && lb0) hurt(u, lb0, U.mul); if (la0.alive && lb0 && lb0.alive) { [[la0, lb0], [lb0, la0]].forEach(function (p) { p[0].linkTo = p[1]; p[0].linkT = U.dur; p[0].linkV = U.share; p[0].linkSrc = u; p[0].linkNoHeal = has(u, 'linkNoHeal'); }); if (rec) log.push({ t: t, kind: 'link', a: la0.uid, b: lb0.uid, dur: U.dur, uid: u.uid }); } } break; } // 2026-11-28 영혼 사슬(헬가)
+        case 'link': { var la0 = pickTarget(u); if (la0) { hurt(u, la0, U.mul); var lb0 = alive(foes(u)).filter(function (x) { return x !== la0; }).sort(function (a, b) { return dist(a, la0) - dist(b, la0); })[0]; if (U.both && lb0) hurt(u, lb0, U.mul); if (la0.alive && lb0 && lb0.alive) { [[la0, lb0], [lb0, la0]].forEach(function (p) { p[0].linkTo = p[1]; p[0].linkT = U.dur; p[0].linkV = U.share + (has(u, 'linkAmp') ? u.pv : 0); /* 2026-11-30 헬가: 나눠 받는 피해 + */ p[0].linkSrc = u; p[0].linkNoHeal = has(u, 'linkNoHeal'); }); if (rec) log.push({ t: t, kind: 'link', a: la0.uid, b: lb0.uid, dur: U.dur, uid: u.uid }); } } break; } // 2026-11-28 영혼 사슬(헬가)
         case 'ember': if (F.length) { var eb = F.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); var ex0 = u.x, ey0 = u.y; var ef = eb.x >= u.x ? 1 : -1; u.x = eb.x + ef * 30; u.y = eb.y; u.face = -ef; hurt(u, eb, U.mul); var ec = U.cluster ? F.reduce(function (m, x) { var rr3 = U.r || 80, c1 = F.filter(function (y) { return dist(x, y) <= rr3; }).length, c0 = F.filter(function (y) { return dist(m, y) <= rr3; }).length; return c1 > c0 ? x : m; }) : eb; /* 2026-11-28 cluster: 불씨는 적이 가장 많이 모인 곳(스파키) */ fieldFx.push({ kind: 'ember', side: u.side, x: ec.x, y: ec.y, r: U.r || 80, t: U.delay || 2, mul: U.blast, burn: U.burn, src: u }); if (rec) log.push({ t: t, kind: 'jobBlink', uid: u.uid, to: eb.uid, fx: ex0, fy: ey0, ex: ec.x, ey: ec.y }); /* ex·ey: 불씨 자리(UI 요청) */ } break; // 2026-11-28 불씨 자국(스파키)
         case 'thorn': if (F.length) { var tf = U.cluster ? F.reduce(function (m, x) { var rr2 = U.r || 70, c1 = F.filter(function (y) { return dist(x, y) <= rr2; }).length, c0 = F.filter(function (y) { return dist(m, y) <= rr2; }).length; return c1 > c0 ? x : m; }) : F.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }); /* 2026-11-28 cluster: 적이 가장 많이 모인 곳 */ hurt(u, tf, U.mul); fieldFx.push({ kind: 'thorn', side: u.side, x: tf.x, y: tf.y, r: U.r || 70, t: U.dur || 3, mul: U.tick, slow: U.slow, src: u }); if (rec) log.push({ t: t, kind: 'thornZone', x: tf.x, y: tf.y, r: U.r || 70, dur: U.dur || 3, uid: u.uid }); } break; // 2026-11-28 가시덤불 화살(루나)
       }
@@ -396,6 +396,7 @@
       if (has(u, 'ultStack')) u.ultStk = Math.min(PP(u).max || 5, (u.ultStk || 0) + 1);
       if (has(u, 'ultTeamHeal')) T.forEach(function (x) { heal(u, x, x.maxHp * u.pv); });
       if (has(u, 'ultTeamAtk')) { var tad = PP(u).dur || 4, tav = u.pv; T.forEach(function (x) { x.buffT = Math.max(x.buffT || 0, tad); x.buffAmt = Math.max(x.buffT > 0 ? x.buffAmt || 0 : 0, tav); }); } /* 2026-11-30 젠·타이라: 궁극기를 쓰면 몇 초 동안 아군 전체 공격력 (사용자: "그래, 그렇게 해봐") */ /* 2026-11-30 타이라: 궁극기를 쓰면 아군 전체 회복 */
+      if (has(u, 'ultSelfHaste')) { u.haste = PP(u).dur || 5; u.hasteAmt = Math.max(u.hasteAmt || 0, u.pv); } /* 2026-11-30 게일: 궁극기 쓰면 공격 속도 */
       if (u.uhN) { if (has(u, 'ultHitHaste')) { u.haste = PP(u).dur || 3; u.hasteAmt = Math.max(u.hasteAmt || 0, u.pv * u.uhN); } u.uhN = 0; } /* 2026-11-30 지프: 궁극기에 맞은 적 수만큼 공격 속도 */
       if (has(u, 'ultBeastEnergy')) T.forEach(function (x) { if (x !== u && (x.h.race === 'beast' || x.race2 === 'beast')) gainEnergy(x, u.pv); });
       if (has(u, 'ultHasteShielded')) T.forEach(function (x) { if (x.shield > 0) { x.haste = PP(u).dur || 3; x.hasteAmt = Math.max(x.hasteAmt || 0, u.pv); } });
@@ -543,12 +544,12 @@
         var ultReady = !opts.statsOnly && !u.noUlt && !!u.h.ult && u.energy >= u.enMax && !u.trigDone; if (ultReady && u.trig && u.trig.kind === 'start') u.trigDone = true; // 전투 시작형은 한 번만 // 몹은 궁극기가 없어요
         if (!inReach && !(ultReady && SELF_ULT[u.h.ult.kind])) continue; // 사거리 밖이면 다가가기만 해요
         u.timer += u.interval;
-        if (ultReady && u.h.ult.cast) { u.energy = 0; u.castT = u.h.ult.cast; u.moving = false; if (rec) log.push({ t: t, kind: 'cast', uid: u.uid, dur: u.h.ult.cast }); continue; } // 마법사: 주문을 외우기 시작해요
+        if (ultReady && u.h.ult.cast && !has(u, 'noCast')) { /* 2026-11-30 이그나: 주문 없이 */ u.energy = 0; u.castT = u.h.ult.cast; u.moving = false; if (rec) log.push({ t: t, kind: 'cast', uid: u.uid, dur: u.h.ult.cast }); continue; } // 마법사: 주문을 외우기 시작해요
         if (ultReady) { u.energy = 0; var hb = u.stats.healed; ultimate(u); (u.extra || []).forEach(function (e) { if (u.alive) ultimate(u, e.ult, e.k, e.el, e.kr); }); // 초월 추가 스킬도 함께 써요
           afterUlt(u, u.stats.healed - hb); }
         if (!ultReady || (u.h.ult && u.h.ult.onTop)) { /* 2026-11-28 onTop: 궁극기 + 평타(녹스) */ if (TG === 'lowest' || TG === 'random') { var nt = pickTarget(u); if (nt && dist(u, nt) <= u.reach) tg = u.tgt = nt; }
           magic = false; var am = 1; if (u.boostN > 0) { am *= 1 + u.boostV; u.boostN--; } if (has(u, 'secondHit')) { u.atkC = (u.atkC || 0) + 1; if (u.atkC % 2 === 0) am *= 1 + u.pv; }
-          hurt(u, tg, am); trig('attack', u); u.energy = Math.min(u.enMax, u.energy + (u.trig ? (u.trig.kind === 'hits' ? u.enMax / u.trig.n : 0) : EN.onAttack + (JP(u).attackEnergy || 0)) + (u.tideT > 0 ? u.tideV || 0 : 0)); afterAttack(u, tg); /* 마법사: 평타 때 에너지 더 */ // 발동 타입: N번째 공격마다 에너지
+          hurt(u, tg, am); trig('attack', u); u.energy = Math.min(u.enMax, u.energy + (u.trig ? (u.trig.kind === 'hits' ? u.enMax / Math.max(1, u.trig.n - (has(u, 'trigFaster') ? 1 : 0)) : 0) /* 2026-11-30 마리나: 1번 더 일찍 */ : EN.onAttack + (JP(u).attackEnergy || 0)) + (u.tideT > 0 ? u.tideV || 0 : 0)); afterAttack(u, tg); /* 마법사: 평타 때 에너지 더 */ // 발동 타입: N번째 공격마다 에너지
           if (u.pas && u.pas.kind === 'splash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 70)) extraHit(u, x); }); }
         if (!alive(E).length) { result = 'win'; break; }
         if (!alive(A).length) { result = 'lose'; break; }
