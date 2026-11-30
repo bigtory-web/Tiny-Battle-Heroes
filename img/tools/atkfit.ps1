@@ -1,6 +1,6 @@
 ﻿# 공격 자세 원본(1024)을 기존 36x36 그림과 같은 키·발 위치로 맞춰 1024 캔버스에 다시 놓아요. 그다음 pixfix -Kind hero.
-# 사용: atkfit.ps1 -Base img/p/bear.png -Src img/px2/bear_atk.png -Out <1024 결과>
-#  틀 맞춤: atkfit.ps1 -TargetH 31 -Src img/px2/rain_t.png -Out <1024 결과>  (키 31칸, 가운데, 발은 맨 아래 줄)
+# 사용: atkfit.ps1 -Base img/p/bear.png -Src img/_작업/px2/bear_atk.png -Out <1024 결과>
+#  틀 맞춤: atkfit.ps1 -TargetH 31 -Src img/_작업/px2/rain_t.png -Out <1024 결과>  (키 31칸, 가운데, 발은 맨 아래 줄)
 param([string]$Base, [string]$Src, [string]$Out, [int]$TargetH = 0)
 Add-Type -AssemblyName System.Drawing
 function BBox($bm, $step) {
