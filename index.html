@@ -3372,7 +3372,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var $ = function(id){ return document.getElementById(id); };
   var AV = { m_ogre: '👹', chest: '🧰', goblin: '💰', m_slime: '🫧', m_skeleton: '💀', m_bat: '🦇', thorn: '🌵', gate: '👹', lion: '🦁', shaman: '🐺', dancer: '💃', imp: '😈', bear: '🐻', knight: '🛡️', blades: '⚔️', wolf: '🐺', shadow: '🥷', hawk: '🦅', rain: '🏹', frost: '❄️', flame: '🔥', storm: '⚡', song: '🌿', drum: '🥁', wyvern: '🐉', harpy: '🪶', pegasus: '🦄', bat: '🦇' };
   var ELC = { fire: '#ff7a45', water: '#4fa3ff', forest: '#5fcf6a', light: '#ffe066', dark: '#b07cff' };
-  var ULTN = { taunt: '도발', teamShield: '수호의 방패', strike: '강타', multi: '연속 베기', backstab: '그림자 습격', snipe: '저격', chain: '연쇄 번개', healAll: '숲의 노래', haste: '북소리' };
+  var ULTN = { taunt: '도발', teamShield: '수호의 방패', strike: '강타', multi: '연속 베기', backstab: '그림자 습격', snipe: '저격', chain: '연쇄 번개', healAll: '숲의 노래', haste: '북소리', teamDefUp: '철벽', defUp: '철벽', healPctAll: '회복', selfHeal: '회복' };
   var AOEN = { rain: '화살비', frost: '눈보라', flame: '대폭발' };
   var imgT = 0;
   function imgReady(){ clearTimeout(imgT); imgT = setTimeout(function(){
@@ -3385,9 +3385,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function ultName(h){ return h.ultName || (h.ult.kind === 'aoe' ? (AOEN[h.id] || '광역') : ULTN[h.ult.kind]); }
   // 궁극기 아이콘: img/p/ult_<영웅 id>.png (24px → 2배 48px). 없으면 종류별 이모지
   var ULTIMG = {}, ULTEMO = { taunt: '😠', teamShield: '🛡️', strike: '⚔️', multi: '🗡️', backstab: '🗡️', snipe: '🎯', aoe: '💥', chain: '⚡', healAll: '💚', haste: '🥁',
-    shieldOne: '🛡️', selfShield: '🪨', revive1: '🕊️', reviveAll: '🌟', stone: '🗿', buff: '📯', selfHaste: '💨', chillAll: '❄️', nova: '💫', coral: '🪸', seeds: '🌱', link: '⛓️', tide: '🌊', ember: '🔥', thorn: '🌿', dash: '🌀', zigzag: '🔀', bombard: '☄️', pierce: '🏹', barrage: '🌩️', blink: '🌑', mark: '📍' };
+    shieldOne: '🛡️', selfShield: '🪨', revive1: '🕊️', reviveAll: '🌟', stone: '🗿', buff: '📯', selfHaste: '💨', chillAll: '❄️', nova: '💫', coral: '🪸', seeds: '🌱', link: '⛓️', teamDefUp: '🛡️', defUp: '🛡️', healPctAll: '💚', selfHeal: '💚', tide: '🌊', ember: '🔥', thorn: '🌿', dash: '🌀', zigzag: '🔀', bombard: '☄️', pierce: '🏹', barrage: '🌩️', blink: '🌑', mark: '📍' };
   // 새 스킬 연출: [fx 이름, 대상(self 시전자 · ally 우리 편 · foe 상대 편), 크기]
-  var ULTMAP = { shieldOne: ['shield', 'self', 1], selfShield: ['shield', 'self', 1.1], revive1: ['heal', 'ally', .8], reviveAll: ['heal', 'ally', 1], stone: ['poof', 'foe', 1], buff: ['levelup', 'ally', .9], selfHaste: ['levelup', 'self', .9], chillAll: ['frost', 'foe', 1], nova: ['hit', 'self', 2], zigzag: ['slash', 'self', 1.3], bombard: ['hit', 'foe', 1.3], pierce: ['slash', 'self', 1.5], blink: ['slash', 'self', 1.3] };
+  var ULTMAP = { shieldOne: ['shield', 'self', 1], selfShield: ['shield', 'self', 1.1], revive1: ['heal', 'ally', .8], reviveAll: ['heal', 'ally', 1], stone: ['poof', 'foe', 1], buff: ['levelup', 'ally', .9], selfHaste: ['levelup', 'self', .9], chillAll: ['frost', 'foe', 1], nova: ['hit', 'self', 2], healPctAll: ['heal', 'ally', .9], selfHeal: ['heal', 'self', 1], zigzag: ['slash', 'self', 1.3], bombard: ['hit', 'foe', 1.3], pierce: ['slash', 'self', 1.5], blink: ['slash', 'self', 1.3] };
   D.heroes.forEach(function(h){ if (h.art === false) return; var im = new Image(); im.onload = function(){ ULTIMG[h.id] = im; imgReady(); }; im.src = 'img/p/ult_' + h.id + '.png'; });
   function ultIcon(h, px){ return ULTIMG[h.id] ? '<img class="ulti" src="img/p/ult_' + h.id + '.png" alt="" style="width:' + px + 'px;height:' + px + 'px">' : '<span class="ulti">' + (ULTEMO[h.ult.kind] || '✨') + '</span>'; }
   function g(n){ n = Math.floor(n); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M G' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K G' : n.toLocaleString() + ' G'; }
@@ -4303,7 +4303,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       : el === 'water' ? '평타에 맞은 적은 ' + F.dur + '초 동안 공격 속도가 ' + pc(F.slow) + '% 느려진다.'
       : el === 'light' ? '평타 피해의 ' + pc(F.heal) + '%만큼 체력이 가장 낮은 아군을 회복한다.'
       : el === 'dark' ? '평타가 맞으면 ' + pc(F.chance) + '% 확률로 적을 ' + F.dur + '초 동안 기절시킨다.' : ''; }
-  var NOHIT_ULT = { taunt: 1, teamShield: 1, healAll: 1, haste: 1 }; // 적을 맞히지 않는 스킬: 가장 가까운 적(불·얼음·어둠)이나 자기(숲·빛)에 한 번
+  var NOHIT_ULT = { taunt: 1, teamShield: 1, healAll: 1, haste: 1, teamDefUp: 1, defUp: 1, healPctAll: 1, selfHeal: 1 }; // 적을 맞히지 않는 스킬: 가장 가까운 적(불·얼음·어둠)이나 자기(숲·빛)에 한 번
   function elSkillText(el, kind){ var F = (D.elementFx || {})[el]; if (!F) return ''; var nh = !!NOHIT_ULT[kind];
     if (el === 'fire') return nh ? '가장 가까운 적에게 ' + F.dur + '초 동안 화상을 입혀 1초마다 공격력의 ' + pc(F.mul) + '%만큼 피해를 준다.' : '맞은 적은 ' + F.dur + '초 동안 화상을 입어 1초마다 공격력의 ' + pc(F.mul) + '%만큼 피해를 받는다.';
     if (el === 'water') return nh ? '가장 가까운 적의 공격 속도를 ' + F.dur + '초 동안 ' + pc(F.slow) + '% 늦춘다.' : '맞은 적은 ' + F.dur + '초 동안 공격 속도가 ' + pc(F.slow) + '% 느려진다.';
@@ -4849,6 +4849,11 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     pboom: function(o, k){ var out = 1 - Math.pow(1 - k, 2.4), R = o.r || 80, i; var P = [[0, -14, 30], [-.5, 0, 20], [.5, -4, 21], [-.25, -34, 18], [.3, -30, 17], [-.7, -18, 12], [.72, -22, 12], [0, 8, 18]]; for (i = 0; i < P.length; i++){ var x = o.x + P[i][0] * R * (.5 + out * .75), y = o.y - 6 + P[i][1] * (1 + out * 1.3), r = P[i][2] * 1.45 * (k < .2 ? .5 + k * 2.5 : 1 - (k - .2) * (.9 + (i % 3) * .15)); if (r < 3) continue; var fc = k < .45 ? '#d8421c' : k < .7 ? '#7a2a24' : '#4e3642', an = Math.atan2(y - (o.y - 20), x - o.x) + (i % 2 ? .5 : -.4); for (var t = -1; t <= 1; t++) pxcut(x + Math.cos(an + t * .8) * r, y + Math.sin(an + t * .8) * r, an + t * .8, r * (.75 - Math.abs(t) * .2), r * .35, fc); pxblob(x, y, r, fc); if (k < .55) pxblob(x, y + 1, r * .68, '#ff8a24'); if (k < .35) pxblob(x, y + 2, r * .38, '#ffe08a'); } pxbits(o.x, o.y - 18, k, 14, 20, R * 1.2, '#ffcb3c', 9); },
     pwave: function(o, k){ var y = o.y - 28; if (k < .55) pxstar(o.x, y, 30 * (1 - k), o.c); if (k < .35) pxstar(o.x, y, 15, '#ffffff'); pxbits(o.x, y, k, 9, 10, 46, o.c, 11); },
     ptide: function(o, k){ var h = Math.sin(Math.PI * Math.min(1, k * 1.15)), i, x; for (i = -3; i <= 3; i++){ x = o.x + i * 11; var hh = (27 - Math.abs(i) * 4 + Math.sin(i * 2 + k * 14) * 4) * h; if (hh < 3) continue; pxpoly([[x - 9, o.y + 2], [x - 6, o.y - hh * .7], [x + 4, o.y - hh], [x + 9, o.y + 2]], i % 2 ? '#3f8fd8' : '#6fc4ff'); pxblob(x + 4, o.y - hh, 5 * h + 1, '#eaf8ff'); } for (i = 0; i < 6; i++){ var p = Math.min(1, k * 1.3), a = -2.7 + i * .46; if (k > .3) pxblob(o.x + Math.cos(a) * 48 * p, o.y - 20 + Math.sin(a) * 52 * p + 40 * p * p, 4 * (1 - k) + 1, '#bfe9ff'); } },
+    /* 도발(즉시): 기사 발밑에서 붉은 파동, 걸린 적 머리 위에 느낌표 */
+    ptaunt: function(o, k){ var out = 1 - Math.pow(1 - k, 2.4), i, a; for (i = 0; i < 12; i++){ a = i * .5236; pxcut(o.x + Math.cos(a) * (16 + out * 66), o.y - 4 + Math.sin(a) * (7 + out * 28), Math.atan2(Math.sin(a) * .42, Math.cos(a)), 13 * (1 - k * .6), 6 * (1 - k * .5), i % 2 ? '#ff4a3a' : '#ff9a30'); } if (k < .6) for (i = -1; i <= 1; i++) pxcut(o.x + i * 20, o.y - 80 - k * 16 + Math.abs(i) * 8, -1.571 + i * .5, 13 * (1 - k), 5, '#ff4a3a'); },
+    pmad: function(o, k){ var y = o.y - 84 + Math.round(Math.sin(k * 20) * 2), g = k < .15 ? 1.8 - k * 5 : 1; pxpoly([[o.x - 8 * g, y - 20 * g], [o.x + 8 * g, y - 20 * g], [o.x + 4 * g, y + 3], [o.x - 4 * g, y + 3]], '#ff4a3a'); pxblob(o.x, y + 13, 6 * g, '#ff4a3a'); },
+    /* 방어력 버프: 강철 방패가 위에서 내려와 박힘 */
+    pguard: function(o, k){ var q = Math.min(1, k / .28), x = o.x, y = o.y - 72 - (1 - q * q) * 40, i; pxpoly([[x - 15, y - 18], [x + 15, y - 18], [x + 15, y + 3], [x, y + 19], [x - 15, y + 3]], '#9fb0d0'); pxpoly([[x - 9, y - 12], [x + 9, y - 12], [x + 9, y + 2], [x, y + 11], [x - 9, y + 2]], '#5a6c98'); ctx.fillStyle = '#ffe08a'; ctx.fillRect(x - 3, y - 10, 6, 18); ctx.fillRect(x - 8, y - 5, 16, 5); if (q >= 1) for (i = 0; i < 6; i++){ var s2 = i % 2 ? 1 : -1, p = (k - .28) / .72; pxstar(x + s2 * (18 + (i >> 1) * 4 + p * 16), y - 12 + (i >> 1) * 12, 7 * (1 - p) + 1, '#eaf0ff'); } },
     pseed: function(o, k){ var x = o.x + (o.x2 - o.x) * k, y = o.y - 40 + (o.y2 - o.y) * k - Math.sin(k * Math.PI) * 50; pxblob(x, y, 7, '#a8e06a'); pxpoly([[x, y - 6], [x - 11, y - 13], [x - 3, y - 3]], '#4fbf5a'); pxpoly([[x, y - 6], [x + 11, y - 13], [x + 3, y - 3]], '#4fbf5a'); },
     pbloom: function(o, k){ var g = Math.min(1, k * 3), y = o.y - 78 - k * 8; pxflower(o.x, y, 15 * g, '#ff9ac4'); if (g >= 1) for (var i = 0; i < 8; i++){ var a = i * .785, d = 24 + (k - .33) * 50; pxblob(o.x + Math.cos(a) * d, y + Math.sin(a) * d * .8 + k * 14, 5 * (1 - k) + 1, i % 2 ? '#8ee06a' : '#ffd0e4'); } }
   });
@@ -4898,7 +4903,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var o = document.createElement('div'); o.className = 'ucut ' + (side === 'E' ? 'r' : 'l'); o.style.setProperty('--g', gc(u.id)); o.style.setProperty('--el', ELC[u.el] || '#ffd34d'); o.style.top = UCTOP + 'px';
     o.innerHTML = '<i class="ucbg"></i><span class="ucface">' + av(u.id) + '</span><span class="uctx"><em></em><b></b></span><i class="ucshine"></i>'; o.querySelector('em').textContent = u.h.name; o.querySelector('b').textContent = ultName(u.h); A.appendChild(o); var it = { el: o }; ultCuts[side] = [it].concat(old.slice(0, 2)); setTimeout(function(){ ultCutGone(it); }, 1100); }
   /* 유물 이펙트는 1/3 크기 층에 그린 뒤 도트로 굳혀서 얹음: 진한 점은 불투명, 옅은 점은 바둑무늬, 아주 옅은 건 버림, 둘레에 어두운 테 (2026-11-28 사용자: "원이 우리 픽셀 느낌이 안 나" → "둘 다 맞추고") */
-  var PXK = /^(uarrow|drops|dome|haste|suck|blade|arrowrain|snipe|frostw|icering|gale|gust|lsteel|lthorn|laura|llink|lfeather|lhide|lphalanx|lstar|stk|rrally|rhowl|rreson|rgrove|rchorus|rarcane|rward|runity|rbulwark|lhorn|lwolf|ustrike|umulti|ustab|umark|proar|pdrum|pbuff|pcoral|pbind|pboom|pseed|pbloom|pwave|ptide)$/, PXS = 3, pxMode = false, pxCv = null, pxCx = null;
+  var PXK = /^(uarrow|drops|dome|haste|suck|blade|arrowrain|snipe|frostw|icering|gale|gust|lsteel|lthorn|laura|llink|lfeather|lhide|lphalanx|lstar|stk|rrally|rhowl|rreson|rgrove|rchorus|rarcane|rward|runity|rbulwark|lhorn|lwolf|ustrike|umulti|ustab|umark|proar|pdrum|pbuff|pcoral|pbind|pboom|pseed|pbloom|pwave|ptide|ptaunt|pmad|pguard)$/, PXS = 3, pxMode = false, pxCv = null, pxCx = null;
   function pxLayer(){ if (pxCx) return pxCx; pxCv = document.createElement('canvas'); pxCv.width = Math.ceil(W / PXS); pxCv.height = Math.ceil(H / PXS); pxCx = pxCv.getContext('2d', { willReadFrequently: true }); Object.defineProperty(pxCx, 'shadowBlur', { get: function(){ return 0; }, set: function(){} }); return pxCx; }
   function pxFlush(){ var w = pxCv.width, h = pxCv.height, im = pxCx.getImageData(0, 0, w, h), d = im.data, S = new Uint8Array(w * h), x, y, i, n; for (y = 0; y < h; y++) for (x = 0; x < w; x++){ n = y * w + x; i = n * 4 + 3; var a = d[i]; if (a >= 140){ d[i] = 255; S[n] = 1; } else if (a >= 55 && (x + y) % 2 === 0){ d[i] = 235; } else d[i] = 0; }
     for (y = 0; y < h; y++) for (x = 0; x < w; x++){ n = y * w + x; if (d[n * 4 + 3]) continue; if ((x && S[n - 1]) || (x < w - 1 && S[n + 1]) || (y && S[n - w]) || (y < h - 1 && S[n + w])){ i = n * 4; d[i] = 23; d[i + 1] = 20; d[i + 2] = 29; d[i + 3] = 190; } }
@@ -4915,7 +4920,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (uk === 'link' || uk === 'ember' || uk === 'thorn') return true; /* 이펙트는 link·jobBlink·thornZone 로그에서 */
     if (uk === 'aoe' && !(u.h.ult && u.h.ult.slow)){ foes.forEach(function(x){ var q = fp(x); uxAdd('burst', q[0], q[1], { cs: BURSTC[u.el] || [c, '#fff'], seed: seed }, .45); }); return true; }
     if (uk === 'buff'){ mates.forEach(function(x){ var q = fp(x); uxAdd('rise', q[0], q[1], { c: c }, .6); }); return true; }
-    if (uk === 'taunt'){ uxAdd('flash', me[0], me[1], { c: '#ff6b6b' }, .3); return true; }
+    if (uk === 'taunt'){ uxAdd('ptaunt', me[0], me[1], {}, .6); foes.filter(function(x){ return x.tgt === u || x.tgt && x.tgt.uid === u.uid; }).forEach(function(x){ var q = fp(x); uxAdd('pmad', q[0], q[1], {}, .9, .45); /* 피해 숫자가 지난 뒤 */ }); return true; } /* 즉시 도발: 걸린 적 = 방금 대상이 이 기사로 바뀐 적 */
+    if (uk === 'teamDefUp' || uk === 'defUp'){ (uk === 'teamDefUp' ? mates : [u]).forEach(function(x, i){ var q = fp(x); uxAdd('pguard', q[0], q[1], {}, .9, i * .05); }); return true; }
     if (uk === 'haste' || uk === 'selfHaste'){ (uk === 'haste' ? mates : [u]).forEach(function(x){ var q = fp(x); uxAdd('wind', q[0], q[1], { c: c }, .5); }); return true; }
     if (uk === 'pierce'){ uxAdd('beam', me[0], me[1] - 14, { x2: u.side === 'A' ? W : 0, c: c }, .4); return true; }
     if (uk === 'bombard'){ foes.forEach(function(x, i){ var q = fp(x); uxAdd('burst', q[0], q[1], { cs: BURSTC.fire, seed: seed + i }, .45, i * .08); }); return true; }
@@ -5352,7 +5358,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     // 버프·디버프: 막대 바로 밑에 작은 칸을 한 줄로. 칸 아래 가는 줄은 남은 시간(보호막은 남은 양)
     if (u.alive){
       u._mx = u._mx || {}; u._lv = u._lv || {};
-      var ST = [['taunt', '#e05050', '!'], ['slow', '#7fd8ff', '*'], ['haste', '#7ee08a', '»'], ['buffT', '#ffd34d', '▲'], ['drumT', '#ff9a3a', '♪'], ['coralT', '#ff8a8a', 'Ψ'], ['linkT', '#b58cff', '∞'], ['tideT', '#6fc4ff', '≈']], chips = [];
+      var ST = [['taunt', '#e05050', '!'], ['slow', '#7fd8ff', '*'], ['haste', '#7ee08a', '»'], ['buffT', '#ffd34d', '▲'], ['drumT', '#ff9a3a', '♪'], ['coralT', '#ff8a8a', 'Ψ'], ['linkT', '#b58cff', '∞'], ['tideT', '#6fc4ff', '≈'], ['defT', '#c8d4e8', '▣']], chips = [];
       ST.forEach(function(k){ var v = u[k[0]] || 0; if (v > (u._lv[k[0]] || 0) + 0.01) u._mx[k[0]] = v; u._lv[k[0]] = v;
         if (v > 0) chips.push({ c: k[1], t: k[2], f: Math.min(1, v / (u._mx[k[0]] || v)) }); });
       if (u.shield > 1) chips.push({ c: '#9ab8ff', t: '◆', f: Math.min(1, u.shield / (u.maxHp * .3)) });
