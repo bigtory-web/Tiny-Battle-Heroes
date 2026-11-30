@@ -6,7 +6,7 @@ process.chdir(require('path').join(__dirname, '..'));
 const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const N = +arg('seeds', 120), IDS = arg('names', '') ? arg('names').split(',') : null;
-const THREE = ['팽', '로빈', '지프', '블레이크', '키츠', '아이리스', '캐넌', '섀도', '레이븐'];
+const THREE = ['팽', '로빈', '아이리스', '캐넌', '섀도', '레이븐']; /* 2026-11-30 블레이크·키츠·지프는 2번으로(궁극기 연계 패시브라 덜 자주, 사용자: "자주시면 차라리 덜자주로해") */
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard'], byJob = {}, slots = [0, 1, 3, 6, 4];
 D.heroes.filter(h => !h.mob).forEach(h => (byJob[h.job] = byJob[h.job] || []).push(h.id));
 const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };

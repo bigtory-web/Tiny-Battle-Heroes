@@ -89,6 +89,7 @@
       var sr = holders(dst.side, 'reviveAlly').filter(function (x) { return x !== dst && !x.pUsed; })[0];
       if (sr && !dst.h.mob) { sr.pUsed = true; dst.hp = dst.maxHp * sr.pv; if (rec) log.push({ t: t, kind: 'heal', from: sr.uid, to: dst.uid, amt: Math.round(dst.hp) }); return; }
       dst.hp = 0; dst.alive = false; if (rec) log.push({ t: t, kind: 'die', uid: dst.uid });
+      if (src && magic && ultSrc === src && has(src, 'ultKillEnergy')) gainEnergy(src, src.pv); /* 2026-11-30 키츠: 궁극기로 쓰러뜨리면 에너지 */
       if (!dst.h.mob) alive(team(dst.side)).forEach(function (x) { var v = JP(x).allyDeathAtk; if (v) x.atk *= 1 + v; }); // 전사: 아군이 쓰러질 때마다 공격력
       if (!dst.h.mob && (dst.star || 1) <= 2) allSkills.forEach(function (sk) { if (sk.def.kind !== 'starStep' || sk.side !== dst.side) return; /* 디딤돌: ★1·★2가 쓰러지면 같은 열 별 최고 아군에게 에너지 */
         var L = alive(team(dst.side)).filter(function (x) { return x.line === dst.line; }); if (!L.length) return; gainEnergy(L.reduce(function (m, x) { return (x.star || 1) > (m.star || 1) ? x : m; }), sk.def.amount * sk.mul); sk.fired++; });
@@ -116,7 +117,7 @@
       if (beats[d.el] === a.el && !(a.el === 'light' || a.el === 'dark')) return EL.dis;
       return 1;
     }
-    function atkOf(u) { var a = u.atk; if (u.swampV) a *= 1 + u.swampV * (u.swampE ? Math.floor(t / u.swampE) : t); if (u.kStk) a *= 1 + u.pas.v * u.kStk; if (u.pas && u.pas.kind === 'rage' && u.hp / u.maxHp < 0.5) a *= 1 + u.pv; if (u.buffT > 0) a *= 1 + u.buffAmt; if (u.stkAtk) a *= 1 + u.stkAtk; if (u.drumT > 0) a *= 1 + (u.drumA || 0); else u.drumA = 0; /* 2026-11-28 전투 북(탬버) */
+    function atkOf(u) { var a = u.atk; var stA = alive(team(u.side)).filter(function (x) { return x.pas && x.pas.kind === 'stealthTeamAtk' && x.stealth > 0; })[0]; /* holders()는 on()이 _k를 바꿔 PP를 흔들어서 직접 봄 */ if (stA) a *= 1 + stA.pv; /* 2026-11-30 셰이드: 숨은 동안 아군 전체 공격력 */ if (u.swampV) a *= 1 + u.swampV * (u.swampE ? Math.floor(t / u.swampE) : t); if (u.kStk) a *= 1 + u.pas.v * u.kStk; if (u.pas && u.pas.kind === 'rage' && u.hp / u.maxHp < 0.5) a *= 1 + u.pv; if (u.buffT > 0) a *= 1 + u.buffAmt; if (u.stkAtk) a *= 1 + u.stkAtk; if (u.drumT > 0) a *= 1 + (u.drumA || 0); else u.drumA = 0; /* 2026-11-28 전투 북(탬버) */
       if (u.pas && u.pas.kind === 'burnRally') a *= 1 + u.pv * alive(foes(u)).filter(function (x) { return x.burn; }).length; return a; }
 
     function nearGoblin(u, F) { return (F || alive(foes(u))).filter(function (x) { return x.h.mob === 'goblin' && dist(u, x) <= u.reach * 1.2; })[0] || null; }
@@ -164,10 +165,11 @@
       if (has(src, 'execute') && dst.hp / dst.maxHp < (PP(src).below || 0.3)) mul *= 1 + src.pv;
       if (has(src, 'farShot')) mul *= 1 + src.pv * Math.min(1, dist(src, dst) / 210);
       if (!burning && src.pact && has(src, 'bloodPact')) { src.pact = false; mul *= 1 + src.pv; }
-      if (magic && ultSrc === src && src.ultStk) mul *= 1 + src.pv * src.ultStk; // 천둥새: 쌓인 만큼 궁극기가 세져요
+      if (magic && ultSrc === src && src.ultStk) mul *= 1 + src.pv * src.ultStk; if (magic && ultSrc === src && has(src, 'ultExecute')) mul *= 1 + src.pv * (1 - dst.hp / dst.maxHp); /* 2026-11-30 근거리 평타 패시브 → 궁극기 연계 (사용자: "근거리는 평타를 궁극기와 연계되는 스킬로 효과로 바꾸자") */ /* ultExecute: 궁극기 피해가 체력 낮은 적에게 커짐(젠) */ // 천둥새: 쌓인 만큼 궁극기가 세져요
       if (B.enrage && t > B.enrage.at) mul *= 1 + B.enrage.perSec * (t - B.enrage.at); // 광폭화: 오래 끌면 양쪽 피해가 점점 커져요
       var dfE = dst.def * (dst.defT > 0 ? 1 + (dst.defAmt || 0) : 1), dmg = atkOf(src) * mul * (1 - dfE / (dfE + B.defK)) * elemMul(src, dst);
       if (dst.markT > 0) dmg *= 1 + (dst.markV || 0); // 표식: 받는 피해 증가
+      if (dst.root > 0 && dst.rootV) dmg *= 1 + dst.rootV; /* 2026-11-30 아이비 패시브: 묶인 동안 받는 피해 증가 */
       if (dst.lineDR) dmg *= 1 - Math.min(0.8, dst.lineDR); // 열 유물: 받는 피해 감소
       if (dst.coralT > 0) dmg *= 1 - (dst.coralDR || 0); /* 2026-11-28 산호 갑옷(코라) */
       var sg = dst.shield > 0 && holders(dst.side, 'shieldGuard')[0]; if (sg) dmg *= 1 - Math.min(0.8, sg.pv); /* 2026-11-29 위력이 커도 80%까지 */
@@ -189,6 +191,7 @@
         if (has(src, 'lowLifesteal')) ls += dmg * src.pv * (src.hp / src.maxHp < (PP(src).below || 0.3) ? 1 : PP(src).always || 0); /* always: 체력이 높아도 이 비율만큼(타이라) */
         if (magic && ultSrc === src && has(src, 'ultDrain')) ls += dmg * src.pv;
         if (ls) lifestealHeal(src, ls); }
+      if (magic && ultSrc === src && !burning && dst.alive) { if (has(src, 'ultStun')) dst.stun = Math.max(dst.stun || 0, src.pv); if (has(src, 'ultMark')) { dst.markT = Math.max(dst.markT || 0, PP(src).dur || 4); dst.markV = Math.max(dst.markV || 0, src.pv); } if (has(src, 'ultHitHaste')) src.uhN = (src.uhN || 0) + 1; } /* 2026-11-30 근거리 평타 패시브 → 궁극기 연계 (사용자: "근거리는 평타를 궁극기와 연계되는 스킬로 효과로 바꾸자") */ /* ultStun 와이엇 · ultMark 섀도 · ultHitHaste 지프 */
       if (magic && ultSrc === src && !burning) { if (has(src, 'ultBurnAmp')) { dst.burnAmp = PP(src).dur || 4; dst.burnAmpV = src.pv; } if (has(src, 'ultBlind')) { dst.blind = PP(src).dur || 2; dst.blindAmt = src.pv; } }
       if (crit && basic && has(src, 'critFollow') && !src.inFollow && dst.alive) { src.inFollow = true; hurt(src, dst, src.pv); src.inFollow = false; }
       // 맞은 쪽 특성
@@ -239,7 +242,7 @@
       switch (U.kind) {
         case 'taunt': var tGot = tauntOn(u, U.dur, U.r); if (U.tauntMul) tGot.forEach(function (x) { hurt(u, x, U.tauntMul); }); /* 2026-11-30 tauntMul: 도발한 적에게만 바로 피해(로즈, 사용자: "3명에게만") */ if (U.shieldPct) addShield(u, u.maxHp * U.shieldPct); if (U.nearMul) F.forEach(function (x) { if (dist(x, u) <= (U.nearR || 100)) hurt(u, x, U.nearMul); }); /* 2026-11-30 nearMul: 도발하며 주변 적에게 바로 피해(로즈) */ break;
         case 'teamShield': T.forEach(function (x) { addShield(x, U.shieldPct ? x.maxHp * U.shieldPct : atkOf(u) * U.mul); }); /* 2026-11-28 shieldPct: 각 아군 최대 체력 비율(테티스) */ if (U.rally) u.stkAtk = (u.stkAtk || 0) + U.rally * T.length; break;
-        case 'strike': { var tg = pickTarget(u); if (tg) { if (U.crit) u.forceCrit = true; hurt(u, tg, U.mul); for (var hi = 1; hi < (U.hits || 1) && tg.alive; hi++) hurt(u, tg, U.mul); /* 2026-11-26 hits: 같은 적을 여러 번(연타 연출) */ if (U.follow && tg.alive) hurt(u, tg, U.follow); if (U.root && tg.alive) tg.root = U.root; } if (U.boost) { u.boostN = U.boostN || 3; u.boostV = U.boost; } break; }
+        case 'strike': { var tg = pickTarget(u); if (tg) { if (U.crit) u.forceCrit = true; hurt(u, tg, U.mul); for (var hi = 1; hi < (U.hits || 1) && tg.alive; hi++) hurt(u, tg, U.mul); /* 2026-11-26 hits: 같은 적을 여러 번(연타 연출) */ if (U.follow && tg.alive) hurt(u, tg, U.follow); if (U.root && tg.alive) { tg.root = U.root; if (has(u, 'rootVuln')) tg.rootV = u.pv; } } /* rootVuln: 묶인 적이 받는 피해 증가(아이비) */ if (U.boost) { u.boostN = U.boostN || 3; u.boostV = U.boost; } break; }
         case 'multi': { var mm = U.mul; if (U.scale === 'missing') mm *= 1 + (1 - u.hp / u.maxHp); if (U.scale === 'low' && u.hp / u.maxHp < 0.3) mm *= 2;
           for (var i = 0; i < U.hits; i++) { var tg2 = pickTarget(u); if (tg2) hurt(u, tg2, mm); } break; }
         case 'zigzag': F.slice().sort(function () { return rand() - 0.5; }).slice(0, U.hits).forEach(function (x) { hurt(u, x, U.mul); }); break;
@@ -386,6 +389,8 @@
     function afterUlt(u, healed) { var T = alive(team(u.side));
       if (has(u, 'ultRefund')) u.energy = Math.min(u.enMax, u.pv);
       if (has(u, 'ultStack')) u.ultStk = Math.min(PP(u).max || 5, (u.ultStk || 0) + 1);
+      if (has(u, 'ultTeamHeal')) T.forEach(function (x) { heal(u, x, x.maxHp * u.pv); }); /* 2026-11-30 타이라: 궁극기를 쓰면 아군 전체 회복 */
+      if (u.uhN) { if (has(u, 'ultHitHaste')) { u.haste = PP(u).dur || 3; u.hasteAmt = Math.max(u.hasteAmt || 0, u.pv * u.uhN); } u.uhN = 0; } /* 2026-11-30 지프: 궁극기에 맞은 적 수만큼 공격 속도 */
       if (has(u, 'ultBeastEnergy')) T.forEach(function (x) { if (x !== u && (x.h.race === 'beast' || x.race2 === 'beast')) gainEnergy(x, u.pv); });
       if (has(u, 'ultHasteShielded')) T.forEach(function (x) { if (x.shield > 0) { x.haste = PP(u).dur || 3; x.hasteAmt = Math.max(x.hasteAmt || 0, u.pv); } });
       if (has(u, 'healSteal') && healed > 0) { var F = alive(foes(u)); if (F.length) skillHurt(F.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }), healed * u.pv, u); }

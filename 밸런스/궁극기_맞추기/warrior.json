@@ -2,23 +2,8 @@
  "job": "warrior",
  "seeds": 120,
  "target": 30,
- "at": "2026-11-30T01:44:18.785Z",
+ "at": "2026-11-30T02:09:07.209Z",
  "heroes": [
-  {
-   "id": "blades",
-   "name": "블레이크",
-   "grade": 2,
-   "target": 29,
-   "tries": [
-    [
-     0.9,
-     32
-    ]
-   ],
-   "pow": 0.9,
-   "ratio": 32,
-   "note": ""
-  },
   {
    "id": "wolf",
    "name": "팽",
@@ -95,21 +80,6 @@
    "note": ""
   },
   {
-   "id": "fox",
-   "name": "키츠",
-   "grade": 2,
-   "target": 29,
-   "tries": [
-    [
-     0.73,
-     29
-    ]
-   ],
-   "pow": 0.73,
-   "ratio": 29,
-   "note": ""
-  },
-  {
    "id": "monk",
    "name": "젠",
    "grade": 3,
@@ -168,6 +138,34 @@
    "pow": 1.81,
    "ratio": 38,
    "note": ""
+  },
+  {
+   "id": "blades",
+   "name": "블레이크",
+   "grade": 2,
+   "target": 29,
+   "tries": [
+    [
+     0.9,
+     29
+    ]
+   ],
+   "pow": 0.9,
+   "ratio": 29
+  },
+  {
+   "id": "fox",
+   "name": "키츠",
+   "grade": 2,
+   "target": 29,
+   "tries": [
+    [
+     0.73,
+     29
+    ]
+   ],
+   "pow": 0.73,
+   "ratio": 29
   }
  ]
 }
