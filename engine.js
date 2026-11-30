@@ -340,7 +340,7 @@
     // ───── 속성 고유 효과(data.elementFx): 그 속성 영웅의 평타가 맞으면 늘 생겨요 ─────
     var EFX = data.elementFx || {};
     /* 2026-11-30 화상: 거는 영웅 + 스킬(key)마다 하나. 같은 것으로 다시 걸면 남은 시간만 새로(1초 시계는 그대로). x.burn = 화상이 있으면 마지막 것(다른 효과는 "화상 있음"으로 봄) */
-    function addBurn(x, src, key, left, quiet) { if (has(src, 'burnLong')) left += src.pv; /* 2026-11-30 자기 화상 시간 + (엠버 안, 사용자: "화상 시간을 늘리거나 화상 피해를 늘리는방향") */ var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); x.burn = L[L.length - 1]; }
+    function addBurn(x, src, key, left, quiet) { var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); x.burn = L[L.length - 1]; }
     function hasBurn(x, src, key) { var k = src.uid + ':' + key; return (x.burns || []).some(function (b) { return b.k === k; }); }
     function elemHit(u, tg, dmg, el) { el = el || u.el; var F = EFX[el]; if (!F) return; if (!tg && el !== 'forest' && el !== 'light') return;
       if (el === 'fire') addBurn(tg, u, 'el', F.dur);
