@@ -154,3 +154,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
     if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < 5.99) ok = false; } if (A.stats.taken > h0[1]) aHit++; }
   assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 6 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
   console.log("ok · 에너지(기사 맞을 때 6, 전사 1초마다 3)", gHit); }
+// 2026-11-30 화상: 거는 영웅·스킬마다 따로 쌓이고, 같은 것으로 다시 걸면 시간만 새로(틱 1초마다)
+{ const em = D.heroes.find(h => h.name === "엠버").id, tank = D.heroes.find(h => h.name === "록시").id, ticks = n => { const A = [...Array(n)].map((_, i) => ({ id: em, slot: [3, 6, 4][i], level: 1, star: 3, noUlt: true }));
+    const b = E.createBattle(D, A, [{ id: tank, slot: 0, level: 30, noUlt: true }], { seed: 1, record: true }); b.E[0].atk = 0; while (b.time < 20 && !b.result) b.step(); return b.log.filter(e => e.kind === "hit" && e.to === b.E[0].uid && e.burn).length; };
+  const t1 = ticks(1), t2 = ticks(2); assert.ok(t1 >= 18 && t1 <= 20, "1명 화상 틱 1초마다 " + t1); assert.strictEqual(t2, t1 * 2, "2명이면 화상 2개"); console.log("ok · 화상 따로 쌓임", t1, t2); }

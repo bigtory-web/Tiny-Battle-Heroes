@@ -75,7 +75,7 @@
     function has(u, k) { return !!u && u.alive && on(u, k); }
     function holders(side, k) { return alive(team(side)).filter(function (x) { return on(x, k); }); }
     function PP(u) { return u.winT > 0 && u.win && (!u.pas || u.win.kind === u._k) ? u.win : (u.pas || {}); } // 지금 켜진 효과의 값들
-    function reviveU(src, d, pct) { d.alive = true; d.hp = d.maxHp * pct; d.shield = 0; d.burn = null; d.stun = 0; if (rec) log.push({ t: t, kind: 'heal', from: src.uid, to: d.uid, amt: Math.round(d.hp) }); }
+    function reviveU(src, d, pct) { d.alive = true; d.hp = d.maxHp * pct; d.shield = 0; d.burn = null; d.burns = []; d.stun = 0; if (rec) log.push({ t: t, kind: 'heal', from: src.uid, to: d.uid, amt: Math.round(d.hp) }); }
     var shSrc = null; // 지금 행동 중인 영웅: 그 사이에 생긴 보호막을 이 영웅이 준 것으로 세요 (DPS 창)
     function addShield(x, amt) { if (!x.alive || amt <= 0) return; if (x.lineCare) amt *= 1 + x.lineCare; if (x.side === 'A' && opts.curse) amt *= 1 - opts.curse; x.shield += amt; if (rec) log.push({ t: t, kind: 'shield', from: shSrc ? shSrc.uid : undefined, to: x.uid, amt: Math.round(amt) }); /* 2026-11-26: 방패 숫자 연출용 */ if (shSrc && shSrc.stats) shSrc.stats.shield += amt; holders(x.side, 'shieldRally').forEach(function (l) { if ((l.rallyN || 0) < (PP(l).max || 10)) { l.rallyN = (l.rallyN || 0) + 1; l.stkAtk = (l.stkAtk || 0) + l.pv; } }); }
     function gainEnergy(x, n) { if (x.alive) x.energy = Math.min(x.enMax, x.energy + n * (x.enMul || 1)); } // enMul: 번개 수정
@@ -85,7 +85,7 @@
       var nun = holders(dst.side, 'endure').filter(function (x) { return x.winT > 0 || !x.pUsed; })[0];
       if (nun) { if (!(nun.winT > 0)) nun.pUsed = true; dst.hp = 1; return; }
       if (dst.endureOnce) { dst.endureOnce = false; dst.hp = 1; return; } // 종 효과 불굴
-      if (on(dst, 'rebirth') && !dst.pUsed) { dst.pUsed = true; dst.hp = dst.maxHp * Math.min(1, PP(dst).hp || dst.pv); var rb = PP(dst), rpv = dst.pv; if (rb.blast) alive(foes(dst)).forEach(function (x) { if (dist(x, dst) <= (rb.r || 90)) hurt(dst, x, rb.teamAtk ? rb.blast : rb.blast * rpv); }); if (rb.teamAtk) alive(team(dst.side)).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + rpv; }); /* teamAtk: 아군 전체 공격력 +pv(이그나) */ /* blast: 되살아날 때 주변 피해(이그나), hp가 있으면 체력은 고정 */ alive(foes(dst)).forEach(function (x) { if (dist(x, dst) <= (PP(dst).r || 90)) x.burn = { src: dst, left: (EFX.fire || {}).dur || 4, tick: 1 }; }); return; }
+      if (on(dst, 'rebirth') && !dst.pUsed) { dst.pUsed = true; dst.hp = dst.maxHp * Math.min(1, PP(dst).hp || dst.pv); var rb = PP(dst), rpv = dst.pv; if (rb.blast) alive(foes(dst)).forEach(function (x) { if (dist(x, dst) <= (rb.r || 90)) hurt(dst, x, rb.teamAtk ? rb.blast : rb.blast * rpv); }); if (rb.teamAtk) alive(team(dst.side)).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + rpv; }); /* teamAtk: 아군 전체 공격력 +pv(이그나) */ /* blast: 되살아날 때 주변 피해(이그나), hp가 있으면 체력은 고정 */ alive(foes(dst)).forEach(function (x) { if (dist(x, dst) <= (PP(dst).r || 90)) addBurn(x, dst, 'rebirth', (EFX.fire || {}).dur || 4); }); return; }
       var sr = holders(dst.side, 'reviveAlly').filter(function (x) { return x !== dst && !x.pUsed; })[0];
       if (sr && !dst.h.mob) { sr.pUsed = true; dst.hp = dst.maxHp * sr.pv; if (rec) log.push({ t: t, kind: 'heal', from: sr.uid, to: dst.uid, amt: Math.round(dst.hp) }); return; }
       dst.hp = 0; dst.alive = false; if (rec) log.push({ t: t, kind: 'die', uid: dst.uid });
@@ -272,7 +272,7 @@
         case 'backstab': { if (U.crit) u.forceCrit = true; if (U.deadBonus) U.mul *= 1 + U.deadBonus * team(u.side).filter(function (x) { return !x.alive && !x.escaped; }).length; var back = TG === 'near' ? F.slice().sort(function (a, b) { return dist(u, b) - dist(u, a); }).slice(0, Math.max(1, F.length - 2)) : F.filter(function (x) { return !x.front; }), pool = back.length ? back : F; // 가까운 2명을 뺀 뒤쪽
           if (pool.length) { var bsT = pool.reduce(function (m, x) { return x.hp < m.hp ? x : m; }); hurt(u, bsT, U.mul); for (var bx = 0; bx < (U.next || 0) && !bsT.alive; bx++) { var BL = alive(foes(u)); if (!BL.length) break; bsT = BL.reduce(function (m, x) { return x.hp < m.hp ? x : m; }); if (U.crit) u.forceCrit = true; hurt(u, bsT, U.mul); } } /* 2026-11-28 next: 쓰러뜨리면 다음 적에게 이어서 */ if (U.stealth) u.stealth = U.stealth; break; }
         case 'snipe': if (F.length) { var sn = U.far ? F.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }) : F.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; });
-          hurt(u, sn, U.mul); if (U.burn && sn.alive) sn.burn = { src: u, left: U.burn, tick: 1 }; for (var sx = 0; sx < (U.next || 0) && !sn.alive; sx++) { var SF = alive(foes(u)); if (!SF.length) break; sn = U.far ? SF.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }) : SF.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); hurt(u, sn, U.mul); if (U.burn && sn.alive) sn.burn = { src: u, left: U.burn, tick: 1 }; } } break; /* 2026-11-28 next: 쓰러뜨리면 다음 적에게 이어서(마무리 공격 남는 피해 문제) */
+          hurt(u, sn, U.mul); if (U.burn && sn.alive) addBurn(sn, u, 'ult', U.burn); for (var sx = 0; sx < (U.next || 0) && !sn.alive; sx++) { var SF = alive(foes(u)); if (!SF.length) break; sn = U.far ? SF.reduce(function (m, x) { return dist(u, x) > dist(u, m) ? x : m; }) : SF.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); hurt(u, sn, U.mul); if (U.burn && sn.alive) addBurn(sn, u, 'ult', U.burn); } } break; /* 2026-11-28 next: 쓰러뜨리면 다음 적에게 이어서(마무리 공격 남는 피해 문제) */
         case 'aoe': F.forEach(function (x) { hurt(u, x, U.mul); if (U.slow) { x.slow = U.slowDur; x.slowAmt = U.slow; } }); break;
         case 'chain': for (var j = 0; j < U.hits; j++) { var L = alive(foes(u)); if (L.length) hurt(u, L[Math.floor(rand() * L.length)], U.mul); } break;
         case 'healAll': T.forEach(function (x) { heal(u, x, atkOf(u) * U.mul); }); break;
@@ -287,8 +287,8 @@
       if (U.teamEnergy) T.forEach(function (x) { if (x !== u && (!U.race || x.h.race === U.race || x.race2 === U.race)) gainEnergy(x, U.teamEnergy); });
       if (U.energyPerSlow) gainEnergy(u, U.energyPerSlow * F.filter(function (x) { return x.alive && x.slow > 0; }).length);
       if (U.forestHaste) T.forEach(function (x) { if (x.alive && x.el === 'forest') elemHit(x, null, 0, 'forest'); });
-      if (U.burnAll) F.forEach(function (x) { if (x.alive) x.burn = { src: u, left: U.burnAll, tick: 1 }; });
-      if (U.detonate) F.forEach(function (x) { if (x.alive && x.burn) { var bl = Math.ceil(x.burn.left); x.burn = null; skillHurt(x, atkOf(u) * ((EFX.fire || {}).mul || 0.3) * bl, u); } });
+      if (U.burnAll) F.forEach(function (x) { if (x.alive) addBurn(x, u, 'ult', U.burnAll); });
+      if (U.detonate) F.forEach(function (x) { if (x.alive && x.burn) { var bl = Math.ceil(x.burns.reduce(function (m, b) { return Math.max(m, b.left); }, 0)); x.burn = null; x.burns = []; /* 2026-11-30 화상 여러 개면 가장 긴 것 기준, 모두 지움 */ skillHurt(x, atkOf(u) * ((EFX.fire || {}).mul || 0.3) * bl, u); } });
       if (U.selfCost) u.hp = Math.max(1, u.hp - u.maxHp * U.selfCost);
       if (U.selfShield) addShield(u, u.maxHp * U.selfShield * k); /* 2026-11-28 록시: 궁극기 덤 자기 보호막 */
       T.forEach(function (x) { if (x === u || !x.alive) return; if (has(x, 'allyUltPower')) x.nextHitMul = x.pas && x.pas.kind === 'allyUltPower' ? x.pas.v : x.pv; /* 궁극기 창(pv)과 섞이지 않게 패시브 값을 직접 읽음 */ if (has(x, 'beastVolley') && (u.h.race === 'beast' || u.race2 === 'beast')) x.volleyNext = true; }); /* 2026-11-28 아군 궁극기에 반응: 탬버·루나 패시브 */
@@ -339,16 +339,20 @@
         sk.fired++; } }
     // ───── 속성 고유 효과(data.elementFx): 그 속성 영웅의 평타가 맞으면 늘 생겨요 ─────
     var EFX = data.elementFx || {};
+    /* 2026-11-30 화상: 거는 영웅 + 스킬(key)마다 하나. 같은 것으로 다시 걸면 남은 시간만 새로(1초 시계는 그대로). x.burn = 화상이 있으면 마지막 것(다른 효과는 "화상 있음"으로 봄) */
+    function addBurn(x, src, key, left, quiet) { if (has(src, 'burnLong')) left += src.pv; /* 2026-11-30 자기 화상 시간 + (엠버 안, 사용자: "화상 시간을 늘리거나 화상 피해를 늘리는방향") */ var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); x.burn = L[L.length - 1]; }
+    function hasBurn(x, src, key) { var k = src.uid + ':' + key; return (x.burns || []).some(function (b) { return b.k === k; }); }
     function elemHit(u, tg, dmg, el) { el = el || u.el; var F = EFX[el]; if (!F) return; if (!tg && el !== 'forest' && el !== 'light') return;
-      if (el === 'fire') { tg.burn = { src: u, left: F.dur, tick: 1 }; }
+      if (el === 'fire') addBurn(tg, u, 'el', F.dur);
       else if (el === 'forest') { u.fst = Math.min(F.max, (u.fst || 0) + 1); u.fstT = F.dur; trig('haste', u); holders(u.side, 'forestHeal').forEach(function (d) { heal(d, u, u.maxHp * d.pv); }); }
       else if (el === 'water' && tg.alive) { tg.chill = F.dur; tg.chillAmt = F.slow; if (rec) log.push({ t: t, kind: 'fx', fx: 'chill', uid: tg.uid }); trig('chill', u); }
       else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { heal(u, lo, dmg * F.heal); trig('heal', u); } }
       else if (el === 'dark' && tg.alive && rand() < F.chance) { tg.stun = Math.max(tg.stun || 0, F.dur); if (rec) log.push({ t: t, kind: 'fx', fx: 'stun', uid: tg.uid }); trig('stun', u); } }
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
-      if (x.burn) { x.burn.left -= B.dt; x.burn.tick -= B.dt; if (x.burn.tick <= 0) { x.burn.tick += 1; var bs = x.burn.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!x.burn.quiet; hurt(bs, x, EFX.fire.mul * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1)); /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
+      if (x.burns && x.burns.length) { for (var bi = x.burns.length - 1; bi >= 0; bi--) { var bb = x.burns[bi]; bb.left -= B.dt; bb.tick -= B.dt; /* 2026-11-30 화상은 거는 영웅·스킬마다 따로, 자기 1초 시계(사용자: "거는족쪽 쌓여야지 … 각 스킬로처리" · "새로 시간 갱신하자") */
+        if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!bb.quiet; hurt(bs, x, EFX.fire.mul * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1) * (has(bs, 'burnPower') ? 1 + bs.pv : 1)); /* 2026-11-30 burnPower: 자기 화상 피해 + (엠버 안) */ /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
           holders(bs.side, 'burnEnergy').forEach(function (h) { alive(team(bs.side)).forEach(function (y) { gainEnergy(y, h.pv); }); }); }
-        if (x.burn.left <= 0 || !x.alive) x.burn = null; }
+        if (bb.left <= 0 || !x.alive) x.burns.splice(bi, 1); } x.burn = x.burns.length ? x.burns[x.burns.length - 1] : null; }
       if (x.fstT > 0) { x.fstT -= B.dt; if (x.fstT <= 0) x.fst = 0; }
       if (x.chill > 0) x.chill = Math.max(0, x.chill - B.dt); }
     var relicNow = null; // 2026-11-26: 지금 발동 중인 유물 id(유물 DPS 창이 유물별 피해·회복을 세게 기록에 붙여요)
@@ -406,9 +410,9 @@
       if (has(u, 'hasteDouble') && (u.haste > 0 || u.fst > 0 || u.winT > 0)) { var t2 = tg && tg.alive ? tg : pickTarget(u); if (t2) hurt(u, t2, u.pv); }
       if (!tg || !tg.alive) return;
       if (has(u, 'rootHit')) tg.root = Math.max(tg.root || 0, u.pv);
-      if (has(u, 'burnHit')) tg.burn = { src: u, left: u.pv, tick: 1 };
-      if (has(u, 'lowBurn') && tg.hp / tg.maxHp < u.pv) tg.burn = { src: u, left: (EFX.fire || {}).dur || 4, tick: 1 };
-      if (u.nextBurn && has(u, 'killBurn')) { u.nextBurn = false; tg.burn = { src: u, left: u.pv, tick: 1 }; }
+      if (has(u, 'burnHit')) addBurn(tg, u, 'burnHit', u.pv);
+      if (has(u, 'lowBurn') && tg.hp / tg.maxHp < u.pv) addBurn(tg, u, 'lowBurn', (EFX.fire || {}).dur || 4);
+      if (u.nextBurn && has(u, 'killBurn')) { u.nextBurn = false; addBurn(tg, u, 'killBurn', u.pv); }
       if (has(u, 'comboN')) { u.atkC2 = (u.atkC2 || 0) + 1; if (u.atkC2 % (PP(u).n || 4) === 0) hurt(u, tg, u.pv); }
       /* 2026-11-29 패시브 다시 설계: 평타 N번째마다(nthChain 옆 적 · nthBolt 무작위 적 · nthDouble 같은 적 · nthPierce 뒤 적), 평타 효과(atkBlind·atkHealAlly·atkVuln·atkStack·atkSlow) */
       var NK = u.pas && { nthChain: 1, nthBolt: 1, nthDouble: 1, nthPierce: 1, nthSplash: 1, nthAll: 1 }[u.pas.kind] ? u.pas.kind : null; if (NK) { u.nthC = (u.nthC || 0) + 1; if (u.nthC % (u.pas.n || 3) === 0) { if (NK === 'nthSplash') alive(foes(u)).forEach(function (x) { if (x !== tg && dist(x, tg) <= (u.pas.r || 80)) extraHit(u, x); }); else if (NK === 'nthAll') alive(foes(u)).forEach(function (x) { extraHit(u, x); }); else { var OF = alive(foes(u)).filter(function (x) { return x !== tg; }), nt2 = NK === 'nthDouble' ? tg : NK === 'nthBolt' ? (alive(foes(u))[Math.floor(rand() * alive(foes(u)).length)]) : OF.sort(function (a, b) { return dist(a, tg) - dist(b, tg); })[0]; if (nt2 && nt2.alive) extraHit(u, nt2); } } } /* 2026-11-29 nthSplash 주변 적 · nthAll 적 전체 */
@@ -418,7 +422,7 @@
       if (has(u, 'atkDrain') && tg.alive) { var dr2 = Math.min(tg.energy || 0, u.pv); tg.energy -= dr2; gainEnergy(u, dr2); } /* 더크: 평타가 적 에너지를 빼앗음 */
       if (has(u, 'atkStack')) u.kStk = Math.min(u.pas.max || 10, (u.kStk || 0) + 1);
       if ((has(u, 'atkSlow') || has(u, 'atkChill')) && tg.alive) { tg.slow = Math.max(tg.slow || 0, PP(u).dur || 1); tg.slowAmt = Math.max(tg.slowAmt || 0, PP(u).slow || u.pv); }
-      if (has(u, 'burnCrit') && tg.alive && !tg.burn) tg.burn = { src: u, left: PP(u).burn || 2, tick: 1 }; }
+      if (has(u, 'burnCrit') && tg.alive && !hasBurn(tg, u, 'burnCrit')) addBurn(tg, u, 'burnCrit', PP(u).burn || 2); }
     var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, teamDefUp: 1, healPctAll: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
     function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
     // 겹친 유닛끼리 살짝 밀어내요 (같은 편은 더 넓게)
@@ -450,7 +454,7 @@
       for (var si = 0; si < allSkills.length; si++) { var sk = allSkills[si]; if (sk.def.trigger) continue; sk.timer -= B.dt; if (sk.timer <= 0) { sk.timer += sk.def.cd; relicRun(sk); } }
       for (var zi = fieldFx.length - 1; zi >= 0; zi--) { var Z = fieldFx[zi]; Z.t -= B.dt; /* 2026-11-28 바닥 효과: ember = 시간이 지나면 한 번 터짐(스파키), thorn = 남아 있는 동안 1초마다 피해·둔화(루나) */
         var ZF = alive(Z.side === 'A' ? E : A).filter(function (x) { return Math.sqrt((x.x - Z.x) * (x.x - Z.x) + (x.y - Z.y) * (x.y - Z.y)) <= Z.r; }), pm0 = magic, us0 = ultSrc; magic = true;
-        if (Z.kind === 'ember' && Z.t <= 0) { ultSrc = null; ZF.forEach(function (x) { if (Z.src.alive || true) { hurt(Z.src, x, Z.mul); if (x.alive && Z.burn) x.burn = { src: Z.src, left: Z.burn, tick: 1 }; } }); if (rec) log.push({ t: t, kind: 'emberBlast', x: Z.x, y: Z.y, r: Z.r, uid: Z.src.uid }); fieldFx.splice(zi, 1); }
+        if (Z.kind === 'ember' && Z.t <= 0) { ultSrc = null; ZF.forEach(function (x) { if (Z.src.alive || true) { hurt(Z.src, x, Z.mul); if (x.alive && Z.burn) addBurn(x, Z.src, 'ult', Z.burn); } }); if (rec) log.push({ t: t, kind: 'emberBlast', x: Z.x, y: Z.y, r: Z.r, uid: Z.src.uid }); fieldFx.splice(zi, 1); }
         else if (Z.kind === 'thorn') { Z.tick = (Z.tick || 0) + B.dt; ZF.forEach(function (x) { x.slow = Math.max(x.slow || 0, 0.3); x.slowAmt = Math.max(x.slow > 0 ? x.slowAmt || 0 : 0, Z.slow); }); if (Z.tick >= 1) { Z.tick -= 1; ultSrc = null; ZF.forEach(function (x) { hurt(Z.src, x, Z.mul); }); } if (Z.t <= 0) fieldFx.splice(zi, 1); }
         magic = pm0; ultSrc = us0; }
       if (!alive(E).length) result = 'win'; else if (!alive(A).length) result = 'lose';
@@ -464,7 +468,7 @@
         if (u.bShT > 0) { u.bShT -= B.dt; if (u.bShT <= 0) { u.shield = Math.max(0, u.shield - (u.bSh || 0)); u.bSh = 0; } } // 바위곰: 1초 보호막이 사라져요
         if (PP(u).every) { var EP = PP(u); u.evT = (u.evT || 0) + B.dt; if (u.evT >= EP.every) { u.evT -= EP.every; var pk = EP.kind, mt = alive(team(u.side));
           if (pk === 'teamShieldEvery') mt.forEach(function (x) { addShield(x, x.maxHp * u.pv); });
-          else if (pk === 'burnAllEvery') alive(foes(u)).forEach(function (x) { x.burn = { src: u, left: Math.max(x.burn ? x.burn.left : 0, u.pv), tick: x.burn ? x.burn.tick : 1, quiet: x.burn ? x.burn.quiet : true }; }); /* 2026-11-29 볼란·칸델라 · quiet: 이 화상은 에너지를 안 채움(이미 걸린 다른 화상은 그대로) */
+          else if (pk === 'burnAllEvery') alive(foes(u)).forEach(function (x) { addBurn(x, u, 'burnAllEvery', u.pv, true); }); /* 2026-11-29 볼란·칸델라 · quiet: 이 화상은 에너지를 안 채움(이미 걸린 다른 화상은 그대로) */
           else if (pk === 'slowAllEvery') alive(foes(u)).forEach(function (x) { x.slow = Math.max(x.slow || 0, EP.dur || 2); x.slowAmt = Math.max(x.slow > 0 ? x.slowAmt || 0 : 0, Math.min(0.8, u.pv)); }); /* 네베 */
           else if (pk === 'stealthCrit') u.stealth = Math.max(u.stealth || 0, EP.dur || 1); /* 셰이드: 잠깐 숨기 */
           else if (pk === 'teamEnergyEvery') mt.forEach(function (x) { if (x !== u) gainEnergy(x, u.pv); }); /* 2026-11-29 테티스 */
@@ -473,7 +477,7 @@
           else if (pk === 'shieldLowEvery' && mt.length) { var lw = mt.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); addShield(lw, lw.maxHp * u.pv); } /* 그레이스 */
           else if (pk === 'healEvery' && mt.length) { var lo = mt.reduce(function (m, x) { return x.hp / x.maxHp < m.hp / m.maxHp ? x : m; }); heal(u, lo, lo.maxHp * u.pv); }
           else if (pk === 'bloodPact' && !u.pact) { u.hp = Math.max(1, u.hp - u.maxHp * (PP(u).cost != null ? PP(u).cost : 0.05)); u.pact = true; }
-          else if (pk === 'reviveEvery') { var dd = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; })[0]; if (dd) { dd.alive = true; dd.hp = dd.maxHp * u.pv; dd.shield = 0; dd.burn = null; dd.stun = 0; if (rec) log.push({ t: t, kind: 'heal', from: u.uid, to: dd.uid, amt: Math.round(dd.hp) }); } } } }
+          else if (pk === 'reviveEvery') { var dd = team(u.side).filter(function (x) { return !x.alive && !x.escaped && !x.h.mob; })[0]; if (dd) { dd.alive = true; dd.hp = dd.maxHp * u.pv; dd.shield = 0; dd.burn = null; dd.burns = []; dd.stun = 0; if (rec) log.push({ t: t, kind: 'heal', from: u.uid, to: dd.uid, amt: Math.round(dd.hp) }); } } } }
         elemTick(u); if (!u.alive) { if (!alive(E).length) { result = 'win'; break; } if (!alive(A).length) { result = 'lose'; break; } continue; }
         var speed = (1 + (u.haste > 0 ? u.hasteAmt : 0) + (u.fst ? u.fst * EFX.forest.per : 0)) * (1 - (u.slow > 0 ? u.slowAmt : 0)) * (1 - (u.chill > 0 ? u.chillAmt : 0));
         if (has(u, 'bloodHaste')) speed *= 1 + u.pv * (1 - u.hp / u.maxHp);
