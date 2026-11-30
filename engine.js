@@ -178,6 +178,7 @@
       var hadSh = dst.shield > 0, absorbed = Math.min(dst.shield, dmg); dst.shield -= absorbed; dmg -= absorbed;
       dst.hp -= dmg; src.stats.dealt += dmg + absorbed; dst.stats.taken += dmg + absorbed;
       if (quiet) {} else if (dst.trig) { if (dst.trig.kind === 'struck') dst.energy = Math.min(dst.enMax, dst.energy + dst.enMax / dst.trig.n); } // 발동 타입: 피격 N회마다
+      else if (JP(dst).hitFlat) { if (!burning && dmg + absorbed > 0) dst.energy = Math.min(dst.enMax, dst.energy + JP(dst).hitFlat * (dst.enMul || 1)); } /* 2026-11-30 기사: 맞을 때마다 고정 에너지(화상 틱 빼고) */
       else if (EN.onHitScale) dst.energy = Math.min(dst.enMax, dst.energy + (dmg / dst.maxHp) * EN.onHitScale * (JP(dst).hitEnergy || 1) * (dst.enMul || 1)); // 기사: 맞으면 차는 에너지 배
       if (rec) log.push({ t: t, kind: 'hit', from: src.uid, to: dst.uid, amt: Math.round(dmg + absorbed), crit: crit || undefined, mag: magic || undefined, burn: burning || undefined });
       if (dst.linkT > 0 && dst.linkTo && dst.linkTo.alive && dst.linkTo.linkT > 0 && !inLink && dmg + absorbed > 0) { inLink = true; var lk = dst.linkTo, la = (dmg + absorbed) * (dst.linkV || 0); lk.hp -= la; (dst.linkSrc || src).stats.dealt += la; lk.stats.taken += la; if (rec) log.push({ t: t, kind: 'skillHit', to: lk.uid, amt: Math.round(la), link: true }); if (lk.hp <= 0) die(lk, dst.linkSrc || src); inLink = false; } /* 2026-11-28 영혼 사슬(헬가): 묶인 짝도 같이 받음 */
@@ -455,7 +456,7 @@
       if (!alive(E).length) result = 'win'; else if (!alive(A).length) result = 'lose';
       for (var k = 0; k < all.length && !result; k++) {
         var u = all[k]; if (!u.alive) continue; shSrc = u;
-        if (EN.perSec && !(u.trig && u.trig.kind === 'start')) u.energy = Math.min(u.enMax, u.energy + EN.perSec * B.dt * (u.enMul || 1));
+        var pS = (EN.perSec || 0) + (JP(u).perSec || 0); /* 2026-11-30 전사 직업 효과: 1초마다 에너지 */ if (pS && !(u.trig && u.trig.kind === 'start')) u.energy = Math.min(u.enMax, u.energy + pS * B.dt * (u.enMul || 1));
         if (u.pas && u.pas.kind === 'auraRegen') alive(team(u.side)).forEach(function (x) { if (x.hp < x.maxHp) heal(u, x, x.maxHp * u.pv * B.dt); });
         ['taunt', 'defT', 'disarm', 'slow', 'haste', 'buffT', 'stun', 'stealth', 'root', 'blind', 'burnAmp', 'winT', 'markT', 'tbT', 'drumT', 'coralT', 'linkT', 'tideT', 'petCd'].forEach(function (f) { if (u[f] > 0) u[f] = Math.max(0, u[f] - B.dt); }); if (u.stealth > 0) u.hid = true; if (u.pvWin && !(u.winT > 0)) { u.pvWin = false; u.pv = u.pv0 || 0; } /* 2026-11-28 버그: 궁극기 창 값이 패시브 값을 끝까지 덮어쓰던 것 — 창이 끝나면 되돌림. shortcut: 창이 켜진 동안 다른 종류 패시브도 창 값을 읽음, 겹치는 영웅이 문제되면 값을 나눔 */ /* 2026-11-28 drumT 전투 북 · coralT 산호 갑옷 · linkT 영혼 사슬 */
         if (u.seed) { u.seed.t -= B.dt; if (u.seed.t <= 0 || u.hp / u.maxHp < 0.5) { var sd0 = u.seed; u.seed = null; if (sd0.src) { heal(sd0.src, u, u.maxHp * sd0.heal); if (has(sd0.src, 'seedRoot')) alive(foes(u)).forEach(function (x) { if (dist(x, u) <= 90) x.root = Math.max(x.root || 0, sd0.src.pv || 1); }); if (rec) log.push({ t: t, kind: 'seedBloom', uid: u.uid, from: sd0.src.uid }); } } } /* 2026-11-28 블룸 새싹 씨앗: 5초 뒤 또는 체력이 반 아래로 떨어지면 핌 */

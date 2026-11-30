@@ -143,7 +143,14 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const id = D.heroes.find(h => h.ult && h.passive).id, mk = o => { const b = E.createBattle(D, [{ id, slot: 0, level: 5, star: 3 }], [{ id: 'knight', slot: 0, level: 5, mul: { hp: 50, atk: 0 } }], Object.assign({ seed: 1 }, o)); while (!b.result && b.time < 40) b.step(); return b.A[0]; };
   const on = mk({}), off = mk({ statsOnly: true }); assert.ok(on.stats.ults > 0 && off.stats.ults === 0 && !off.pas); console.log("ok · 능력치만 옵션"); }
 // 패시브 추가 피해(평타 N번째)는 맞은 쪽 에너지를 안 채움(2026-11-29)
-{ const D2 = Object.assign({}, D, { modules: JSON.parse(JSON.stringify(D.modules)) }); Object.assign(D2.modules.energy.options.both, { onAttack: 0, perSec: 0 }); const h = D.heroes.find(h => !h.mob && h.passive && h.passive.kind === "nthAll"), w = D.heroes.find(h => !h.mob && h.job === "warrior").id;
+{ const D2 = Object.assign({}, D, { modules: JSON.parse(JSON.stringify(D.modules)) }); Object.assign(D2.modules.energy.options.both, { onAttack: 0, perSec: 0 }); const h = D.heroes.find(h => !h.mob && h.passive && h.passive.kind === "nthAll"), w = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id; /* 2026-11-30 맞아서 에너지가 차는 건 기사만 */
   const b = E.createBattle(D2, [{ id: h.id, slot: 6, level: 1, star: 3, noUlt: true }], [{ id: w, slot: 0, level: 20 }, { id: w, slot: 2, level: 20 }, { id: w, slot: 1, level: 20 }], { seed: 1 });
   let quiet = 0; while (!b.result && b.time < 12) { const before = b.E.map(u => [u.stats.taken, u.energy]); b.step(); const hit = b.E.filter((u, i) => u.stats.taken > before[i][0]); if (hit.length === 3) { const fed = b.E.filter((u, i) => u.energy > before[i][1]).length; assert.ok(fed <= 1, "평타 대상만 에너지 " + fed); quiet++; } }
   assert.ok(quiet > 0, "추가 피해가 한 번은 나가야 함"); console.log("ok · 추가 피해는 에너지 안 줌"); }
+// 2026-11-30 에너지: 기사는 맞을 때마다 6, 다른 직업은 맞아도 안 참, 1초마다 3은 전사만
+{ const g = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id, a = D.heroes.find(h => !h.mob && h.job === "archer").id, w = D.heroes.find(h => !h.mob && h.job === "warrior" && !h.ult.trig).id;
+  const b = E.createBattle(D, [{ id: g, slot: 0, level: 1 }, { id: a, slot: 6, level: 1 }, { id: w, slot: 1, level: 1, noUlt: true }], [{ id: g, slot: 0, level: 1 }], { seed: 1 });
+  const G = b.A[0], A = b.A[1], W = b.A[2]; let gHit = 0, aHit = 0, ok = true; while (!b.result && b.time < 10) { const e0 = [G.energy, A.energy], h0 = [G.stats.taken, A.stats.taken], at = A.timer; b.step();
+    if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < 5.99) ok = false; } if (A.stats.taken > h0[1]) aHit++; }
+  assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 6 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
+  console.log("ok · 에너지(기사 맞을 때 6, 전사 1초마다 3)", gHit); }
