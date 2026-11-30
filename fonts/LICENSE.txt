@@ -4,3 +4,5 @@ https://github.com/quiple/galmuri
 This font software is licensed under the SIL Open Font License 1.1.
 https://openfontlicense.org
 (위 문구는 폰트 파일 안의 표기를 옮긴 것)
+
+*.woff2는 위 글꼴에서 일부 글자만 남겨 만든 것 (2026-11-30, fonts/줄이기.js). 같은 라이선스.
