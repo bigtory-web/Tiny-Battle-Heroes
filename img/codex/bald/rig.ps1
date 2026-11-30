@@ -33,18 +33,26 @@ $bolan=@($r,(Bob $r),(Bob $r),$r,$f5,$f6,$f7,(Bob $r))
 
 # --- Willow: raise the staff, then swing the flower forward ---
 $w=Load "$d/willow_final.png"
-function Staff([int]$dx,[int]$dy){ $o=Load "$d/willow_final.png"
+# the staff is one rigid stick: it turns around the hand (top goes forward, bottom goes back), never bends
+function Staff([double]$deg){ $o=Load "$d/willow_final.png"
   for($y=32;$y -le 44;$y++){ for($x=43;$x -le 52;$x++){ $o.SetPixel($x,$y,$clear) } }
-  for($y=45;$y -le 47;$y++){ for($x=43;$x -le 47;$x++){ $o.SetPixel($x,$y,$clear) } }
-  # one straight 2px shaft with outline, from the hand to the moved flower
-  $bx=45+$dx; $by=42+$dy; $n=[Math]::Max([Math]::Abs($bx-42),[Math]::Abs($by-47))
-  $core=@(); for($i=0;$i -le $n;$i++){ $x=[int][Math]::Round(42+($bx-42)*$i/[double]$n); $y=[int][Math]::Round(47+($by-47)*$i/[double]$n); $core+=,@($x,$y); $core+=,@($x,($y+1)) }
-  foreach($p in $core){ foreach($q in @(@(1,0),@(-1,0),@(0,1),@(0,-1))){ $x=$p[0]+$q[0]; $y=$p[1]+$q[1]; if($x -ge 43 -and -not $o.GetPixel($x,$y).A){ Put $o $x $y $ink } } }
+  for($y=44;$y -le 47;$y++){ for($x=42;$x -le 47;$x++){ $o.SetPixel($x,$y,$clear) } }
+  for($y=51;$y -le 60;$y++){ for($x=40;$x -le 43;$x++){ $o.SetPixel($x,$y,$clear) }; if($o.GetPixel(39,$y).A){ $o.SetPixel(40,$y,$ink) } }
+  $a=$deg*[Math]::PI/180; $px=42.0; $py=49.0
+  function Rot([double]$vx,[double]$vy){ @([int][Math]::Round($px+$vx*[Math]::Cos($a)-$vy*[Math]::Sin($a)), [int][Math]::Round($py+$vx*[Math]::Sin($a)+$vy*[Math]::Cos($a))) }
+  $top=Rot 3 -8; $tail=Rot -2.5 10
+  $n=[Math]::Max([Math]::Abs($top[0]-$tail[0]),[Math]::Abs($top[1]-$tail[1])); $flat=[Math]::Abs($top[0]-$tail[0]) -gt [Math]::Abs($top[1]-$tail[1])
+  $core=@(); for($i=0;$i -le $n;$i++){ $x=[int][Math]::Round($tail[0]+($top[0]-$tail[0])*$i/[double]$n); $y=[int][Math]::Round($tail[1]+($top[1]-$tail[1])*$i/[double]$n); $core+=,@($x,$y); if($flat){ $core+=,@($x,($y+1)) } else { $core+=,@(($x+1),$y) } }
+  foreach($p in $core){ foreach($q in @(@(1,0),@(-1,0),@(0,1),@(0,-1))){ Put $o ($p[0]+$q[0]) ($p[1]+$q[1]) $ink } }
   foreach($p in $core){ Put $o $p[0] $p[1] (C 'c85a20') }
+  $dx=$top[0]-45; $dy=$top[1]-41
   for($y=32;$y -le 43;$y++){ for($x=43;$x -le 52;$x++){ $c=$w.GetPixel($x,$y); if($c.A){ Put $o ($x+$dx) ($y+$dy) $c } } }
-  for($y=48;$y -le 50;$y++){ for($x=40;$x -le 44;$x++){ $o.SetPixel($x,$y,$w.GetPixel($x,$y)) } }
+  # the hand wraps the shaft
+  $skin=@(); for($y=47;$y -le 51;$y++){ for($x=40;$x -le 44;$x++){ $c=$w.GetPixel($x,$y); if($c.A -and $c.R -gt 220 -and $c.G -gt 150 -and $c.B -gt 100){ $skin+=,@($x,$y,$c) } } }
+  foreach($p in $skin){ foreach($q in @(@(1,0),@(-1,0),@(0,1),@(0,-1))){ Put $o ($p[0]+$q[0]) ($p[1]+$q[1]) $ink } }
+  foreach($p in $skin){ Put $o $p[0] $p[1] $p[2] }
   ,$o }
-$willow=@($w,(Bob $w),(Bob $w),$w,(Staff -1 -2),(Staff 5 4),(Staff 9 8),(Staff 3 2))
+$willow=@($w,(Bob $w),(Bob $w),$w,(Staff -18),(Staff 25),(Staff 48),(Staff 15))
 
 foreach($it in @(@('bolan',$bolan),@('willow',$willow))){
   $sheet=[Drawing.Bitmap]::new(512,64)
