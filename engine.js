@@ -210,6 +210,7 @@
         if (rec) log.push({ t: t, kind: 'skillHit', to: src.uid, amt: Math.round(rf), thorns: true });
         if (src.hp <= 0) die(src, dst); }
       if (ultSrc === src && ultEl && !burning) { ultHit = true; elemHit(src, dst, dmg, ultEl); }
+      if (ultSrc === src && src.relBurn && !burning) { relHit = true; addBurn(dst, src, 'rb', src.relBurn.dur, false, src.relBurn.mul); } /* 2026-12-04 화상 유물(lineBurn): 궁극기에 맞은 적에게 속성 화상과 같은 화상 (사용자: "기본적으로는 스킬에만" · "같은걸쓰고") */
       return dmg;
     }
     var noFeed = false; function extraHit(u, x) { noFeed = true; hurt(u, x, u.pv); }
@@ -224,11 +225,12 @@
     }
 
     // 속성 효과는 스킬(궁극기)에 붙어요: 스킬이 맞힌 적마다 생기고, 아무도 안 맞히는 스킬이면 가장 가까운 적(불·얼음·어둠) 또는 자기 편(숲·빛)에 한 번 생겨요
-    var ultSrc = null, ultEl = null, ultHit = false;
-    function ultimate(u, ult0, k0, el, kr0) { var ps = ultSrc, pe = ultEl, ph = ultHit; ultSrc = u; ultEl = (ult0 || u.h.ult || {}).noElem ? null : el || u.el; /* 2026-11-28 noElem: 궁극기 피해에 속성 효과 없음(탬버, 사용자: "속성 기절 빼기") */ ultHit = false;
+    var ultSrc = null, ultEl = null, ultHit = false, relHit = false;
+    function ultimate(u, ult0, k0, el, kr0) { var ps = ultSrc, pe = ultEl, ph = ultHit, pr = relHit; relHit = false; ultSrc = u; ultEl = (ult0 || u.h.ult || {}).noElem ? null : el || u.el; /* 2026-11-28 noElem: 궁극기 피해에 속성 효과 없음(탬버, 사용자: "속성 기절 빼기") */ ultHit = false;
       ultimate0(u, ult0, k0, kr0);
       if (!ultHit && u.alive) { var e0 = ultEl; if (e0 === 'forest' || e0 === 'light') elemHit(u, null, atkOf(u), e0); else { var nt = pickTarget(u); if (nt) elemHit(u, nt, atkOf(u), e0); } }
-      ultSrc = ps; ultEl = pe; ultHit = ph; }
+      if (!relHit && u.alive && u.relBurn) { var rbT = pickTarget(u); if (rbT) addBurn(rbT, u, 'rb', u.relBurn.dur, false, u.relBurn.mul); } /* 아무도 안 맞히는 궁극기면 속성 화상처럼 가까운 적에게 한 번 */
+      ultSrc = ps; ultEl = pe; ultHit = ph; relHit = pr; }
     function tauntOn(u, dur, r) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur || 0); r = r || B.tauntR; var near = alive(foes(u)).filter(function (x) { return !r || dist(x, u) <= r; }).sort(function (a, b) { return dist(a, u) - dist(b, u); }); u.tauntSet = n ? near.slice(0, n) : near; /* 2026-11-30 도발은 칸 기준: 주변 r(기본 battle.tauntR) 안의 적 중 가까운 n명(등급별, 0 = 그 안의 전부). 안에 없으면 안 걸림 (사용자: "일단 칸 기준으로 해 … 범위없으면안걸림") */
       var got = (u.tauntSet || alive(foes(u))).filter(function (x) { return !x.h.mob; }); if (B.tauntInstant) { got.forEach(function (x) { x.tgt = u; x.stuckT = 0; x.lastD = null; x.tbT = 0; }); u.tauntSet = []; } return got; } /* 2026-11-30 즉시 도발: 쓰는 순간 대상만 기사로 바꾸고 그 뒤는 평소 규칙(막히면 다른 적). u.taunt는 "도발 뒤 몇 초" 창(애비 에너지 빼앗기)으로만 남음 (사용자: "도발은 즉시야") */ /* 2026-11-28 도발은 가까운 적 n명만(등급별 battle.tauntN, 0 = 전부. 사용자: "223") */
     function tauntHold(x) { return !B.tauntInstant && x.taunt > 0; } /* 2026-11-30 즉시 도발이면 도발 중이라고 대상을 붙잡지 않음 */
@@ -309,10 +311,10 @@
     // ───── 열 유물(def.trigger === 'line', 2026-11-23): 전투 시작 때 선 열(u.line 0 전방 · 1 중반 · 2 후반)로 한 번 정해져요. line 없으면 모든 열, alone = 그 열에 혼자일 때, full = 그 열에 full명 이상일 때 ─────
     allSkills.forEach(function (sk) { var d = sk.def; if (d.trigger !== 'line') return; var T = team(sk.side), v = d.amount * sk.mul, hitU = [], cnt = {}, starSum = T.filter(function (x) { return !x.h.mob; }).reduce(function (a, x) { return a + (x.star || 1); }, 0);
       T.forEach(function (x) { cnt[x.line] = (cnt[x.line] || 0) + 1; });
-      T.forEach(function (x) { if (d.line != null && x.line !== d.line) return; if (d.alone && cnt[x.line] !== 1) return; if (d.full && cnt[x.line] < d.full) return;
+      var tmL = tagMatch(d.tag, T); T.forEach(function (x) { if (d.line != null && x.line !== d.line) return; if (d.tag && (x.h.mob || !tmL(x))) return; /* 2026-12-04 꼬리표 범위 */ if (d.kind === 'lineBurn' && x.el === 'fire') return; /* 불 영웅은 이미 화상(사용자: "빼") */ if (d.alone && cnt[x.line] !== 1) return; if (d.full && cnt[x.line] < d.full) return;
         if (d.kind === 'lineGuard') x.lineDR = (x.lineDR || 0) + v; else if (d.kind === 'lineThorns') x.lineTh = (x.lineTh || 0) + v; else if (d.kind === 'lineEnergy') x.energy = Math.min(x.enMax, x.energy + v);
         else if (d.kind === 'lineCare') x.lineCare = (x.lineCare || 0) + v; else if (d.kind === 'lineHaste') x.interval /= 1 + v; else if (d.kind === 'lineHide') x.stealth = Math.max(x.stealth || 0, v);
-        else if (d.kind === 'lineAtk') x.atk *= 1 + v; else if (d.kind === 'starCrown') x.atk *= 1 + v * starSum; else if (d.kind === 'lineDef') x.def += v; hitU.push(x.uid); }); sk.fired++; if (rec && hitU.length) log.push({ t: t, kind: 'relicLine', id: d.id, side: sk.side, uids: hitU }); }); // 2026-11-27 열 유물이 걸린 영웅(화면 이펙트용)
+        else if (d.kind === 'lineAtk') x.atk *= 1 + v; else if (d.kind === 'starCrown') x.atk *= 1 + v * starSum; else if (d.kind === 'lineDef') x.def += v; else if (d.kind === 'lineBurn') x.relBurn = { dur: Math.max(d.dur, x.relBurn ? x.relBurn.dur : 0), mul: Math.max(v, x.relBurn ? x.relBurn.mul : 0) }; hitU.push(x.uid); }); sk.fired++; if (rec && hitU.length) log.push({ t: t, kind: 'relicLine', id: d.id, side: sk.side, uids: hitU }); }); // 2026-11-27 열 유물이 걸린 영웅(화면 이펙트용)
     // ───── 물약(2026-11-26): opts.potions = [{ id, slot? }] 우리 편에 전투 시작 때 한 번. target 'rand'는 slot(마실 때 정한 영웅), 없으면 무작위 1명. 열 유물과 같은 효과 ─────
     A.concat(E).forEach(function (u) { u.b0 = { hp: u.maxHp, atk: u.atk, iv: u.interval }; }); // 2026-11-27 물약·수정·늪 등 전투 효과 전 값(전투력·상세 창 변화 비교용)
     var potionLog = []; (opts.potions || []).forEach(function (pt) { var P = potionById(data, pt.id); if (!P) return; var T = alive(A).filter(function (x) { return !x.h.mob; }); if (!T.length) return;
@@ -340,7 +342,7 @@
     // ───── 속성 고유 효과(data.elementFx): 그 속성 영웅의 평타가 맞으면 늘 생겨요 ─────
     var EFX = data.elementFx || {};
     /* 2026-11-30 화상: 거는 영웅 + 스킬(key)마다 하나. 같은 것으로 다시 걸면 남은 시간만 새로(1초 시계는 그대로). x.burn = 화상이 있으면 마지막 것(다른 효과는 "화상 있음"으로 봄) */
-    function addBurn(x, src, key, left, quiet) { var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); x.burn = L[L.length - 1]; }
+    function addBurn(x, src, key, left, quiet, mul) { var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); if (mul) b.mul = Math.max(b.mul || 0, mul); /* 2026-12-04 화상 유물: 화상마다 세기(없으면 속성 화상 세기) */ x.burn = L[L.length - 1]; }
     function hasBurn(x, src, key) { var k = src.uid + ':' + key; return (x.burns || []).some(function (b) { return b.k === k; }); }
     function elemHit(u, tg, dmg, el) { el = el || u.el; var F = EFX[el]; if (!F) return; if (!tg && el !== 'forest' && el !== 'light') return;
       if (el === 'fire') addBurn(tg, u, 'el', F.dur);
@@ -350,7 +352,7 @@
       else if (el === 'dark' && tg.alive && rand() < F.chance) { tg.stun = Math.max(tg.stun || 0, F.dur); if (rec) log.push({ t: t, kind: 'fx', fx: 'stun', uid: tg.uid }); trig('stun', u); } }
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
       if (x.burns && x.burns.length) { for (var bi = x.burns.length - 1; bi >= 0; bi--) { var bb = x.burns[bi]; bb.left -= B.dt; bb.tick -= B.dt; /* 2026-11-30 화상은 거는 영웅·스킬마다 따로, 자기 1초 시계(사용자: "거는족쪽 쌓여야지 … 각 스킬로처리" · "새로 시간 갱신하자") */
-        if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!bb.quiet; hurt(bs, x, EFX.fire.mul * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1) * (has(bs, 'burnPower') ? 1 + bs.pv : 1)); /* 2026-11-30 burnPower: 자기 화상 피해 + (엠버 안) */ /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
+        if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!bb.quiet; hurt(bs, x, (bb.mul || EFX.fire.mul) * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1) * (has(bs, 'burnPower') ? 1 + bs.pv : 1)); /* 2026-11-30 burnPower: 자기 화상 피해 + (엠버 안) */ /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
           holders(bs.side, 'burnEnergy').forEach(function (h) { alive(team(bs.side)).forEach(function (y) { gainEnergy(y, h.pv); }); }); }
         if (bb.left <= 0 || !x.alive) x.burns.splice(bi, 1); } x.burn = x.burns.length ? x.burns[x.burns.length - 1] : null; }
       if (x.fstT > 0) { x.fstT -= B.dt; if (x.fstT <= 0) x.fst = 0; }
@@ -412,6 +414,7 @@
       if (!tg || !tg.alive) return;
       if (has(u, 'rootHit')) tg.root = Math.max(tg.root || 0, u.pv);
       if (has(u, 'burnHit')) addBurn(tg, u, 'burnHit', u.pv);
+      if (u.relBurn) addBurn(tg, u, 'rb', u.relBurn.dur, false, u.relBurn.mul); /* 2026-12-04 화상 유물은 예외로 평타에도 (사용자: "화상유물은 예외지") */
       if (has(u, 'lowBurn') && tg.hp / tg.maxHp < u.pv) addBurn(tg, u, 'lowBurn', (EFX.fire || {}).dur || 4);
       if (u.nextBurn && has(u, 'killBurn')) { u.nextBurn = false; addBurn(tg, u, 'killBurn', u.pv); }
       if (has(u, 'comboN')) { u.atkC2 = (u.atkC2 || 0) + 1; if (u.atkC2 % (PP(u).n || 4) === 0) hurt(u, tg, u.pv); }

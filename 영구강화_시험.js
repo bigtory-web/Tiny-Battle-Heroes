@@ -158,3 +158,10 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const EH = D.heroes.find(h => h.name === "엠버"), P0 = [EH.passive, EH.pasPow]; EH.passive = { kind: "burnHit", v: 2 }; EH.pasPow = 1; /* 평타 화상 영웅으로 잠깐 */ const em = EH.id, tank = D.heroes.find(h => h.name === "록시").id, ticks = n => { const A = [...Array(n)].map((_, i) => ({ id: em, slot: [3, 6, 4][i], level: 1, star: 3, noUlt: true }));
     const b = E.createBattle(D, A, [{ id: tank, slot: 0, level: 30, noUlt: true }], { seed: 1, record: true }); b.E[0].atk = 0; while (b.time < 20 && !b.result) b.step(); return b.log.filter(e => e.kind === "hit" && e.to === b.E[0].uid && e.burn).length; };
   const t1 = ticks(1), t2 = ticks(2); assert.ok(t1 >= 18 && t1 <= 20, "1명 화상 틱 1초마다 " + t1); assert.strictEqual(t2, t1 * 2, "2명이면 화상 2개"); [EH.passive, EH.pasPow] = P0; console.log("ok · 화상 따로 쌓임", t1, t2); }
+// 2026-12-04 화상 유물(lineBurn): 범위 안 아군(불 빼고)만, 평타·궁극기에 유물 화상, 세기는 유물 amount
+{ const t = [{ id: 'knight', slot: 0, level: 1, star: 1 }, { id: 'assassin', slot: 1, level: 1, star: 1 }, { id: 'frog', slot: 6, level: 1, star: 1 }];
+  const run = id => { const b = E.createBattle(D, t, t.map(x => ({ ...x })), { seed: 3, skills: id ? [{ id }] : [] }); let rb = null; while (!b.result && b.time < 30) { b.step(); b.E.forEach(x => (x.burns || []).forEach(q => { if (q.k.endsWith(':rb')) rb = q; })); } return { got: b.A.filter(u => u.relBurn).map(u => u.h.id), rb }; };
+  const f = run('burnfront'), h = run('burnhuman'), n = run(null); assert.deepStrictEqual(f.got, ['knight', 'assassin'], "전방열만(후반열 리비 빼고)"); assert.ok(f.rb && f.rb.mul === D.skills.list.find(s => s.id === 'burnfront').amount, "유물 화상 세기");
+  assert.deepStrictEqual(h.got, ['knight', 'assassin'], "인간만"); assert.ok(!n.rb && !n.got.length, "유물 없으면 없음");
+  const fire = D.heroes.find(x => !x.mob && x.el === 'fire' && x.race === 'human').id, b = E.createBattle(D, [{ id: fire, slot: 0, level: 1 }], [{ id: 'knight', slot: 0, level: 1 }], { seed: 1, skills: [{ id: 'burnhuman' }] }); assert.ok(!b.A[0].relBurn, "불 영웅은 빼");
+  console.log("ok · 화상 유물"); }
