@@ -819,7 +819,7 @@ var IDLE_DATA = {
     // 합성: 같은 영웅·같은 성급 2명을 겹쳐 놓으면 1명이 되고 성급 +1 (★1 → ★2 → ★3, 최대 maxStar).
     // 같은 영웅도 여러 명을 각각 전장에 올릴 수 있어요. 합성은 겹쳐 놓을 때만 일어나요
     // auto: true면 같은 영웅·같은 성급을 얻는 순간 바로 합쳐요(겹쳐 놓을 필요 없음). 이미 있던 쪽(전장이면 전장 자리)에 남고, ★2끼리 생기면 이어서 ★3까지 합쳐요
-    merge: { maxStar: 3, mul: [1, 1.8, 3.2], auto: true },   // 성급별 체력·공격 배율
+    merge: { maxStar: 3, mul: [1, 1.8, 3.2], atkMul: [1, 1.5, 2.25], defMul: [1, 1, 1], auto: true },   // 성급별 배율: mul = 체력, atkMul = 공격, defMul = 방어. 공속·치명·사거리는 그대로. 2026-12-04 공격 1.8·3.2 → 1.5·2.25, 방어 별로 안 올림 (사용자: "체력 기준인거고. DPS는 2배까진 아니고. 1.5배." · "방어 공속 치명타 사거리는 동일하네 태생인가봐")
     mergeCount: 2, maxStar: 3, starMul: [1, 1.8, 3.2], // (예전 이름, 호환용: merge와 같은 값)
     // 스테이지 n(0부터)의 적 수: 배열 끝을 넘으면 마지막 값
     enemyCount: [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5], // 2026-11-22: 1-4부터 3판마다 1명씩 (아군 출전 수보다 같거나 많게). 예전 [1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5]
@@ -837,5 +837,8 @@ var IDLE_DATA = {
 
 /* 2026-12-04 시험용: 빛·어둠 영웅은 나오지 않게 등장 풀에서 뺌(사용자: "테스트를하려면 영웅폭이 좀 줄어야하니까 테스트할땐 일부로. 빛과 어둠은 나오지 않게해줘봐."). 이 줄을 지우면 recruit.pool [] = 65명 전부 */
 IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob && h.el !== 'light' && h.el !== 'dark'; }).map(function (h) { return h.id; });
+
+/* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
+(function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
 
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
