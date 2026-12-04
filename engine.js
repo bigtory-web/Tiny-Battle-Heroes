@@ -32,7 +32,7 @@
     function makeUnit(spec, side, team) {
       var h = heroById(data, spec.id), lv = spec.level || 1, g = 1 + data.growth.perLevel * (lv - 1), m = spec.mul || {};
       var HB = side === 'A' && data.heroBoost ? data.heroBoost : null, hb = function (s) { return HB ? ((HB[h.job] || {})[s] || 0) + ((HB.all || {})[s] || 0) : 0; }; // 2026-11-27 영구 강화 영웅 줄(우리 편만). shortcut: 방어력도 %라 탱커만 득, 숫자 정할 때 고정값으로 바꿀지 봄
-      var hp = h.hp * g * (m.hp || 1) * (1 + hb('hp'));
+      var hp = h.hp * g * (m.hp || 1) * (1 + hb('hp')) * (h.mob ? 1 : B.heroHp || 1); /* 2026-12-04 영웅 기본 체력 배율(몹 빼고, 아군·적 영웅 모두) */
       var AR = B.arena, p0 = AR.pos[spec.slot] || AR.pos[0];
       return { uid: ++uid, id: h.id, name: h.name, h: h, side: side, slot: spec.slot, star: spec.star || 1, line: AR.lines ? (AR.lines[spec.slot] || 0) : (spec.slot < 2 ? 0 : 1), front: (AR.lines ? (AR.lines[spec.slot] || 0) === 0 : spec.slot < 2) || h.mob === 'goblin' || h.mob === 'chest', level: lv,
         x: spec.x != null ? spec.x : (side === 'A' ? p0[0] : AR.w - p0[0]), y: spec.y != null ? spec.y : p0[1], face: side === 'A' ? 1 : -1, moving: false, tgt: null,
