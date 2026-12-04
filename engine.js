@@ -669,7 +669,7 @@
     if (kind === 'fairy') { ev.ids = []; var FY = V.fairy || {}; if ((FY.triggerAt || []).indexOf(n) >= 0) { var W = data.player ? perk(data, plv).shopGrade : null, tp = skillPool(data).filter(function (x) { return x.trigger && (!W || W[(x.grade || 1) - 1] > 0); }); // 2026-11-23: 플레이어 레벨 등급 확률로 (1레벨에 전설 안 나오게)
       while (ev.ids.length < (FY.count || 4) && tp.length) { var tw = tp.reduce(function (s, x) { return s + (W ? W[(x.grade || 1) - 1] : 1); }, 0), tr = rnd() * tw, ti = 0; while (ti < tp.length - 1 && (tr -= (W ? W[(tp[ti].grade || 1) - 1] : 1)) >= 0) ti++; ev.ids.push(tp.splice(ti, 1)[0].id); } return ev; } // 연계 유물만
        for (var fi = 0; fi < ((V.fairy || {}).count || 4); fi++) { var fs0 = rollShop(data, rnd, plv, ev.ids.map(function (x) { return { id: x, level: 1 }; }), opts && opts.team); if (fs0.length) ev.ids.push(fs0[Math.floor(rnd() * fs0.length)]); } } // 요정: 겹치지 않는 유물 후보
-    if (kind === 'campfire') { ev.ids = rollCampfire(data, rnd, plv); ev.bonus = ev.ids.map(function (id) { return heroBonus(data, id, n, rnd, plv); }); }
+    if (kind === 'campfire') { ev.ids = rollCampfire(data, rnd, plv, n); /* 2026-12-04 스테이지 줄로(예전엔 n을 안 넘겨 플레이어 레벨 줄을 써서 1스테이지에 전설, 사용자: "왜 1 스테이지에서 전설이나오냐?") */ ev.bonus = ev.ids.map(function (id) { return heroBonus(data, id, n, rnd, plv); }); }
     // 갈림길(2026-11-22): 이벤트 스테이지면 다른 이벤트 스테이지 하나를 더 뽑아 둘 중 고르게 해요. { kind: 'fork', options: [ev, ev2] } (정해 둔 판은 갈림길 없음)
     if (V.fork && !(opts && (opts.forceKind || opts.noFork)) && !(V.fixed && V.fixed[n]) && isEventStage(data, kind)) {
       var k2s = keys.filter(function (k) { return k !== kind && isEventStage(data, k); }), t2 = 0; k2s.forEach(function (k) { t2 += V.weights[k]; });
