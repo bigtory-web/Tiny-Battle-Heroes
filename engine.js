@@ -547,7 +547,7 @@
         if (u.timer > 0) continue;
         if (u.disarm > 0) continue; /* 2026-11-30 무장해제: 움직일 수는 있지만 평타·궁극기를 못 씀(아이비, 사용자: "적을 묶는게 아니라 적이 공격 못하게") */
         var ultReady = !opts.statsOnly && !u.noUlt && !!u.h.ult && u.energy >= u.enMax && !u.trigDone; if (ultReady && u.trig && u.trig.kind === 'start') u.trigDone = true; // 전투 시작형은 한 번만 // 몹은 궁극기가 없어요
-        if (!inReach && !(ultReady && SELF_ULT[u.h.ult.kind])) continue; // 사거리 밖이면 다가가기만 해요
+        if (!inReach && !(ultReady && (SELF_ULT[u.h.ult.kind] || (u.h.ult.kind === 'ember' && !u.h.ult.mul)))) continue; /* 2026-12-04 불씨만 놓는 ember(스파키)는 사거리 상관없이(UI 세션 짚음) */ // 사거리 밖이면 다가가기만 해요
         u.timer += u.interval;
         if (ultReady && u.h.ult.cast && !has(u, 'noCast')) { /* 2026-11-30 이그나: 주문 없이 */ u.energy = 0; u.castT = u.h.ult.cast; u.moving = false; if (rec) log.push({ t: t, kind: 'cast', uid: u.uid, dur: u.h.ult.cast }); continue; } // 마법사: 주문을 외우기 시작해요
         if (ultReady) { u.energy = 0; var hb = u.stats.healed; ultimate(u); (u.extra || []).forEach(function (e) { if (u.alive) ultimate(u, e.ult, e.k, e.el, e.kr); }); // 초월 추가 스킬도 함께 써요
