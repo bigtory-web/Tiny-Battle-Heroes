@@ -43,7 +43,7 @@ var IDLE_DATA = {
   //   초월로 붙인 스킬은 그 재료 영웅의 속성 효과를 가져와요. 연계 스킬(trigger)이 이 일들에 반응해요
   //   fire 화상: dur초 동안 1초마다 공격력 × mul 피해 (다시 맞으면 시간 새로)
   //   forest 가속: 스킬마다 자기 공속 +per (최대 max번 쌓임, dur초 지나면 사라짐)
-  //   water 얼음: 맞은 적 공속 -slow, dur초
+  //   water 냉기: 맞은 적 공속 -slow, dur초 (2026-12-04 얼음 디버프 이름 = 냉기, 사용자: "냉기로 하자. 못움직이는건 아니니까")
   //   light 보호막: 준 피해 × shield만큼 체력 비율이 가장 낮은 아군에게 보호막 (2026-12-04, 예전 회복 heal 0.4)
   //   dark 표식: 맞은 적이 dur초 동안 받는 피해 +mark (2026-12-04, 예전 기절 chance 1 · dur 1.2) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔"). 숫자는 임시(예전 값·패시브 ultMark 값), 스킬 수치 맞출 때 다시
   elementFx: {
@@ -107,7 +107,7 @@ var IDLE_DATA = {
     { id: 'rain', ultCost: 97, /* 2026-11-30 필요 에너지 = 예전 값 × 무작위 0.7~1.0 (사용자: "70%~100% 사이로 일단 무작위로 결정하고 그 안에서 피해를 다시" · 기절·둔화 같은 초 효과 궁극기는 그대로). 예전 100(직업 값) */ ultPow: 2.14, /* 2026-11-30 새 에너지·화상·필요 에너지 뒤 다시 맞춤(목표 32%, 측정 32%), 예전 2.94 */ /* 2026-11-30 오늘 바꾼 뒤 다시 맞춤(목표 35%, 측정 32%) */ /* 2026-11-28 직업·등급 옮김(archer 1 → archer 4), 능력치는 새 직업·등급 평균(임시). 사용자: "전체 65명에서 고루고루" */   name: '볼란', alias: '화살비', sex: 'm', race: 'elf', job: 'archer', ultName: '화살비',   role: 'ranged',  el: 'fire',   range: 'far', shot: 'arrow', cost: 1, grade: 3, /* 2026-11-30 4→3 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.912(등급 한 칸 12%) */ hp: 1043, atk: 198, def: 62, /* 2026-11-29 총가치 ×1.04(예전 1100·209·65) */  interval: 1.25,
       ult: { kind: 'aoe', mul: 1, win: { kind: 'vsBurn', v: 0.5 }, desc: '적 전체에게 피해를 준다. 화상 걸린 적은 피해가 50% 커진다.' }, passive: { kind: 'burnAllEvery', v: 2, every: 5 } /* 2026-11-29 2차, 바로 전: { kind: 'vsBurn', v: 0.3 } */ /* 2026-11-29 다시 설계, 예전: { kind: 'burnRally', v: 0.05 } */ },
     { id: 'frost', ultPow: 1.03, /* 2026-11-28 궁극기 위력 맞춤, 피해에만 곱함(목표 83%, 측정 83%) */  name: '네베', alias: '얼음술사', sex: 'f', race: 'elf', job: 'mage', ultName: '눈보라', role: 'mage',    el: 'water',  range: 'long', shot: 'ice', cost: 3, grade: 2, /* 2026-11-30 3→2 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.903(등급 한 칸 12%) */ hp: 987, atk: 166, def: 47, /* 2026-11-29 총가치 ×0.95(예전 1150·194·55) */  interval: 1.5,
-      ult: { cast: 1, kind: 'aoe', mul: 0.9, slow: 0.3, slowDur: 3, win: { kind: 'vsSlow', v: 0.6 }, desc: '1초 동안 주문을 외운 뒤 적 전체에게 피해를 주고 느리게 한다. 이미 느려진 적은 피해가 60% 커진다.' }, passive: { kind: 'slowAllEvery', v: 0.2, every: 5, dur: 2 } /* 2026-11-29 2차, 바로 전: { kind: 'atkChill', v: 0.2, slow: 0.15, dur: 1 } */ /* 2026-11-29 다시 설계, 예전: { kind: 'vsSlow', v: 0.3 } */ },
+      ult: { cast: 1, kind: 'aoe', mul: 0.9, slow: 0.3, slowDur: 3, win: { kind: 'vsSlow', v: 0.6 }, desc: '1초 동안 주문을 외운 뒤 적 전체에게 피해를 주고 냉기를 건다. 이미 냉기에 걸린 적은 피해가 60% 커진다.' }, passive: { kind: 'slowAllEvery', v: 0.2, every: 5, dur: 2 } /* 2026-11-29 2차, 바로 전: { kind: 'atkChill', v: 0.2, slow: 0.15, dur: 1 } */ /* 2026-11-29 다시 설계, 예전: { kind: 'vsSlow', v: 0.3 } */ },
     { id: 'flame', ultCost: 53, /* 2026-11-30 마법사·서포터 궁극기가 덜 나와 필요 에너지 더 낮춤(사용자: "필요 에너지 낮춰"), 지금 값 90%부터 10%씩 낮춰 위력이 맞는 첫 값. 예전 88 */ /* 2026-11-30 필요 에너지 = 예전 값 × 무작위 0.7~1.0 (사용자: "70%~100% 사이로 일단 무작위로 결정하고 그 안에서 피해를 다시" · 기절·둔화 같은 초 효과 궁극기는 그대로). 예전 100(직업 값) */ ultPow: 0.95, /* 2026-11-30 필요 에너지 53에서 맞춤(목표 78%, 측정 76%), 예전 0.95 */ /* 2026-11-30 오늘 바꾼 뒤 다시 맞춤(목표 83%, 측정 77%) */  name: '블레이즈', alias: '불꽃술사', sex: 'm', race: 'human', job: 'mage', ultName: '대폭발', role: 'mage',    el: 'fire',   range: 'long', shot: 'fire', cost: 3, grade: 2, /* 2026-11-30 3→2 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.903(등급 한 칸 12%) */ hp: 845, atk: 160, def: 50, /* 2026-11-29 총가치 ×1.04(예전 900·170·53) */  interval: 1.6,
       ult: { cast: 1, kind: 'aoe', mul: 1.3, detonate: true, desc: '1초 동안 주문을 외운 뒤 적 전체에게 피해를 준다. 화상 걸린 적은 남은 화상 피해를 한 번에 받는다.' }, passive: { kind: 'burnAmpTeam', v: 0.5 } /* 2026-11-29 2차, 바로 전: { kind: 'vsBurn', v: 0.3 } */ /* 2026-11-29 다시 설계, 예전: { kind: 'burnBlast', v: 0.8, r: 90 } */ },
     { id: 'storm', ultCost: 88, /* 2026-11-30 필요 에너지 = 예전 값 × 무작위 0.7~1.0 (사용자: "70%~100% 사이로 일단 무작위로 결정하고 그 안에서 피해를 다시" · 기절·둔화 같은 초 효과 궁극기는 그대로). 예전 100(직업 값) */ pasPow: 4.29, /* 2026-11-29 패시브 위력 맞춤(3성, 목표 능력치 40%, 측정 39%, 추가 피해 에너지 없음) */ ultPow: 3.93, /* 2026-11-30 새 에너지·화상·필요 에너지 뒤 다시 맞춤(목표 87%, 측정 84%), 예전 1.11 */ /* 2026-11-28 궁극기 위력 맞춤, 피해에만 곱함(목표 83%, 측정 87%) */  name: '볼트', alias: '번개술사', sex: 'm', race: 'human', job: 'mage', ultName: '연쇄 번개', role: 'mage',    el: 'light',  range: 'long', shot: 'bolt', cost: 3, grade: 3, hp: 950, atk: 155, def: 55,  interval: 1.5,
@@ -179,7 +179,7 @@ var IDLE_DATA = {
     { id: 'owl', pasPow: 3.26, /* 2026-11-29 패시브 위력 맞춤(3성, 목표 능력치 20%, 측정 19%, 추가 피해 에너지 없음) */ ultPow: 2.25, /* 2026-11-28 궁극기 위력 맞춤, 피해에만 곱함(목표 28%, 측정 27%) */ name: '올리', alias: '올빼미궁수', sex: 'm', race: 'beast', job: 'archer', ultName: '야간 사격', role: 'ranged', el: 'dark', range: 'far', shot: 'arrow', cost: 2, grade: 1, /* 2026-11-30 2→1 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.893(등급 한 칸 12%) */ hp: 866, atk: 148, def: 54, interval: 1.25,
       ult: { kind: 'zigzag', hits: 3, mul: 1.2, win: { kind: 'ultBlind', v: 0.5, dur: 2 }, desc: '서로 다른 적 3명에게 화살을 쏘고, 맞은 적은 2초 동안 공격이 50% 빗나간다.' }, passive: { kind: 'nthChain', v: 1, n: 3 } /* 2026-11-29 2차, 바로 전: { kind: 'atkBlind', v: 0.25, dur: 2, amt: 0.5 } */ /* 2026-11-29 다시 설계, 예전: { kind: 'ultBlind', v: 0.5, dur: 2 } */ },
     { id: 'icefairy', pasPow: 1.18, /* 2026-11-29 패시브 위력 맞춤(3성, 목표 능력치 20%, 측정 19%) */ultPow: 0.77, /* 2026-11-28 궁극기 위력 맞춤, 피해에만 곱함(목표 75%, 측정 71%) */ name: '크리스탈', alias: '얼음요정', sex: 'f', race: 'elf', job: 'mage', ultName: '서리꽃', role: 'mage', el: 'water', range: 'long', shot: 'ice', cost: 2, grade: 1, /* 2026-11-30 2→1 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.893(등급 한 칸 12%) */ hp: 821, atk: 134, def: 45, interval: 1.5,
-      ult: { kind: 'chillAll', aoeMul: 0.6, amount: 0.2, dur: 3, desc: '적 전체에게 공격력 94% 피해를 주고, 3초 동안 공격 속도를 20% 늦춘다.' }, passive: { kind: 'chillAura', v: 0.15, n: 3 } },
+      ult: { kind: 'chillAll', aoeMul: 0.6, amount: 0.2, dur: 3, desc: '적 전체에게 공격력 94% 피해를 주고, 3초 동안 냉기를 걸어 공격 속도를 20% 늦춘다.' }, passive: { kind: 'chillAura', v: 0.15, n: 3 } },
     { id: 'monk', pasPow: 5.83, /* 2026-11-30 팀 효과로 바꾼 뒤 위력(3성, 목표 40%, 측정 35%) */ ultCost: 46, /* 2026-11-30 필요 에너지 = 예전 값 × 무작위 0.7~1.0 (사용자: "70%~100% 사이로 일단 무작위로 결정하고 그 안에서 피해를 다시" · 기절·둔화 같은 초 효과 궁극기는 그대로). 예전 50 */ /* 2026-11-29 궁극기 2번(측정 1.86번, 사용자: "평타위주는 2번 아니면 3번") */ ultPow: 1.91, /* 2026-11-30 새 에너지·화상·필요 에너지 뒤 다시 맞춤(목표 33%, 측정 32%), 예전 1.3 */ /* 2026-11-29 궁극기 횟수 바꾼 뒤 다시 맞춤(목표 32%, 측정 30%) */ name: '젠', alias: '수도승', sex: 'm', race: 'human', job: 'warrior', ultName: '연타', role: 'warrior', el: 'light', range: 'melee', cost: 2, grade: 3, hp: 1610, atk: 171, def: 85, interval: 1.1,
       ult: { kind: 'buff', hitMul: 1.5, win: { kind: 'comboN', v: 1, n: 1, t: 5 }, desc: '대상에게 공격력 287% 피해를 주고, 5초 동안 평타가 2번씩 나간다.' }, passive: { kind: 'ultTeamAtk', v: 0.1, dur: 4 } /* 2026-11-30 팀에 보이는 효과로 다시 바꿈(첫 안  kind: 'ultExecute', v: 0.5 은 위력 ×6에도 모자람). 궁극기 연계로 바꿈 (사용자: "근거리는 평타를 궁극기와 연계되는 스킬로 효과로 바꾸자"), 숫자 임시·위력으로 맞춤. 예전: { kind: 'nthSplash', v: 0.6, n: 2, r: 80 } */ /* 2026-11-29 2차, 바로 전: { kind: 'comboN', v: 1, n: 4 } */ },
     { id: 'vine', ultCost: 60, /* 2026-11-29 궁극기 2번(측정 1.94번, 사용자: "평타위주는 2번 아니면 3번") */ ultPow: 1.67, /* 2026-11-30 새 에너지·화상·필요 에너지 뒤 다시 맞춤(목표 29%, 측정 29%), 예전 1.09 */ /* 2026-11-30 무장해제로 바꾼 뒤 맞춤(목표 32%, 측정 31%) */ name: '아이비', alias: '덩굴사냥꾼', sex: 'f', race: 'elf', job: 'warrior', ultName: '덩굴 채찍', role: 'warrior', el: 'forest', range: 'melee', cost: 2, grade: 2, /* 2026-11-30 3→2 낮은 등급 늘리기(사용자: "낮은 등급이 더 많아야겠어" · "이대로 넣어"), 체력·공격·방어 ×0.903(등급 한 칸 12%) */ hp: 1385, atk: 147, def: 86, /* 2026-11-29 총가치 ×1.05(예전 1460·155·90) */ interval: 1.1,
@@ -320,7 +320,7 @@ var IDLE_DATA = {
       { id: 'mend',    grade: 3, name: '치유의 비', icon: '🌧️', cd: 10, price: 160, kind: 'healPct', amount: 0.10,          desc: '아군 체력을 {a}% 회복한다.' },
       { id: 'ward',    grade: 2, name: '수호막',   icon: '🛡️', cd: 12, price: 170, kind: 'shieldPct', amount: 0.12,        desc: '아군에게 최대 체력의 {a}%만큼 보호막을 씌운다.' },
       { id: 'meteor',  grade: 4, name: '유성',     icon: '☄️', cd: 11, price: 200, kind: 'nuke', amount: 0.8,             desc: '적 전체에게 아군 평균 공격력의 {a}%만큼 피해를 준다.' },
-      { id: 'frost',   grade: 1, name: '서리 바람', icon: '🌬️', cd: 12, price: 140, kind: 'slowAll', amount: 0.3, dur: 3,  desc: '{d}초 동안 적 전체가 {a}% 느려진다.' },
+      { id: 'frost',   grade: 1, name: '서리 바람', icon: '🌬️', cd: 12, price: 140, kind: 'slowAll', amount: 0.3, dur: 3,  desc: '{d}초 동안 적 전체에 냉기를 걸어 {a}% 느리게 한다.' },
       { id: 'drums',   grade: 3, name: '전투 북',  icon: '🥁', cd: 11, price: 150, kind: 'hasteAll', amount: 0.25, dur: 4, desc: '{d}초 동안 아군 공격 속도가 {a}% 빨라진다.' },
       { id: 'snipe',   grade: 1, name: '정조준',   icon: '🎯', cd: 7,  price: 130, kind: 'execute', amount: 1.6,          desc: '체력이 가장 낮은 적에게 아군 최고 공격력의 {a}%만큼 피해를 준다.' },
       { id: 'charge',  grade: 4, name: '기운 충전', icon: '⚡', cd: 13, price: 180, kind: 'energyAll', amount: 30,         desc: '아군 궁극기 에너지를 {a} 채운다.' },
@@ -702,8 +702,8 @@ var IDLE_DATA = {
     shieldLowEvery: { name: '수호의 손', desc: '3초마다 체력이 가장 낮은 아군에게 최대 체력 {v}% 보호막을 씌운다.' }, /* 2026-11-29 패시브 다시 설계 */
     tauntDR: { name: '심해의 갑각', desc: '도발 중에는 받는 피해가 {v}% 줄어든다.' }, /* 2026-11-29 패시브 다시 설계 */
     shieldedDR: { name: '등껍질', desc: '보호막이 있는 동안 자신이 받는 피해가 {v}% 줄어든다.' }, /* 2026-11-29 패시브 다시 설계 */
-    atkSlow: { name: '덩굴 채찍', desc: '평타에 맞은 적을 1초 동안 {v}% 느리게 한다.' }, /* 2026-11-29 패시브 다시 설계 */
-    atkChill: { name: '서릿발', desc: '평타에 맞은 적을 1초 동안 15% 느리게 하고, 느려진 적에게 주는 피해가 {v}% 커진다.' }, /* 2026-11-29 패시브 다시 설계 */
+    atkSlow: { name: '덩굴 채찍', desc: '평타에 맞은 적에게 1초 동안 냉기를 건다({v}% 느려짐).' }, /* 2026-11-29 패시브 다시 설계 */
+    atkChill: { name: '서릿발', desc: '평타에 맞은 적에게 1초 동안 냉기를 걸고(15% 느려짐), 냉기에 걸린 적에게 주는 피해가 {v}% 커진다.' }, /* 2026-11-29 패시브 다시 설계 */
     vsBack: { name: '돌파', desc: '뒤쪽 적에게 주는 피해가 {v}% 커진다.' }, /* 2026-11-29 패시브 다시 설계 */
     hitHealAlly: { name: '이끼 이불', desc: '맞을 때마다 체력이 가장 낮은 아군을 최대 체력 {v}% 회복한다.' }, /* 2026-11-29 패시브 2차 */
     ultAmp: { name: '호랑이 발톱', desc: '궁극기 피해가 {v}% 커진다.' }, /* 2026-11-30 */
@@ -723,7 +723,7 @@ var IDLE_DATA = {
     nthAll: { name: '폭풍', desc: '평타 3번째마다 적 전체에게 공격력 {v}% 피해를 준다.' }, /* 2026-11-29 패시브 2차 */
     burnAmpTeam: { name: '불쏘시개', desc: '아군이 입힌 화상 피해가 {v}% 커진다.' }, /* 2026-11-29 패시브 2차 */
     burnAllEvery: { name: '불비', desc: '5초마다 적 전체에게 {n}초 화상을 입힌다.' }, /* 2026-11-29 패시브 2차 */
-    slowAllEvery: { name: '눈보라', desc: '5초마다 적 전체를 2초 동안 {v}% 느리게 한다.' }, /* 2026-11-29 패시브 2차 */
+    slowAllEvery: { name: '눈보라', desc: '5초마다 적 전체에게 2초 동안 냉기를 건다({v}% 느려짐).' }, /* 2026-11-29 패시브 2차 */
     teamVsHighAtk: { name: '사냥 신호', desc: '아군 전체가 공격력이 가장 높은 적에게 주는 피해가 {v}% 커진다.' }, /* 2026-11-29 패시브 2차 */
     killTeamAtk: { name: '피의 함성', desc: '적을 쓰러뜨릴 때마다 아군 전체 공격력이 {v}% 오른다. 최대 5번.' }, /* 2026-11-29 패시브 2차 */
     atkDrain: { name: '기운 빼앗기', desc: '평타를 칠 때마다 적의 에너지를 {n} 빼앗는다.' }, /* 2026-11-29 패시브 2차 */
@@ -738,7 +738,7 @@ var IDLE_DATA = {
     attackShield: { name: '바위 피부', desc: '평타를 칠 때마다 1초 동안 최대 체력 {v}% 보호막을 얻는다.' },
     thorns: { name: '가시', desc: '공격을 받으면 받은 피해의 {v}%를 공격자에게 돌려준다.' },
     hitHeal: { name: '이끼 재생', desc: '맞을 때마다 최대 체력 {v}%를 회복한다.' },
-    hitSlow: { name: '끈적한 진흙', desc: '자신을 때린 적을 1초 동안 {v}% 느리게 한다.' },
+    hitSlow: { name: '끈적한 진흙', desc: '자신을 때린 적에게 1초 동안 냉기를 건다({v}% 느려짐).' },
     petrify: { name: '석화', desc: '체력이 반 아래일 때 맞으면 3초 동안 돌이 되어 피해를 받지 않고 적을 끌어모은다. 풀리면 체력 {v}%를 회복한다. 10초에 한 번.' },
     tauntDrain: { name: '심해의 갈증', desc: '도발 중에 맞으면 공격자의 궁극기 에너지 {n}을 빼앗는다.' },
     guardShare: { name: '지옥의 계약', desc: '체력이 가장 낮은 아군이 받는 피해의 {v}%를 대신 받는다.' },
@@ -759,8 +759,8 @@ var IDLE_DATA = {
     ultStack: { name: '폭풍 축적', desc: '궁극기를 쓸 때마다 다음 궁극기 피해가 {v}% 커진다. 최대 5번 쌓인다.' },
     allyUltEnergy: { name: '마력 공명', desc: '아군이 궁극기를 쓸 때마다 에너지 {n}을 얻는다.' },
     energyStart: { name: '선제', desc: '전투가 시작되면 궁극기 에너지를 {n} 채운다.' },
-    vsSlow: { name: '혹한', desc: '느려진 적에게 주는 피해가 {v}% 커진다.' },
-    chillAura: { name: '서리 바람', desc: '느려진 적이 3명 이상이면 아군 공격 속도가 {v}% 빨라진다.' },
+    vsSlow: { name: '혹한', desc: '냉기에 걸린 적에게 주는 피해가 {v}% 커진다.' },
+    chillAura: { name: '서리 바람', desc: '냉기에 걸린 적이 3명 이상이면 아군 공격 속도가 {v}% 빨라진다.' },
     ultBeastEnergy: { name: '무리의 부름', desc: '궁극기를 쓰면 다른 수인 아군의 에너지를 {n} 채운다.' },
     forestHeal: { name: '숲의 숨결', desc: '숲 아군이 가속을 얻을 때마다 그 아군 체력을 {v}% 회복한다.' },
     burnHit: { name: '촛농', desc: '평타에 맞은 적에게 {n}초 화상을 입힌다.' },
