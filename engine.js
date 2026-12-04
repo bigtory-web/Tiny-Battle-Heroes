@@ -429,7 +429,7 @@
       if (has(u, 'atkStack')) u.kStk = Math.min(u.pas.max || 10, (u.kStk || 0) + 1);
       if ((has(u, 'atkSlow') || has(u, 'atkChill')) && tg.alive) addChill(tg, PP(u).dur || 1, u);
       if (has(u, 'burnCrit') && tg.alive) addBurn(tg, u, 'burnCrit', PP(u).burn || 2); }
-    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, teamDefUp: 1, healPctAll: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
+    var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, teamDefUp: 1, healPctAll: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1, chillEnergy: 1 }; /* 2026-12-04 chillEnergy(테티스): 예전 tide처럼 사거리 상관없이 */ // 사거리와 상관없이 쓰는 궁극기
     function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
     // 겹친 유닛끼리 살짝 밀어내요 (같은 편은 더 넓게)
     function separate(all) {
