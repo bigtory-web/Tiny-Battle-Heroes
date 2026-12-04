@@ -167,3 +167,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.deepStrictEqual(h.got, ['knight', 'assassin'], "인간만"); assert.ok(!n.rb && !n.got.length, "유물 없으면 없음");
   const fire = D.heroes.find(x => !x.mob && x.el === 'fire' && x.race === 'human').id, b = E.createBattle(D, [{ id: fire, slot: 0, level: 1 }], [{ id: 'knight', slot: 0, level: 1 }], { seed: 1, skills: [{ id: 'burnhuman' }] }); assert.ok(!b.A[0].relBurn, "불 영웅은 빼");
   console.log("ok · 화상 유물"); }
+// 2026-12-04 냉기: 적마다 남은 초 하나, 걸 때마다 더해짐, 1초에 1씩 줄어듦, 이동은 안 늦춤
+{ const id = n => D.heroes.find(h => h.name === n).id, b = E.createBattle(D, [{ id: id("리비"), slot: 6, level: 5 }, { id: id("크리스탈"), slot: 7, level: 5 }], [{ id: id("록시"), slot: 0, level: 30, noUlt: true }], { seed: 1 });
+  const T = b.E[0]; T.atk = 0; let mx = 0; while (b.time < 20 && !b.result) { b.step(); mx = Math.max(mx, T.chill || 0); }
+  assert.ok(mx > 4, "냉기 초가 더해짐(예전엔 최대 3초) " + mx.toFixed(1)); const b2 = E.createBattle(D, [{ id: id("엠버"), slot: 6, level: 1, noUlt: true }], [{ id: id("록시"), slot: 0, level: 30, noUlt: true }], { seed: 1 }); b2.A[0].atk = 0; b2.E[0].atk = 0; b2.E[0].chill = 5; while (b2.time < 2) b2.step();
+  assert.ok(Math.abs(b2.E[0].chill - 3) < 0.1, "1초에 1씩 줄어듦 " + b2.E[0].chill); console.log("ok · 냉기 초 쌓임", mx.toFixed(1)); }
