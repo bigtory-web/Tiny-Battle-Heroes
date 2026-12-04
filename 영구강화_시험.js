@@ -151,8 +151,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const g = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id, a = D.heroes.find(h => !h.mob && h.job === "archer").id, w = D.heroes.find(h => !h.mob && h.job === "warrior" && !h.ult.trig).id;
   const b = E.createBattle(D, [{ id: g, slot: 0, level: 1 }, { id: a, slot: 6, level: 1 }, { id: w, slot: 1, level: 1, noUlt: true }], [{ id: g, slot: 0, level: 1 }], { seed: 1 });
   const G = b.A[0], A = b.A[1], W = b.A[2]; let gHit = 0, aHit = 0, ok = true; while (!b.result && b.time < 10) { const e0 = [G.energy, A.energy], h0 = [G.stats.taken, A.stats.taken], at = A.timer; b.step();
-    if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < 5.99) ok = false; } if (A.stats.taken > h0[1]) aHit++; }
-  assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 6 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
+    if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < D.battle.jobPassive.guardian.hitFlat - 0.01) ok = false; /* 2026-12-04 6 → 데이터 값 */ } if (A.stats.taken > h0[1]) aHit++; }
+  assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 hitFlat 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
   console.log("ok · 에너지(기사 맞을 때 6, 전사 1초마다 3)", gHit); }
 // 2026-11-30 화상: 거는 영웅·스킬마다 따로 쌓이고, 같은 것으로 다시 걸면 시간만 새로(틱 1초마다)
 { const EH = D.heroes.find(h => h.name === "엠버"), P0 = [EH.passive, EH.pasPow]; EH.passive = { kind: "burnHit", v: 2 }; EH.pasPow = 1; /* 평타 화상 영웅으로 잠깐 */ const em = EH.id, tank = D.heroes.find(h => h.name === "록시").id, ticks = n => { const A = [...Array(n)].map((_, i) => ({ id: em, slot: [3, 6, 4][i], level: 1, star: 3, noUlt: true }));
