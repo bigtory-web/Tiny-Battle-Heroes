@@ -154,14 +154,16 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
     if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < D.battle.jobPassive.guardian.hitFlat - 0.01) ok = false; /* 2026-12-04 6 → 데이터 값 */ } if (A.stats.taken > h0[1]) aHit++; }
   assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 hitFlat 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
   console.log("ok · 에너지(기사 맞을 때 6, 전사 1초마다 3)", gHit); }
-// 2026-11-30 화상: 거는 영웅·스킬마다 따로 쌓이고, 같은 것으로 다시 걸면 시간만 새로(틱 1초마다)
+// 2026-12-04 화상: 적마다 수치 하나, 1초마다 한 번, 두 명이 걸면 틱 수는 같고 피해가 커짐, 안 걸면 틱마다 10%씩 줄어듦
 { const EH = D.heroes.find(h => h.name === "엠버"), P0 = [EH.passive, EH.pasPow]; EH.passive = { kind: "burnHit", v: 2 }; EH.pasPow = 1; /* 평타 화상 영웅으로 잠깐 */ const em = EH.id, tank = D.heroes.find(h => h.name === "록시").id, ticks = n => { const A = [...Array(n)].map((_, i) => ({ id: em, slot: [3, 6, 4][i], level: 1, star: 3, noUlt: true }));
-    const b = E.createBattle(D, A, [{ id: tank, slot: 0, level: 30, noUlt: true }], { seed: 1, record: true }); b.E[0].atk = 0; while (b.time < 20 && !b.result) b.step(); return b.log.filter(e => e.kind === "hit" && e.to === b.E[0].uid && e.burn).length; };
-  const t1 = ticks(1), t2 = ticks(2); assert.ok(t1 >= 18 && t1 <= 20, "1명 화상 틱 1초마다 " + t1); assert.strictEqual(t2, t1 * 2, "2명이면 화상 2개"); [EH.passive, EH.pasPow] = P0; console.log("ok · 화상 따로 쌓임", t1, t2); }
+    const b = E.createBattle(D, A, [{ id: tank, slot: 0, level: 30, noUlt: true }], { seed: 1, record: true }); b.E[0].atk = 0; while (b.time < 20 && !b.result) b.step(); const L = b.log.filter(e => e.kind === "hit" && e.to === b.E[0].uid && e.burn); return { n: L.length, sum: L.reduce((a, e) => a + e.amt, 0) }; };
+  const t1 = ticks(1), t2 = ticks(2); assert.ok(t1.n >= 18 && t1.n <= 20, "1명 화상 틱 1초마다 " + t1.n); assert.ok(Math.abs(t2.n - t1.n) <= 1, "2명이어도 화상 하나(틱 수 같음)"); assert.ok(t2.sum > t1.sum * 1.5, "2명이면 수치가 더 커짐"); [EH.passive, EH.pasPow] = P0;
+  { const u = { alive: true }, b = E.createBattle(D, [{ id: em, slot: 3, level: 1, noUlt: true }], [{ id: tank, slot: 0, level: 30, noUlt: true }], { seed: 1, record: true }); b.A[0].atk = 0; b.E[0].atk = 0; b.E[0].burn = { v: 100, tick: 1, src: b.A[0], loud: true }; b.A[0].atk = 1; while (b.time < 3.5) b.step(); const A = b.log.filter(e => e.kind === "hit" && e.burn).map(e => e.amt); assert.ok(A.length >= 3 && Math.abs(A[1] / A[0] - 0.9) < 0.03 && Math.abs(A[2] / A[1] - 0.9) < 0.03, "틱마다 10%씩 줄어듦 " + A); }
+  console.log("ok · 화상 수치 하나", t1.n, t2.n, Math.round(t1.sum), Math.round(t2.sum)); }
 // 2026-12-04 화상 유물(lineBurn): 범위 안 아군(불 빼고)만, 평타·궁극기에 유물 화상, 세기는 유물 amount
 { const t = [{ id: 'knight', slot: 0, level: 1, star: 1 }, { id: 'assassin', slot: 1, level: 1, star: 1 }, { id: 'frog', slot: 6, level: 1, star: 1 }];
-  const run = id => { const b = E.createBattle(D, t, t.map(x => ({ ...x })), { seed: 3, skills: id ? [{ id }] : [] }); let rb = null; while (!b.result && b.time < 30) { b.step(); b.E.forEach(x => (x.burns || []).forEach(q => { if (q.k.endsWith(':rb')) rb = q; })); } return { got: b.A.filter(u => u.relBurn).map(u => u.h.id), rb }; };
-  const f = run('burnfront'), h = run('burnhuman'), n = run(null); assert.deepStrictEqual(f.got, ['knight', 'assassin'], "전방열만(후반열 리비 빼고)"); assert.ok(f.rb && f.rb.mul === D.skills.list.find(s => s.id === 'burnfront').amount, "유물 화상 세기");
+  const run = id => { const b = E.createBattle(D, t, t.map(x => ({ ...x })), { seed: 3, skills: id ? [{ id }] : [] }); let rb = null; while (!b.result && b.time < 30) { b.step(); b.E.forEach(x => { if (x.burn) rb = x.burn; }); } return { got: b.A.filter(u => u.relBurn).map(u => u.h.id), rb }; };
+  const f = run('burnfront'), h = run('burnhuman'), n = run(null); assert.deepStrictEqual(f.got, ['knight', 'assassin'], "전방열만(후반열 리비 빼고)"); assert.ok(f.rb && f.rb.v > 0, "유물 화상이 걸림");
   assert.deepStrictEqual(h.got, ['knight', 'assassin'], "인간만"); assert.ok(!n.rb && !n.got.length, "유물 없으면 없음");
   const fire = D.heroes.find(x => !x.mob && x.el === 'fire' && x.race === 'human').id, b = E.createBattle(D, [{ id: fire, slot: 0, level: 1 }], [{ id: 'knight', slot: 0, level: 1 }], { seed: 1, skills: [{ id: 'burnhuman' }] }); assert.ok(!b.A[0].relBurn, "불 영웅은 빼");
   console.log("ok · 화상 유물"); }

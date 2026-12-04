@@ -290,7 +290,7 @@
       if (U.energyPerSlow) gainEnergy(u, U.energyPerSlow * F.filter(function (x) { return x.alive && x.slow > 0; }).length);
       if (U.forestHaste) T.forEach(function (x) { if (x.alive && x.el === 'forest') elemHit(x, null, 0, 'forest'); });
       if (U.burnAll) F.forEach(function (x) { if (x.alive) addBurn(x, u, 'ult', U.burnAll); });
-      if (U.detonate) F.forEach(function (x) { if (x.alive && x.burn) { var bl = Math.ceil(x.burns.reduce(function (m, b) { return Math.max(m, b.left); }, 0)); x.burn = null; x.burns = []; /* 2026-11-30 화상 여러 개면 가장 긴 것 기준, 모두 지움 */ skillHurt(x, atkOf(u) * ((EFX.fire || {}).mul || 0.3) * bl, u); } });
+      if (U.detonate) F.forEach(function (x) { if (x.alive && x.burn) { var rest = x.burn.v / ((EFX.fire || {}).decay || 0.1); x.burn = null; skillHurt(x, rest, u); } }); /* 2026-12-04 블레이즈: 남은 화상(수치 ÷ decay)을 한 번에. 예전 가장 긴 화상 초 × 블레이즈 공격력 × 0.3 */
       if (U.selfCost) u.hp = Math.max(1, u.hp - u.maxHp * U.selfCost);
       if (U.selfShield) addShield(u, u.maxHp * U.selfShield * k); /* 2026-11-28 록시: 궁극기 덤 자기 보호막 */
       T.forEach(function (x) { if (x === u || !x.alive) return; if (has(x, 'allyUltPower')) x.nextHitMul = x.pas && x.pas.kind === 'allyUltPower' ? x.pas.v : x.pv; /* 궁극기 창(pv)과 섞이지 않게 패시브 값을 직접 읽음 */ if (has(x, 'beastVolley') && (u.h.race === 'beast' || u.race2 === 'beast')) x.volleyNext = true; }); /* 2026-11-28 아군 궁극기에 반응: 탬버·루나 패시브 */
@@ -341,9 +341,8 @@
         sk.fired++; } }
     // ───── 속성 고유 효과(data.elementFx): 그 속성 영웅의 평타가 맞으면 늘 생겨요 ─────
     var EFX = data.elementFx || {};
-    /* 2026-11-30 화상: 거는 영웅 + 스킬(key)마다 하나. 같은 것으로 다시 걸면 남은 시간만 새로(1초 시계는 그대로). x.burn = 화상이 있으면 마지막 것(다른 효과는 "화상 있음"으로 봄) */
-    function addBurn(x, src, key, left, quiet, mul) { var L = x.burns || (x.burns = []), k = src.uid + ':' + key, b = null; for (var i = 0; i < L.length; i++) if (L[i].k === k) b = L[i]; if (b) b.left = Math.max(b.left, left); else L.push(b = { src: src, k: k, left: left, tick: 1, quiet: !!quiet }); if (mul) b.mul = Math.max(b.mul || 0, mul); /* 2026-12-04 화상 유물: 화상마다 세기(없으면 속성 화상 세기) */ x.burn = L[L.length - 1]; }
-    function hasBurn(x, src, key) { var k = src.uid + ':' + key; return (x.burns || []).some(function (b) { return b.k === k; }); }
+    /* 2026-12-04 화상 = 적마다 수치 하나(x.burn.v). 걸 때마다 (공격력 × 세기 × 초 × decay)만큼 더해짐(예전 한 번 화상 총피해와 같게), 1초마다 수치만큼 피해 후 수치 decay(10%)씩 줄어듦 (사용자: "불 1초마다 데미지주고. 주면서 현재 불 수치의 10%씩 사라짐. 불 그리고 스킬마다가 아니라 불 1개로" · "이거이렇게해보자"). 화상 강화(burnPower·burnAmpTeam)는 더할 때 곱함. 예전: 2026-11-30 화상: 거는 영웅 + 스킬(key)마다 하나. 같은 것으로 다시 걸면 남은 시간만 새로(1초 시계는 그대로). x.burn = 화상이 있으면 마지막 것(다른 효과는 "화상 있음"으로 봄) */
+    function addBurn(x, src, key, left, quiet, mul) { var FF = EFX.fire || {}, bat = holders(src.side, 'burnAmpTeam')[0], v = atkOf(src) * (mul || FF.mul) * left * (FF.decay || 0.1) * (bat ? 1 + bat.pv : 1) * (has(src, 'burnPower') ? 1 + src.pv : 1); if (!(v > 0) || !x.alive) return; var b = x.burn || (x.burn = { v: 0, tick: 1 }); b.v += v; b.src = src; if (!quiet) b.loud = true; } /* key: 예전 영웅·스킬마다 나누던 이름(지금은 안 씀). quiet만 모인 화상은 맞은 쪽 에너지를 안 채움 */
     function elemHit(u, tg, dmg, el) { el = el || u.el; var F = EFX[el]; if (!F) return; if (!tg && el !== 'forest' && el !== 'light') return;
       if (el === 'fire') addBurn(tg, u, 'el', F.dur);
       else if (el === 'forest') { u.fst = Math.min(F.max, (u.fst || 0) + 1); u.fstT = F.dur; trig('haste', u); holders(u.side, 'forestHeal').forEach(function (d) { heal(d, u, u.maxHp * d.pv); }); }
@@ -351,10 +350,10 @@
       else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { addShield(lo, dmg * F.shield); trig('shield', u); } } /* 2026-12-04 빛 = 보호막(예전 회복) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔") */
       else if (el === 'dark' && tg.alive) { tg.markT = Math.max(tg.markT || 0, F.dur); tg.markV = Math.max(tg.markV || 0, F.mark); if (rec) log.push({ t: t, kind: 'fx', fx: 'mark', uid: tg.uid }); trig('mark', u); } } /* 2026-12-04 어둠 = 표식(예전 기절) */
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
-      if (x.burns && x.burns.length) { for (var bi = x.burns.length - 1; bi >= 0; bi--) { var bb = x.burns[bi]; bb.left -= B.dt; bb.tick -= B.dt; /* 2026-11-30 화상은 거는 영웅·스킬마다 따로, 자기 1초 시계(사용자: "거는족쪽 쌓여야지 … 각 스킬로처리" · "새로 시간 갱신하자") */
-        if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!bb.quiet; hurt(bs, x, (bb.mul || EFX.fire.mul) * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1) * (has(bs, 'burnPower') ? 1 + bs.pv : 1)); /* 2026-11-30 burnPower: 자기 화상 피해 + (엠버 안) */ /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);
-          holders(bs.side, 'burnEnergy').forEach(function (h) { alive(team(bs.side)).forEach(function (y) { gainEnergy(y, h.pv); }); }); }
-        if (bb.left <= 0 || !x.alive) x.burns.splice(bi, 1); } x.burn = x.burns.length ? x.burns[x.burns.length - 1] : null; }
+      if (x.burn) { var bb = x.burn; bb.tick -= B.dt;
+        if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src, ak = atkOf(bs); magic = burning = true; noFeed = !bb.loud; if (ak > 0) hurt(bs, x, bb.v * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) / ak); magic = burning = false; if (bs.alive) trig('burn', bs); /* 피해 기록은 마지막에 건 영웅 앞으로. 드라코 burnAmp: 그 적 화상 ×n */
+          holders(bs.side, 'burnEnergy').forEach(function (h) { alive(team(bs.side)).forEach(function (y) { gainEnergy(y, h.pv); }); }); bb.v *= 1 - ((EFX.fire || {}).decay || 0.1); }
+        if (!x.alive || bb.v < ((EFX.fire || {}).min || 1)) x.burn = null; }
       if (x.fstT > 0) { x.fstT -= B.dt; if (x.fstT <= 0) x.fst = 0; }
       if (x.chill > 0) x.chill = Math.max(0, x.chill - B.dt); }
     var relicNow = null; // 2026-11-26: 지금 발동 중인 유물 id(유물 DPS 창이 유물별 피해·회복을 세게 기록에 붙여요)
@@ -426,7 +425,7 @@
       if (has(u, 'atkDrain') && tg.alive) { var dr2 = Math.min(tg.energy || 0, u.pv); tg.energy -= dr2; gainEnergy(u, dr2); } /* 더크: 평타가 적 에너지를 빼앗음 */
       if (has(u, 'atkStack')) u.kStk = Math.min(u.pas.max || 10, (u.kStk || 0) + 1);
       if ((has(u, 'atkSlow') || has(u, 'atkChill')) && tg.alive) { tg.slow = Math.max(tg.slow || 0, PP(u).dur || 1); tg.slowAmt = Math.max(tg.slowAmt || 0, PP(u).slow || u.pv); }
-      if (has(u, 'burnCrit') && tg.alive && !hasBurn(tg, u, 'burnCrit')) addBurn(tg, u, 'burnCrit', PP(u).burn || 2); }
+      if (has(u, 'burnCrit') && tg.alive) addBurn(tg, u, 'burnCrit', PP(u).burn || 2); }
     var SELF_ULT = { coral: 1, seeds: 1, taunt: 1, teamShield: 1, healAll: 1, haste: 1, shieldOne: 1, selfShield: 1, selfHeal: 1, defUp: 1, teamDefUp: 1, healPctAll: 1, revive1: 1, reviveAll: 1, stone: 1, buff: 1, selfHaste: 1, chillAll: 1, dash: 1, tide: 1 }; // 사거리와 상관없이 쓰는 궁극기
     function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
     // 겹친 유닛끼리 살짝 밀어내요 (같은 편은 더 넓게)
