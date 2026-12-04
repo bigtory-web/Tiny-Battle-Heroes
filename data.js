@@ -358,7 +358,7 @@ var IDLE_DATA = {
       { id: 'resolve', grade: 2, name: '인간의 기세', icon: '⚔️', cd: 0, price: 150, kind: 'stack', trigger: 'attack', tag: { race: 'human' }, amount: 0.025, /* 2026-11-26 종족 유물 +25%: 0.02 */ max: 15, desc: '[인간] 인간 아군이 평타를 칠 때마다 인간 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'kindle',  grade: 3, name: '불씨', icon: '🕯️', cd: 0, price: 180, kind: 'stack', trigger: 'burn', amount: 0.02, max: 20, desc: '화상 피해가 들어갈 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [불] 꼬리표 뺌, 누가 걸든 화상이면(사용자: "응, 그렇게 나눠") */
       { id: 'pulse',   grade: 3, name: '숲의 맥박', icon: '🌿', cd: 0, price: 180, kind: 'stack', trigger: 'haste', tag: { el: 'forest' }, to: 'self', amount: 0.03, max: 12, desc: '[숲] 숲 아군이 가속을 얻을 때마다 그 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
-      { id: 'rime',    grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', tag: { el: 'water' }, amount: 0.02, max: 15, desc: '[얼음] 얼음으로 적을 느리게 할 때마다 얼음 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'rime',    grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', amount: 0.02, max: 15, desc: '냉기를 걸 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [얼음] 꼬리표 뺌(사용자: "일단은.. 얼음과 불만 먼저..") */
       { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', tag: { el: 'light' }, amount: 0.02, max: 15, desc: '[빛] 빛 아군이 보호막을 씌울 때마다 빛 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'mark', tag: { el: 'dark' }, amount: 0.06, max: 10, desc: '[어둠] 적에게 표식을 남길 때마다 어둠 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
     ]
