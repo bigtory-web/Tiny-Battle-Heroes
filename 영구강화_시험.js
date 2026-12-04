@@ -40,7 +40,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const I1=E.chapterInfo(D,1), I2=E.chapterInfo(D,3); assert.strictEqual(I1.bell.length,3); assert.strictEqual(I1.feats.length,0);
   assert.ok(I2.feats[0].desc.includes("5초마다 공격력 1%")); assert.strictEqual(I2.bell[2].name,"늪지대"); assert.ok(I2.events[0].note.includes("70%")); console.log("ok · 장 정보"); }
 // 2026-11-30 영웅 풀 = 만든 65명 전부, 특별 출현 없음, 등급 22·17·14·12
-{ const cnt=[0,0,0,0]; D.heroes.forEach(h=>cnt[h.grade-1]++); assert.deepStrictEqual(cnt,[22,17,14,12]); assert.strictEqual(D.recruit.pool.length,0);
+{ const cnt=[0,0,0,0]; D.heroes.forEach(h=>cnt[h.grade-1]++); assert.deepStrictEqual(cnt,[22,17,14,12]); assert.ok(D.recruit.pool.length>0 && D.recruit.pool.every(id=>{const h=D.heroes.find(x=>x.id===id);return h.el!=='light'&&h.el!=='dark';})); /* 2026-12-04 시험용: 빛·어둠 뺀 풀(예전: 0 = 65명 전부) */
   for(const c of [1,2,3]) assert.strictEqual(E.chapterInfo(D,c).featured.length,0);
   const seen=new Set(); for(const c of [1,2,3]){ const C=E.chapterData(D,c); for(let lv=1;lv<=10;lv++) for(let st=0;st<10;st++) E.stageTeam(C,st,null,0,lv).team.forEach(u=>seen.add(u.id)); }
   assert.ok(["seraph","minotaur","turtle","mudgolem"].some(id=>seen.has(id)),"예전 풀 밖 영웅도 적으로 나옴");

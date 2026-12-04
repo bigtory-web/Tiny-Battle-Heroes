@@ -835,4 +835,7 @@ var IDLE_DATA = {
   }
 };
 
+/* 2026-12-04 시험용: 빛·어둠 영웅은 나오지 않게 등장 풀에서 뺌(사용자: "테스트를하려면 영웅폭이 좀 줄어야하니까 테스트할땐 일부로. 빛과 어둠은 나오지 않게해줘봐."). 이 줄을 지우면 recruit.pool [] = 65명 전부 */
+IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob && h.el !== 'light' && h.el !== 'dark'; }).map(function (h) { return h.id; });
+
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
