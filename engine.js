@@ -348,8 +348,8 @@
       if (el === 'fire') addBurn(tg, u, 'el', F.dur);
       else if (el === 'forest') { u.fst = Math.min(F.max, (u.fst || 0) + 1); u.fstT = F.dur; trig('haste', u); holders(u.side, 'forestHeal').forEach(function (d) { heal(d, u, u.maxHp * d.pv); }); }
       else if (el === 'water' && tg.alive) { tg.chill = F.dur; tg.chillAmt = F.slow; if (rec) log.push({ t: t, kind: 'fx', fx: 'chill', uid: tg.uid }); trig('chill', u); }
-      else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { heal(u, lo, dmg * F.heal); trig('heal', u); } }
-      else if (el === 'dark' && tg.alive && rand() < F.chance) { tg.stun = Math.max(tg.stun || 0, F.dur); if (rec) log.push({ t: t, kind: 'fx', fx: 'stun', uid: tg.uid }); trig('stun', u); } }
+      else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { addShield(lo, dmg * F.shield); trig('shield', u); } } /* 2026-12-04 빛 = 보호막(예전 회복) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔") */
+      else if (el === 'dark' && tg.alive) { tg.markT = Math.max(tg.markT || 0, F.dur); tg.markV = Math.max(tg.markV || 0, F.mark); if (rec) log.push({ t: t, kind: 'fx', fx: 'mark', uid: tg.uid }); trig('mark', u); } } /* 2026-12-04 어둠 = 표식(예전 기절) */
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
       if (x.burns && x.burns.length) { for (var bi = x.burns.length - 1; bi >= 0; bi--) { var bb = x.burns[bi]; bb.left -= B.dt; bb.tick -= B.dt; /* 2026-11-30 화상은 거는 영웅·스킬마다 따로, 자기 1초 시계(사용자: "거는족쪽 쌓여야지 … 각 스킬로처리" · "새로 시간 갱신하자") */
         if (bb.tick <= 0 && x.alive) { bb.tick += 1; var bs = bb.src; magic = burning = true; var bat = holders(bs.side, 'burnAmpTeam')[0]; noFeed = !!bb.quiet; hurt(bs, x, (bb.mul || EFX.fire.mul) * (x.burnAmp > 0 ? x.burnAmpV || 1 : 1) * (bat ? 1 + bat.pv : 1) * (has(bs, 'burnPower') ? 1 + bs.pv : 1)); /* 2026-11-30 burnPower: 자기 화상 피해 + (엠버 안) */ /* 2026-11-29 드라코·블레이즈: 아군 화상 피해 + */ magic = burning = false; if (bs.alive) trig('burn', bs);

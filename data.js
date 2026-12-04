@@ -44,14 +44,14 @@ var IDLE_DATA = {
   //   fire 화상: dur초 동안 1초마다 공격력 × mul 피해 (다시 맞으면 시간 새로)
   //   forest 가속: 스킬마다 자기 공속 +per (최대 max번 쌓임, dur초 지나면 사라짐)
   //   water 얼음: 맞은 적 공속 -slow, dur초
-  //   light 회복: 준 피해 × heal만큼 체력 비율이 가장 낮은 아군 회복
-  //   dark 기절: chance 확률로 dur초 동안 아무것도 못 해요
+  //   light 보호막: 준 피해 × shield만큼 체력 비율이 가장 낮은 아군에게 보호막 (2026-12-04, 예전 회복 heal 0.4)
+  //   dark 표식: 맞은 적이 dur초 동안 받는 피해 +mark (2026-12-04, 예전 기절 chance 1 · dur 1.2) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔"). 숫자는 임시(예전 값·패시브 ultMark 값), 스킬 수치 맞출 때 다시
   elementFx: {
     fire:   { dur: 4, mul: 0.3 },
     forest: { per: 0.12, max: 4, dur: 6 },
     water:  { slow: 0.3, dur: 3 },
-    light:  { heal: 0.4 },
-    dark:   { chance: 1, dur: 1.2 }
+    light:  { shield: 0.4 },
+    dark:   { mark: 0.2, dur: 4 }
   },
 
 
@@ -359,8 +359,8 @@ var IDLE_DATA = {
       { id: 'kindle',  grade: 3, name: '불씨', icon: '🕯️', cd: 0, price: 180, kind: 'stack', trigger: 'burn', tag: { el: 'fire' }, amount: 0.02, max: 20, desc: '[불] 화상 피해가 들어갈 때마다 불 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'pulse',   grade: 3, name: '숲의 맥박', icon: '🌿', cd: 0, price: 180, kind: 'stack', trigger: 'haste', tag: { el: 'forest' }, to: 'self', amount: 0.03, max: 12, desc: '[숲] 숲 아군이 가속을 얻을 때마다 그 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'rime',    grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', tag: { el: 'water' }, amount: 0.02, max: 15, desc: '[얼음] 얼음으로 적을 느리게 할 때마다 얼음 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
-      { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'heal', tag: { el: 'light' }, amount: 0.02, max: 15, desc: '[빛] 빛 아군이 회복할 때마다 빛 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
-      { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'stun', tag: { el: 'dark' }, amount: 0.06, max: 10, desc: '[어둠] 적을 기절시킬 때마다 어둠 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
+      { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', tag: { el: 'light' }, amount: 0.02, max: 15, desc: '[빛] 빛 아군이 보호막을 씌울 때마다 빛 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'mark', tag: { el: 'dark' }, amount: 0.06, max: 10, desc: '[어둠] 적에게 표식을 남길 때마다 어둠 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
     ]
   },
   // 상점: 전투가 끝날 때마다 무작위 stock개가 새로 들어와요. 가격 = price × priceGrowth^(깬 스테이지 수)
