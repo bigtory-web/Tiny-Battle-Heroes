@@ -226,9 +226,9 @@
 
     // 속성 효과는 스킬(궁극기)에 붙어요: 스킬이 맞힌 적마다 생기고, 아무도 안 맞히는 스킬이면 가장 가까운 적(불·얼음·어둠) 또는 자기 편(숲·빛)에 한 번 생겨요
     var ultSrc = null, ultEl = null, ultHit = false, relHit = false;
-    function ultimate(u, ult0, k0, el, kr0) { var ps = ultSrc, pe = ultEl, ph = ultHit, pr = relHit; relHit = false; ultSrc = u; ultEl = (ult0 || u.h.ult || {}).noElem ? null : el || u.el; /* 2026-11-28 noElem: 궁극기 피해에 속성 효과 없음(탬버, 사용자: "속성 기절 빼기") */ ultHit = false;
+    function ultimate(u, ult0, k0, el, kr0) { var ps = ultSrc, pe = ultEl, ph = ultHit, pr = relHit; relHit = false; ultSrc = u; ultEl = (B.elemOnUlt === false || (ult0 || u.h.ult || {}).noElem) ? null : el || u.el; /* 2026-12-04 elemOnUlt false: 궁극기에 속성 효과가 저절로 안 붙음, 화상·냉기 등은 스킬에 적힌 것만 (사용자: "꼬리표를 붙이면 냉기가 무조건 있어야돼" · "현재 기점으로 커밋하고 이기점으로 때는걸로". 되돌리기: git 태그 꼬리표-떼기-전) */ /* 2026-11-28 noElem: 궁극기 피해에 속성 효과 없음(탬버, 사용자: "속성 기절 빼기") */ ultHit = false;
       ultimate0(u, ult0, k0, kr0);
-      if (!ultHit && u.alive) { var e0 = ultEl; if (e0 === 'forest' || e0 === 'light') elemHit(u, null, atkOf(u), e0); else { var nt = pickTarget(u); if (nt) elemHit(u, nt, atkOf(u), e0); } }
+      if (ultEl && !ultHit && u.alive) { var e0 = ultEl; if (e0 === 'forest' || e0 === 'light') elemHit(u, null, atkOf(u), e0); else { var nt = pickTarget(u); if (nt) elemHit(u, nt, atkOf(u), e0); } }
       if (!relHit && u.alive && u.relBurn) { var rbT = pickTarget(u); if (rbT) addBurn(rbT, u, 'rb', u.relBurn.dur, false, u.relBurn.mul); } /* 아무도 안 맞히는 궁극기면 속성 화상처럼 가까운 적에게 한 번 */
       ultSrc = ps; ultEl = pe; ultHit = ph; relHit = pr; }
     function tauntOn(u, dur, r) { var n = B.tauntN ? B.tauntN[(u.h.grade || 1) - 1] || 0 : 0; u.taunt = Math.max(u.taunt || 0, dur || 0); r = r || B.tauntR; var near = alive(foes(u)).filter(function (x) { return !r || dist(x, u) <= r; }).sort(function (a, b) { return dist(a, u) - dist(b, u); }); u.tauntSet = n ? near.slice(0, n) : near; /* 2026-11-30 도발은 칸 기준: 주변 r(기본 battle.tauntR) 안의 적 중 가까운 n명(등급별, 0 = 그 안의 전부). 안에 없으면 안 걸림 (사용자: "일단 칸 기준으로 해 … 범위없으면안걸림") */
@@ -311,7 +311,7 @@
     // ───── 열 유물(def.trigger === 'line', 2026-11-23): 전투 시작 때 선 열(u.line 0 전방 · 1 중반 · 2 후반)로 한 번 정해져요. line 없으면 모든 열, alone = 그 열에 혼자일 때, full = 그 열에 full명 이상일 때 ─────
     allSkills.forEach(function (sk) { var d = sk.def; if (d.trigger !== 'line') return; var T = team(sk.side), v = d.amount * sk.mul, hitU = [], cnt = {}, starSum = T.filter(function (x) { return !x.h.mob; }).reduce(function (a, x) { return a + (x.star || 1); }, 0);
       T.forEach(function (x) { cnt[x.line] = (cnt[x.line] || 0) + 1; });
-      var tmL = tagMatch(d.tag, T); T.forEach(function (x) { if (d.line != null && x.line !== d.line) return; if (d.tag && (x.h.mob || !tmL(x))) return; /* 2026-12-04 꼬리표 범위 */ if (d.kind === 'lineBurn' && x.el === 'fire') return; /* 불 영웅은 이미 화상(사용자: "빼") */ if (d.alone && cnt[x.line] !== 1) return; if (d.full && cnt[x.line] < d.full) return;
+      var tmL = tagMatch(d.tag, T); T.forEach(function (x) { if (d.line != null && x.line !== d.line) return; if (d.tag && (x.h.mob || !tmL(x))) return; /* 2026-12-04 꼬리표 범위 */ /* 2026-12-04 불 영웅 빼기 없앰(속성 꼬리표 뗌, 궁극기 속성 화상도 없어짐) */ if (d.alone && cnt[x.line] !== 1) return; if (d.full && cnt[x.line] < d.full) return;
         if (d.kind === 'lineGuard') x.lineDR = (x.lineDR || 0) + v; else if (d.kind === 'lineThorns') x.lineTh = (x.lineTh || 0) + v; else if (d.kind === 'lineEnergy') x.energy = Math.min(x.enMax, x.energy + v);
         else if (d.kind === 'lineCare') x.lineCare = (x.lineCare || 0) + v; else if (d.kind === 'lineHaste') x.interval /= 1 + v; else if (d.kind === 'lineHide') x.stealth = Math.max(x.stealth || 0, v);
         else if (d.kind === 'lineAtk') x.atk *= 1 + v; else if (d.kind === 'starCrown') x.atk *= 1 + v * starSum; else if (d.kind === 'lineDef') x.def += v; else if (d.kind === 'lineBurn') x.relBurn = { dur: Math.max(d.dur, x.relBurn ? x.relBurn.dur : 0), mul: Math.max(v, x.relBurn ? x.relBurn.mul : 0) }; hitU.push(x.uid); }); sk.fired++; if (rec && hitU.length) log.push({ t: t, kind: 'relicLine', id: d.id, side: sk.side, uids: hitU }); }); // 2026-11-27 열 유물이 걸린 영웅(화면 이펙트용)

@@ -4,6 +4,7 @@ var IDLE_DATA = {
   // ───── 전투 기본 규칙 ─────
   battle: {
     dt: 0.1,            // 0.1초 단위로 진행
+    elemOnUlt: false,   // 2026-12-04 궁극기에 속성 효과(화상·냉기·가속·보호막·표식)가 저절로 붙지 않음. 그 효과는 스킬에 적힌 영웅만 검(사용자: "꼬리표를 붙이면 냉기가 무조건 있어야돼" · "이기점으로 때는걸로"). 되돌리려면 이 줄 삭제 또는 git 태그 꼬리표-떼기-전
     heroHp: 1.5,        // 2026-12-04 영웅 기본 체력 ×1.5(몹 빼고, 아군·적 모두). 사용자: "기본적으로 체력을 1.5배올려봐 영웅들. 전투가 너무 잛다." 되돌리려면 1
     timeLimit: 90,      // 넘기면 패배
     enrage: { at: 40, perSec: 0.15, dusk: 30 }, // dusk: 이 초부터 at까지 해 질 녘으로 서서히 물들어요(화면만, 2026-11-25). 광폭화(밤의 분노): at초가 지나면 모든 평타·궁극기 피해가 초마다 +perSec배씩 커져요 (탱커끼리 시간 초과로 비기는 판을 막아요)
@@ -347,9 +348,9 @@ var IDLE_DATA = {
       { id: 'shadowcloak', grade: 3, name: '은신 망토', icon: '🧥', cd: 0, price: 180, kind: 'lineHide', trigger: 'line', line: 2, amount: 5, desc: '[후반열] 후반열 아군은 처음 {a}초 동안 적의 목표가 되지 않는다.' },
       { id: 'lonewolf', grade: 3, name: '홀로 선 자', icon: '🐺', cd: 0, price: 180, kind: 'lineAtk', trigger: 'line', alone: true, amount: 0.3, desc: '[열] 열에 아군이 혼자 서 있으면 그 아군의 공격력이 {a}% 오른다.' },
       { id: 'phalanx', grade: 2, name: '밀집 대형', icon: '🧱', cd: 0, price: 160, kind: 'lineDef', trigger: 'line', full: 3, amount: 30, desc: '[열] 열에 아군이 3명 서 있으면 그 열 아군 모두 방어가 {a} 오른다.' },
-      { id: 'burnfront', grade: 2, name: '불붙은 창끝', icon: '🔥', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', line: 0, amount: 0.63, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[전방열] 전방열 아군(불 제외)의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' }, /* 2026-12-04 화상 유물: 범위 안 아군(불 영웅 빼고)의 궁극기와 평타에 화상이 붙어요(평타는 화상 유물만 예외, 사용자: "화상유물은 예외지"). 화상은 속성 화상과 같고 amount = 1초마다 공격력 비율, dur = 초. 범위는 열·꼬리표 하나씩(사용자: "하나씩이면될듯"), 가치는 같은 등급 영웅 0.5명분(사용자: "영웅 0.5개 급으로도해") = 기대 인원(5칸, 65명 무작위)에서 밸런스/유물_맞추기.js로 맞춤. 등급 2·가격 160·이름·범위 고르기는 기획 임시 */ 
-      { id: 'burnarcher', grade: 2, name: '불화살촉', icon: '🏹', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', tag: { job: 'archer' }, amount: 2.42, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[궁수] 궁수 아군(불 제외)의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' },
-      { id: 'burnhuman', grade: 2, name: '인간의 횃불', icon: '🪔', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', tag: { race: 'human' }, amount: 2.47, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[인간] 인간 아군(불 제외)의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' },
+      { id: 'burnfront', grade: 2, name: '불붙은 창끝', icon: '🔥', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', line: 0, amount: 0.63, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[전방열] 전방열 아군의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' }, /* 2026-12-04 화상 유물: 범위 안 아군(불 영웅 빼고)의 궁극기와 평타에 화상이 붙어요(평타는 화상 유물만 예외, 사용자: "화상유물은 예외지"). 화상은 속성 화상과 같고 amount = 1초마다 공격력 비율, dur = 초. 범위는 열·꼬리표 하나씩(사용자: "하나씩이면될듯"), 가치는 같은 등급 영웅 0.5명분(사용자: "영웅 0.5개 급으로도해") = 기대 인원(5칸, 65명 무작위)에서 밸런스/유물_맞추기.js로 맞춤. 등급 2·가격 160·이름·범위 고르기는 기획 임시 */ 
+      { id: 'burnarcher', grade: 2, name: '불화살촉', icon: '🏹', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', tag: { job: 'archer' }, amount: 2.42, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[궁수] 궁수 아군의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' },
+      { id: 'burnhuman', grade: 2, name: '인간의 횃불', icon: '🪔', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', tag: { race: 'human' }, amount: 2.47, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[인간] 인간 아군의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' },
       { id: 'burndark', grade: 2, name: '검은 불꽃', icon: '🌑', cd: 0, price: 160, kind: 'lineBurn', trigger: 'line', tag: { el: 'dark' }, amount: 1, /* 2026-12-04 유물_맞추기.js 고급 목표 9.7%에 맞춤, 처음 0.3 */ dur: 4, desc: '[어둠] 어둠 아군의 궁극기와 평타에 맞은 적은 {d}초 동안 1초마다 공격력의 {a}% 화상 피해를 입는다.' },
       // ── 별 유물(2026-11-23): 별 수로 세요(일반 ★3 = 3). 왕관은 전투 시작 때, 디딤돌은 ★1·★2 아군이 쓰러질 때 ──
       { id: 'starcrown', grade: 3, name: '별빛 왕관', icon: '👑', cd: 0, price: 180, kind: 'starCrown', trigger: 'line', amount: 0.02, desc: '[별] 아군 별 합계 1개마다 아군 전체 공격력이 {a}% 오른다.' },
@@ -357,10 +358,10 @@ var IDLE_DATA = {
       { id: 'fervor',  grade: 1, name: '전장의 열기', icon: '🔥', cd: 0, price: 120, kind: 'stack', trigger: 'attack', amount: 0.005, max: 30, desc: '아군이 평타를 칠 때마다 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'resolve', grade: 2, name: '인간의 기세', icon: '⚔️', cd: 0, price: 150, kind: 'stack', trigger: 'attack', tag: { race: 'human' }, amount: 0.025, /* 2026-11-26 종족 유물 +25%: 0.02 */ max: 15, desc: '[인간] 인간 아군이 평타를 칠 때마다 인간 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'kindle',  grade: 3, name: '불씨', icon: '🕯️', cd: 0, price: 180, kind: 'stack', trigger: 'burn', amount: 0.02, max: 20, desc: '화상 피해가 들어갈 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [불] 꼬리표 뺌, 누가 걸든 화상이면(사용자: "응, 그렇게 나눠") */
-      { id: 'pulse',   grade: 3, name: '숲의 맥박', icon: '🌿', cd: 0, price: 180, kind: 'stack', trigger: 'haste', tag: { el: 'forest' }, to: 'self', amount: 0.03, max: 12, desc: '[숲] 숲 아군이 가속을 얻을 때마다 그 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'pulse',   grade: 3, name: '숲의 맥박', icon: '🌿', cd: 0, price: 180, kind: 'stack', trigger: 'haste', to: 'self', amount: 0.03, max: 12, desc: '아군이 가속을 얻을 때마다 그 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'rime',    grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', amount: 0.02, max: 15, desc: '냉기를 걸 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [얼음] 꼬리표 뺌(사용자: "일단은.. 얼음과 불만 먼저..") */
-      { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', tag: { el: 'light' }, amount: 0.02, max: 15, desc: '[빛] 빛 아군이 보호막을 씌울 때마다 빛 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
-      { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'mark', tag: { el: 'dark' }, amount: 0.06, max: 10, desc: '[어둠] 적에게 표식을 남길 때마다 어둠 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
+      { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', amount: 0.02, max: 15, desc: '보호막을 씌울 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'mark', amount: 0.06, max: 10, desc: '적에게 표식을 남길 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
     ]
   },
   // 상점: 전투가 끝날 때마다 무작위 stock개가 새로 들어와요. 가격 = price × priceGrowth^(깬 스테이지 수)

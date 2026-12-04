@@ -151,7 +151,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const g = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id, a = D.heroes.find(h => !h.mob && h.job === "archer").id, w = D.heroes.find(h => !h.mob && h.job === "warrior" && !h.ult.trig).id;
   const b = E.createBattle(D, [{ id: g, slot: 0, level: 1 }, { id: a, slot: 6, level: 1 }, { id: w, slot: 1, level: 1, noUlt: true }], [{ id: g, slot: 0, level: 1 }], { seed: 1 });
   const G = b.A[0], A = b.A[1], W = b.A[2]; let gHit = 0, aHit = 0, ok = true; while (!b.result && b.time < 10) { const e0 = [G.energy, A.energy], h0 = [G.stats.taken, A.stats.taken], at = A.timer; b.step();
-    if (G.stats.taken > h0[0] && G.energy < G.enMax) { gHit++; if (G.energy - e0[0] < D.battle.jobPassive.guardian.hitFlat - 0.01) ok = false; /* 2026-12-04 6 → 데이터 값 */ } if (A.stats.taken > h0[1]) aHit++; }
+    if (G.stats.taken > h0[0] && G.energy < G.enMax && G.energy >= e0[0]) { gHit++; /* 2026-12-04 그 틱에 궁극기를 써서 에너지가 빠진 경우는 뺌 */ if (G.energy - e0[0] < D.battle.jobPassive.guardian.hitFlat - 0.01) ok = false; /* 2026-12-04 6 → 데이터 값 */ } if (A.stats.taken > h0[1]) aHit++; }
   assert.ok(gHit > 0 && ok, "기사는 맞을 때마다 hitFlat 이상"); assert.ok(W.energy > 0, "전사는 시간으로 참"); assert.strictEqual(D.modules.energy.options.both.perSec, 0); assert.strictEqual(D.modules.energy.options.both.onHitScale, 0);
   console.log("ok · 에너지(기사 맞을 때 6, 전사 1초마다 3)", gHit); }
 // 2026-12-04 화상: 적마다 수치 하나, 1초마다 한 번, 두 명이 걸면 틱 수는 같고 피해가 커짐, 안 걸면 틱마다 10%씩 줄어듦
@@ -165,7 +165,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const run = id => { const b = E.createBattle(D, t, t.map(x => ({ ...x })), { seed: 3, skills: id ? [{ id }] : [] }); let rb = null; while (!b.result && b.time < 30) { b.step(); b.E.forEach(x => { if (x.burn) rb = x.burn; }); } return { got: b.A.filter(u => u.relBurn).map(u => u.h.id), rb }; };
   const f = run('burnfront'), h = run('burnhuman'), n = run(null); assert.deepStrictEqual(f.got, ['knight', 'assassin'], "전방열만(후반열 리비 빼고)"); assert.ok(f.rb && f.rb.v > 0, "유물 화상이 걸림");
   assert.deepStrictEqual(h.got, ['knight', 'assassin'], "인간만"); assert.ok(!n.rb && !n.got.length, "유물 없으면 없음");
-  const fire = D.heroes.find(x => !x.mob && x.el === 'fire' && x.race === 'human').id, b = E.createBattle(D, [{ id: fire, slot: 0, level: 1 }], [{ id: 'knight', slot: 0, level: 1 }], { seed: 1, skills: [{ id: 'burnhuman' }] }); assert.ok(!b.A[0].relBurn, "불 영웅은 빼");
+  const fire = D.heroes.find(x => !x.mob && x.el === 'fire' && x.race === 'human').id, b = E.createBattle(D, [{ id: fire, slot: 0, level: 1 }], [{ id: 'knight', slot: 0, level: 1 }], { seed: 1, skills: [{ id: 'burnhuman' }] }); assert.ok(b.A[0].relBurn, "불 영웅도 받음(2026-12-04 속성 꼬리표 뗌)");
   console.log("ok · 화상 유물"); }
 // 2026-12-04 냉기: 적마다 남은 초 하나, 걸 때마다 더해짐, 1초에 1씩 줄어듦, 이동은 안 늦춤
 { const id = n => D.heroes.find(h => h.name === n).id, b = E.createBattle(D, [{ id: id("리비"), slot: 6, level: 5 }, { id: id("크리스탈"), slot: 7, level: 5 }], [{ id: id("록시"), slot: 0, level: 30, noUlt: true }], { seed: 1 });
