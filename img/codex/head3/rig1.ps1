@@ -24,7 +24,7 @@ function Draw([int]$tail,[int]$tip){ $o=Load $still
   for($y=48;$y -le 51;$y++){ for($x=40;$x -le 42;$x++){ $c=$p.GetPixel($x,$y); if($c.A){ $o.SetPixel($x,$y,$c) } } }
   Blob $o ($tail-2) 47 @('.ooo.','ossso','ossdo','.ooo.') @{ o=$ink; s=(C 'fdd2a6'); d=(C 'eaa578') }
   ,$o }
-$f7=Load $still; Shaft $f7 49 55; Flame $f7 56
+$f7=Load $still
 $fr=@($p,(Bob $p),(Bob $p),$p,(Draw 35 49),(Draw 30 45),$f7,(Bob $p))
 $sheet=[Drawing.Bitmap]::new(512,64)
 for($f=0;$f -lt 8;$f++){ for($y=0;$y -lt 64;$y++){ for($x=0;$x -lt 64;$x++){ $c=$fr[$f].GetPixel($x,$y); if($c.A){ $sheet.SetPixel($f*64+$x,$y,$c) } } } }
