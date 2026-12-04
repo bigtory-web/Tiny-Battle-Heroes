@@ -835,8 +835,8 @@ var IDLE_DATA = {
   }
 };
 
-/* 2026-12-04 시험용: 빛·어둠 영웅은 나오지 않게 등장 풀에서 뺌(사용자: "테스트를하려면 영웅폭이 좀 줄어야하니까 테스트할땐 일부로. 빛과 어둠은 나오지 않게해줘봐."). 이 줄을 지우면 recruit.pool [] = 65명 전부 */
-IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob && h.el !== 'light' && h.el !== 'dark'; }).map(function (h) { return h.id; });
+/* 2026-12-04 시험용: 불·얼음 영웅만 나오게(사용자: "불+얼음으로"). 처음엔 빛·어둠만 뺌("테스트할땐 일부로. 빛과 어둠은 나오지 않게해줘봐."). 이 줄을 지우면 recruit.pool [] = 65명 전부 */
+IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob && (h.el === 'fire' || h.el === 'water'); }).map(function (h) { return h.id; });
 
 /* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
