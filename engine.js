@@ -830,7 +830,7 @@
     if (r < K.s + K.g) return { type: 'g', amt: Math.max(1, Math.round(data.campaign.reward.base * Math.pow(data.campaign.reward.growth, n) * B.gold)) };
     return { type: 'm', amt: B.mana }; }
   // 상점·적·상인이 고를 수 있는 스킬 목록 (연계 스킬은 skills.triggerOn일 때만)
-  function skillPool(data) { return data.skills.list.filter(function (x) { return !x.trigger || data.skills.triggerOn; }); }
+  function skillPool(data) { var PL = data.skills.pool; return data.skills.list.filter(function (x) { return (!x.trigger || data.skills.triggerOn) && (!PL || !PL.length || PL.indexOf(x.id) >= 0); }); } /* 2026-12-04 skills.pool: 등장 유물을 이 목록으로 좁힘(시험용, 없으면 전부) */
   function skillById(data, id) { var L = data.skills.list; for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   function skillPrice(data, id, cleared) { return Math.round(skillById(data, id).price * Math.pow(data.shop.priceGrowth, cleared)); }
   // 상점에서 이 스킬을 살 때 드는 마나스톤 (꺼져 있으면 0)

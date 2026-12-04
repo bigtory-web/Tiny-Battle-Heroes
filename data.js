@@ -842,4 +842,7 @@ IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob &&
 /* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
 
+/* 2026-12-04 시험용 등장 유물: 화상·냉기 쪽만(서리 바람·불붙은 창끝·불화살촉·인간의 횃불·불씨·서리 손아귀). 보호막·표식·가속·속성 수 유물은 안 나옴(사용자: "지금 2개로만일단해볼까?" → "응 그렇게하자."). 되돌리려면 이 줄 삭제 */
+IDLE_DATA.skills.pool = ['frost', 'burnfront', 'burnarcher', 'burnhuman', 'kindle', 'rime'];
+
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
