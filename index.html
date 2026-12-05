@@ -3421,7 +3421,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // 특수 몹·이벤트 그림 (없으면 이모지)
   (D.mobs || []).forEach(function(h){ var im = new Image(); im.onload = function(){ IMGS[h.id] = im; IMGSRC[h.id] = im.src; PIX[h.id] = true; imgReady(); }; im.src = 'img/p/' + (h.id === 'mimicKing' ? 'mimic_king' : h.id) + '.png'; }); /* 미믹킹 = 보라 (2026-11-26 사용자 확정) */
   var EVIMG = {}; ['merchant', 'mark_merc', 'ev_goblin', 'ev_merchant', 'ev_merc', 'ev_campfire_i', 'ev_chest', 'ev_dais', 'ev_fairy_i'].forEach(function(k){ var im = new Image(); im.onload = function(){ EVIMG[k] = im; imgReady(); }; im.src = 'img/p/' + k + '.png'; });
-  function gc(id){ return D.gradeColor[E.heroGrade(D, id)] || '#fff'; }
+  function CG(id, st){ return Math.min(4, (E.heroGrade(D, id) || 1) + (st || 1) - 1); } /* 지금 등급 (2026-12-06 성급 없앰: ★ 대신 외곽선 색) */
+  function gc(id, st){ return D.gradeColor[CG(id, st)] || '#fff'; }
   var FACE = {bear:[0.571,0.643,63,0.88],wolf:[0.587,0.619,63],rain:[0.539,0.594,64],drum:[0.508,0.635,63],harpy:[0.556,0.619,63],imp:[0.54,0.651,63],boar:[0.542,0.617,60],squire:[0.516,0.605,62,1.12],sprout:[0.559,0.61,59],pup:[0.484,0.581,62],mudgolem:[0.403,0.61,77,0.75],slinger:[0.542,0.619,59,1.12],candle:[0.507,0.597,67],batling:[0.548,0.629,62],frog:[0.556,0.611,63],piper:[0.532,0.581,62],mossguard:[0.571,0.611,63],knight:[0.539,0.641,64],blades:[0.492,0.627,63],hawk:[0.508,0.585,65],song:[0.554,0.602,83,0.88],bat:[0.576,0.652,66],dancer:[0.548,0.629,62],spark:[0.5,0.629,62],ranger:[0.5,0.591,66],shield:[0.5,0.583,60],fox:[0.554,0.631,65],nun:[0.5,0.613,62],warlock:[0.564,0.618,55,1.12],turtle:[0.524,0.635,63],horn:[0.524,0.603,63],owl:[0.555,0.633,64],icefairy:[0.542,0.633,60],frost:[0.547,0.627,75],flame:[0.541,0.615,61],storm:[0.508,0.61,59],pegasus:[0.517,0.603,58],thorn:[0.492,0.608,60],shaman:[0.508,0.587,63],monk:[0.542,0.585,59],vine:[0.532,0.613,62],gargoyle:[0.532,0.611,63],assassin:[0.529,0.577,52,1.2],druid:[0.533,0.617,60],succubus:[0.542,0.625,60],cannon:[0.509,0.605,57],coral:[0.535,0.606,71],moonarcher:[0.525,0.619,59,1.1],minotaur:[0.426,0.59,61],shadow:[0.581,0.621,62],wyvern:[0.555,0.591,55],gate:[0.508,0.608,60],lion:[0.548,0.619,63,0.9],valkyrie:[0.579,0.627,63],tiger:[0.556,0.619,63],thunderbird:[0.533,0.598,61],necro:[0.508,0.59,61],dragon:[0.56,0.634,67,0.88],archmage:[0.525,0.598,61],worldtree:[0.538,0.538,65],demonlord:[0.569,0.638,65],phoenix:[0.531,0.631,65,0.88],seraph:[0.493,0.613,71,0.9],kraken:[0.533,0.618,76],windlord:[0.486,0.6,70,0.9]}; /* 얼굴 가운데 [x/폭, y/폭, 틀 폭] — img/tools/faces.ps1로 뽑음 */
   /* 큰 아이콘 = 얼굴만 (2026-11-26 사용자: "캐릭터 얼굴만 나와야 하는데 이거 통일이 안됨"). 영웅별 값 없이 하나의 규칙: 그림 가운데 줄기에서 머리 꼭대기를 찾아 FZ배로 자름.
      가운데(폭의 36%) 안에 불투명 점이 4개 이상인 첫 줄 = 머리 꼭대기(들고 있는 창·지팡이 끝은 건너뜀) */
@@ -3435,9 +3436,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return FACEAT[id] = { x: ((.5 - hx * FZ) / (1 - FZ) * 100).toFixed(1), y: ((.03 - tf * FZ) / (1 - FZ) * 100).toFixed(1) }; }
   function faceCss(id){ var f = faceAt(id); return f ? ';--fs:' + FZ * 100 + '%;--fx:' + f.x + '%;--fy:' + f.y + '%' : ''; }
   function av(id, gr){ return IMGS[id] ? '<span class="av pic' + (PIX[id] ? ' pix' : '') + '" style="background-image:url(' + IMGSRC[id] + ');--gc:' + gc(id, gr) + faceCss(id) + '"></span>' : '<span class="av">' + AV[id] + '</span>'; }
-  function avO(id, key){ var o = avO0(id, key); return OUTLN ? o.replace('<span ', '<span data-nk="' + OUTLN + '" ') : o; }
-  function avO0(id, key){ key = key || id; var s = av(id), im = IMGS[key]; if (!im) return s; var w = im.width, h = im.height; /* 외곽선 그림은 위아래좌우 1px씩 커서 칸도 그만큼 키워 원래 그림 자리를 맞춰요 */
-    return s.replace('<span class="av pic', (ANIM_IDS.indexOf(id) >= 0 ? '<span data-oid="' + id + '" class="av pic' : '<span class="av pic')).replace('class="av pic', 'class="av pic olb').replace('background-image:url(' + IMGSRC[id] + ')', 'background-image:url(' + outlinedURL(key, gc(id) + 'b3') + ');position:relative;flex:none;align-self:flex-start;top:' + (-100 / h).toFixed(3) + '%;width:' + (100 * (w + 2) / w).toFixed(3) + '%;height:' + (100 * (h + 2) / h).toFixed(3) + '%'); }
+  function avO(id, key, st){ var o = avO0(id, key, st); if (st > 1) o = o.replace('<span ', '<span data-st="' + st + '" '); return OUTLN ? o.replace('<span ', '<span data-nk="' + OUTLN + '" ') : o; }
+  function avO0(id, key, st){ key = key || id; var s = av(id, st), im = IMGS[key]; if (!im) return s; var w = im.width, h = im.height; /* 외곽선 그림은 위아래좌우 1px씩 커서 칸도 그만큼 키워 원래 그림 자리를 맞춰요 */
+    return s.replace('<span class="av pic', (ANIM_IDS.indexOf(id) >= 0 ? '<span data-oid="' + id + '" class="av pic' : '<span class="av pic')).replace('class="av pic', 'class="av pic olb').replace('background-image:url(' + IMGSRC[id] + ')', 'background-image:url(' + outlinedURL(key, gc(id, st) + 'b3') + ');position:relative;flex:none;align-self:flex-start;top:' + (-100 / h).toFixed(3) + '%;width:' + (100 * (w + 2) / w).toFixed(3) + '%;height:' + (100 * (h + 2) / h).toFixed(3) + '%'); }
   function stars(n){ return ''; } // 성급 별은 그림 위에 보여 주지 않아요 (정보 창에만 ★)
 
   // ───── 상태 저장 ─────
@@ -3497,7 +3498,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function U(uid){ uid = +uid; for (var i = 0; i < S.units.length; i++) if (S.units[i].uid === uid) return S.units[i]; return null; }
   function owns(id){ return S.units.some(function(u){ return u.id === id; }); }
   function bestGrade(id){ return S.units.reduce(function(m, u){ return u.id === id ? Math.max(m, u.star || 1) : m; }, 0) || 1; } // 가진 개체 중 최고 성급
-  function HG(id){ return GR(E.heroGrade(D, id)); } // 영웅 고유 등급
+  function HG(id, st){ return GR(CG(id, st)); } // 영웅 고유 등급
   function teamIds(){ return S.team.filter(Boolean).map(function(uid){ var u = U(uid); return u && u.id; }).filter(Boolean); }
   function teamHasId(id){ return teamIds().indexOf(id) >= 0; }
   function bagUnits(){ return S.units.filter(function(u){ return S.team.indexOf(u.uid) < 0; }); }
@@ -3506,7 +3507,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function gmul(gr, id){ var m = E.starMuls(D, gr || 1, E.heroGrade(D, id)); /* 시작 등급을 넘겨야 등급 합성 배율이 맞음 (2026-12-05) */ return { hp: m.hp, atk: m.atk }; } /* 별 배율은 능력치마다 다름 (2026-12-04) */
   function GR(n){ var G = (D.heroGrades || {})[n] || {}; return { n: n, name: G.name || '', col: G.color || D.gradeColor[n] || '#fff' }; }
   function isTr(u){ return !!(u && u.tr && Object.keys(u.tr).length); } /* 초월한 영웅 = 별 보라 (2026-11-26 사용자) */
-  function starsIn(n, id, tr){ n = Math.max(0, Math.min(3, n || 0)); if (!n) return ''; var s = ''; for (var i = 0; i < n; i++) s += '<b></b>'; return '<i class="hst' + (tr ? ' tr' : '') + '"' + (id && IMGS[id] ? ' style="--ht:' + (imgTopFrac(IMGS[id]) * 100).toFixed(1) + '%"' : '') + '>' + s + '</i>'; }
+  function starsIn(){ return ''; } /* 성급 별 없앰 (2026-12-06 사용자: A안 외곽선 색만) */
   /* 화면 3단계(2026-11-26 사용자 OK): 얼굴 아이콘·도감 그림도 원본 1점 = 화면 정수 점. 판 1단위 = 장치 점 n*2/3 */
   function faceSnap(){ var du = 3 / (2 * STAGE_N); document.querySelectorAll('.hic > .av.pic, .dps .dav .av.pic, .bagcol .chip .av.pic, .cdxp .av').forEach(function(el){ var S0 = el.offsetWidth, H0 = el.offsetHeight; if (!S0) return; var key = STAGE_N + ':' + S0 + 'x' + H0 + ':' + !!el.closest('.cdxgrid.hg') + el.style.backgroundImage.length; if (el.dataset.snap === key) return;
       var full = !!el.closest('.cdxgrid.hg, #tab-shop .srow2.h'); /* 전신 보이는 칸 (도감 영웅·상점 큰 칸) */
@@ -3515,7 +3516,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
         /* 지금 자르기가 칸 가운데에 두던 원본 점을 그대로 가운데·위에 */ var cx = (.5 - fx / 100 * (1 - Z)) / Z, ty = (.03 - fy / 100 * (1 - Z)) / Z; el.style.setProperty('background-size', img + 'px auto', 'important'); el.style.setProperty('background-position', (S0 / 2 - cx * img) + 'px ' + (.03 * H0 - ty * img) + 'px', 'important'); }
       el.style.imageRendering = 'pixelated'; el.dataset.snap = key; }); }
   (function(){ var t = 0, go = function(){ if (!t) t = setTimeout(function(){ t = 0; faceSnap(); }, 0); }; new MutationObserver(go).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] }); window.addEventListener('resize', go); setTimeout(go, 500); })();
-  function heroFr(id, star, tr){ return '<span class="hic hicf" style="--hg:' + HG(id).col + '">' + av(id) + starsIn(star, id, tr) + '</span>'; }
+  function heroFr(id, star, tr){ return '<span class="hic hicf" style="--hg:' + HG(id, star).col + '">' + av(id, star) + starsIn(star, id, tr) + '</span>'; }
   function cap(){ return E.costCap(D, Math.max(S.best || 0, S.stage)); }
   function usedCost(){ return 0; }
   function roster(){ return S.units.map(function(u){ return { uid: u.uid, id: u.id, level: lvOf(u.id), star: u.star }; }); }
@@ -3812,14 +3813,14 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       if (inner && hid && hero(hid).mob !== 'chest') fbars.push({ x: zx(px), y: zy(py), ally: side === 'A', mob: !!hero(hid).mob, id: hid, tr: side === 'A' && isTr(U(key)), star: side === 'A' ? (U(key) ? U(key).star : 0) : (hero(hid).mob ? 0 : estar || 1) });
       return '<div class="unit"' + (side === 'A' && key ? ' data-uid="' + key + '"' : '') + ' style="left:' + (100 * zx(px) / W) + '%;top:' + (100 * (zy(py) + OFF + FOOT) / H) + '%;z-index:' + Math.round(py) + '">' + inner + '</div>'; }
     function foeHtml(u){ if (!u) return ''; var h = hero(u.id); if (h.mob === 'chest'){ return foeHtml0(u, h, chestImgKey(chestGrade(), 1)); } /* 전투 때 그림(등급)으로 미리 그려요: 예전 replace는 외곽선 그림 주소라 안 맞았음 */ return foeHtml0(u, h); }
-    function foeHtml0(u, h, key){ return '<div class="foe' + (u.boss ? ' boss' : '') + (u.merc ? ' merc' : '') + (h.mob ? ' mob' : '') + (MOBSZ[h.mob] ? ' mobsz' + (MOBSZ[h.mob] > 1 ? '2' : '') : '') + (h.mob === 'chest' ? ' chestbig' + chestFlashCls() : '') + '" data-foe="' + u.slot + '" style="--el:' + ELC[h.el] + footCss(h.id) + '" title="' + h.name + '">' + avO(h.id, key) + '' + bnBubble(u.bonus) + (h.mob === 'mimic' ? '<i class="mhop' + (h.king ? ' king' : u.slot % 2 ? ' g2' : '') + '" style="animation-delay:-' + (u.slot * .37).toFixed(2) + 's"></i>' : mobBub(u)) + (h.mob === 'chest' ? chestBub() : '') + '</div>'; } // 레벨 표시는 뺐어요
+    function foeHtml0(u, h, key){ return '<div class="foe' + (u.boss ? ' boss' : '') + (u.merc ? ' merc' : '') + (h.mob ? ' mob' : '') + (MOBSZ[h.mob] ? ' mobsz' + (MOBSZ[h.mob] > 1 ? '2' : '') : '') + (h.mob === 'chest' ? ' chestbig' + chestFlashCls() : '') + '" data-foe="' + u.slot + '" style="--el:' + ELC[h.el] + footCss(h.id) + '" title="' + h.name + '">' + avO(h.id, key, h.mob ? 0 : u.star) + '' + bnBubble(u.bonus) + (h.mob === 'mimic' ? '<i class="mhop' + (h.king ? ' king' : u.slot % 2 ? ' g2' : '') + '" style="animation-delay:-' + (u.slot * .37).toFixed(2) + 's"></i>' : mobBub(u)) + (h.mob === 'chest' ? chestBub() : '') + '</div>'; } // 레벨 표시는 뺐어요
     var bySlot = []; st.team.forEach(function(u){ bySlot[u.slot] = u; });
 
     function slotHtml(i){
       var u = S.team[i] && U(S.team[i]);
       if (!u) return ''; // 빈 자리는 아무것도 그리지 않아요
       var h = hero(u.id);
-      return '<button class="slot on" data-slot="' + i + '" data-uid="' + u.uid + '" style="--el:' + ELC[h.el] + ';--gcol:' + HG(u.id).col + footCss(u.id) + '" title="' + h.name + '">' + avO(u.id) + '</button>'; // 편성 화면에서는 머리 위에 성급 별 (전투 중 그림에는 없음)
+      return '<button class="slot on" data-slot="' + i + '" data-uid="' + u.uid + '" style="--el:' + ELC[h.el] + ';--gcol:' + HG(u.id, u.star).col + footCss(u.id) + '" title="' + h.name + '">' + avO(u.id, null, u.star) + '</button>'; // 편성 화면에서는 머리 위에 성급 별 (전투 중 그림에는 없음)
     }
     setTimeout(function(){ drawFieldBars(fbars); }, 0);
     function padPos(i){ var p = POS.A[i], u = S.team[i], cp = u && S.pos && S.pos[u]; return cp ? [cp.x, cp.y] : [p[0], p[1]]; }
@@ -3832,10 +3833,10 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     $('field').innerHTML = '' + tilesHtml + padsHtml + [0, 1, 2, 3, 4].map(function(i){ return at('A', i, slotHtml(i), S.team[i]); }).join('') +
       (scrollPend ? '' : isLvPick() ? lvPickHtml() : isAltar() ? altarHtml() : isFork() ? forkHtml() : isCamp() ? campHtml() : isFairy() ? fairyHtml() : isOddEven() ? oddEvenHtml() : isGroll() ? grollHtml() : isDais() ? daisHtml() : isMerch() ? merchHtml() : isSwampShop() ? (isCryShop() ? cryShopHtml() : swampHtml()) : bySlot.map(function(u, i){ return u && FP[i] ? at('E', i, foeHtml(u), u.id, u.star) : ''; }).join(''));
     $('arena').classList.toggle('camping', noFight()); $('arena').classList.toggle('altaring', isAltar() && !isLvPick()); // 종·적 스킬·전리품 미리보기를 숨기고 말풍선 버튼을 보여요
-    var list = bagUnits().slice().sort(function(a, b){ return (E.heroGrade(D, b.id) - E.heroGrade(D, a.id)) || ((b.star || 1) - (a.star || 1)) || (powerU(b) - powerU(a)); });
+    var list = bagUnits().slice().sort(function(a, b){ return (CG(b.id, b.star) - CG(a.id, a.star)) || ((b.star || 1) - (a.star || 1)) || (powerU(b) - powerU(a)); });
     var BM = bagMax();
-    $('roster').innerHTML = list.map(function(u, li){ var h = hero(u.id), g = HG(u.id);
-      return '<button class="chip' + (li >= BM ? ' over' : '') + '" data-uid="' + u.uid + '" data-id="' + u.id + '" title="' + h.name + '" style="--el:' + ELC[h.el] + ';--gcol:' + g.col + '">' + av(u.id) + starsIn(u.star, u.id, isTr(u)) + '</button>';
+    $('roster').innerHTML = list.map(function(u, li){ var h = hero(u.id), g = HG(u.id, u.star);
+      return '<button class="chip' + (li >= BM ? ' over' : '') + '" data-uid="' + u.uid + '" data-id="' + u.id + '" title="' + h.name + '" style="--el:' + ELC[h.el] + ';--gcol:' + g.col + '">' + av(u.id, u.star) + '</button>';
     }).join('') + (function(){ var e = ''; for (var i = list.length; i < bagMax(); i++) e += '<i class="chip bagempty"></i>'; return e; })() + lockedBag(Math.max(list.length, BM));
     var used = usedCost(), c = cap();
     var over = false; /* 출전 코스트 제도는 없어요. 출전 제한은 전장 칸 수(PK().field)뿐 */ $('fightBtn').disabled = done || teamSpec().length === 0 || !!S.pending || !!S.offer || !!S.padPend || over; $('fightBtn').textContent = '전투 시작'; $('fightBtn').title = '전투 시작 (Space)'; /* 늘 원래 글자, 못 누르면 회색만 (예전: 캠페인 완료·발판 깔기·전리품을 먼저 정해 주세요·백팩에서 버릴 것을 골라 주세요) */
@@ -4201,17 +4202,17 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var fxUntil = 0, holdT = 0;
   function starUpFx(uid, ghost, gr){ if (!(uid && uid.nodeType)) fxHold(1300); setTimeout(function(){ starUpFx2(uid, ghost, gr); }, 0); } // 합성 뒤 다시 그리기가 끝난 다음에 시작
   function starUpFx2(uid, ghost, gr){ var f0 = suFind(uid); if (!f0) return; var el = f0.el;
-    var u = uid && uid.nodeType ? null : U(uid), star = u ? u.star : (+(uid && uid.dataset && uid.dataset.sustar) || 2), host = f0.host, onField = !!el.closest('#field'), t0 = 0;
-    host.style.setProperty('--suc', star >= 3 ? '#ffd34d' : '#8fd8ff'); host.style.setProperty('--sus', star >= 3 ? 1.35 : 1);
+    var u = uid && uid.nodeType ? null : U(uid), star = u ? u.star : (+(uid && uid.dataset && uid.dataset.sustar) || 2), host = f0.host, onField = !!el.closest('#field'), t0 = 0, sc7 = u ? HG(u.id, star).col : '#8fd8ff', top7 = u ? CG(u.id, star) >= 4 : star >= 3;
+    host.style.setProperty('--suc', sc7); host.style.setProperty('--sus', top7 ? 1.35 : 1);
     // 재료가 받는 쪽으로 빨려 들어가요
     var av = el.querySelector('.av'), tr = (av || el).getBoundingClientRect();
     if (ghost && gr && gr.width){ t0 = 260; var g = document.createElement('div'); g.className = 'suGhost'; g.appendChild(ghost); g.style.left = gr.left + 'px'; g.style.top = gr.top + 'px'; g.style.width = gr.width + 'px'; g.style.height = gr.height + 'px';
       g.style.setProperty('--dx', (tr.left + tr.width / 2 - gr.left - gr.width / 2) + 'px'); g.style.setProperty('--dy', (tr.top + tr.height / 2 - gr.top - gr.height / 2) + 'px'); document.body.appendChild(g); setTimeout(function(){ g.remove(); }, t0 + 40); }
     var st = [].slice.call(el.querySelectorAll('.fst b, .hst b')); st.forEach(function(b){ b.classList.add('suHide'); });
     host.classList.remove('suOn', 'suHit'); void host.offsetWidth; host.classList.add('suOn'); // 모여서 잠깐 멈춤 (하얗게 차오름)
-    setTimeout(function(){ var f1 = suFind(uid); if (!f1) return; if (f1.host !== host){ host = f1.host; el = f1.el; st = [].slice.call(el.querySelectorAll('.fst b, .hst b')); host.style.setProperty('--suc', star >= 3 ? '#ffd34d' : '#8fd8ff'); host.style.setProperty('--sus', star >= 3 ? 1.35 : 1); st.forEach(function(b){ b.classList.add('suHide'); }); host.classList.add('suOn'); }
+    setTimeout(function(){ var f1 = suFind(uid); if (!f1) return; if (f1.host !== host){ host = f1.host; el = f1.el; st = [].slice.call(el.querySelectorAll('.fst b, .hst b')); host.style.setProperty('--suc', sc7); host.style.setProperty('--sus', top7 ? 1.35 : 1); st.forEach(function(b){ b.classList.add('suHide'); }); host.classList.add('suOn'); }
       host.classList.add('suHit'); // 빛 기둥·충격파·흔들림
-      host.insertAdjacentHTML('beforeend', '<i class="supil"></i>' + (star >= 3 ? '<i class="suburst"></i>' : ''));
+      host.insertAdjacentHTML('beforeend', '<i class="supil"></i>' + (top7 ? '<i class="suburst"></i>' : ''));
       upWord(uid);
       var fd = onField ? $('field') : null; if (fd){ fd.classList.remove('shk1', 'shk2'); void fd.offsetWidth; fd.classList.add(star >= 3 ? 'shk2' : 'shk1'); setTimeout(function(){ fd.classList.remove('shk1', 'shk2'); }, 420); }
       st.forEach(function(b, i){ setTimeout(function(){ b.classList.remove('suHide'); b.classList.add('suSlam'); }, 120 + i * 110); }); // 별이 하나씩 박혀요
@@ -4234,7 +4235,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (r.kind === 'up'){ mergeFx(a.uid); }
     else { if (el){ var host = el.closest('.unit') || el; host.insertAdjacentHTML('beforeend', '<i class="tgic trpop">' + ultIcon(hero(mid), 24) + '</i>'); setTimeout(function(){ var p = host.querySelector('.trpop'); if (p) p.remove(); }, 900); } }
     return true; }
-  function whyNoMerge(a, b){ if (!a || !b) return ''; if (a.id !== b.id) return ''; return '이미 최고 성급(★3)이에요'; }
+  function whyNoMerge(a, b){ if (!a || !b) return ''; if (a.id !== b.id) return ''; return '이미 전설이에요'; }
   // 자리 바꾸기: 전장↔전장, 백팩↔전장
   function swapUnits(aUid, bUid){
     var ia = S.team.indexOf(+aUid), ib = S.team.indexOf(+bUid);
@@ -4290,8 +4291,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function skFrame(inner, col, cover, flash){ return '<span class="skf' + (flash ? ' flash' : '') + '" style="--gc:' + col + '">' + inner + (cover != null ? '<i class="ulcd" style="--k:' + Math.max(0, Math.min(1, cover)).toFixed(3) + '"></i>' : '') + '</span>'; }
   function pasIcon(kind){ return kind ? '<span class="pasc"><img class="pasi" src="img/p/pas_' + kind + '.png" alt="" onerror="this.outerHTML=&quot;<b class=pasx>✦</b>&quot;"></span>' : ''; }
   function pasLine(id, short, star){ var h = hero(id), P = h.passive, PO = (D.gradeEffects || {}).passiveOn; /* star: 그 영웅의 성급 (모르면 잠긴 줄) */
-    if (PO){ var PS0 = P && P.kind !== 'none' && (D.passives || {})[P.kind]; if (!PS0 || E.heroGrade(D, id) < PO.grade) return ''; var on = (star || 0) >= PO.star;
-      var row = skRow(skFrame(pasIcon(P.kind), HG(id).col), PS0.name + (on ? '' : ' <small class="pslock">★' + PO.star + '</small>'), 1, short ? '' : pasDesc(id, 1)); return on ? row : row.replace('hi-skrow', 'hi-skrow pslocked'); }
+    if (PO){ var PS0 = P && P.kind !== 'none' && (D.passives || {})[P.kind]; if (!PS0 || CG(id, 4) < PO.grade) return ''; var on = CG(id, star) >= PO.grade;
+      var row = skRow(skFrame(pasIcon(P.kind), HG(id).col), PS0.name + (on ? '' : ' <small class="pslock">' + GR(PO.grade).name + '</small>'), 1, short ? '' : pasDesc(id, 1)); return on ? row : row.replace('hi-skrow', 'hi-skrow pslocked'); }
     var EL = E.effectLevels(D, id); if (!P || !EL.pas) return ''; /* 패시브 레벨 0 = 전투에서 안 씀 → 안 보여요 */
     var PS = (D.passives || {})[P.kind] || { name: P.kind };
     if (!EL.pas) return ''; // 일반 등급은 스킬2가 없어요: 없는 효과는 보여 주지 않아요
@@ -4332,13 +4333,14 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function formBattle(plain){ var st = noFight() || S.stage >= E.stageCount(D) ? null : E.stageTeam(D, S.stage, S.event, S.bell || 0, plv()); if (!st) return null; var o = { seed: 1, modules: S.modules, record: false, skills: S.skills, enemySkills: st.skills }; if (!plain){ o.potions = potSpec(); o.crystal = cryOpt(st); } try { return E.createBattle(D, teamSpec().map(padSpec), foeTeamAt(st.team), o); } catch (e) { return null; } }
   /* 배치 중 영웅의 바뀔 값 (수정 칸·마신 물약) */
   function formDiff(unit){ if (bt || !unit || S.team.indexOf(unit.uid) < 0) return null; var sp = teamSpec().filter(function(t){ return t && t.tuid === unit.uid; })[0], w = sp && formBattle(), p = sp && formBattle(true); if (!w || !p) return null; var f = function(b){ var u = b.A.filter(function(a){ return a.slot === sp.slot; })[0]; return u && b.stats(u.uid); }, x = f(w), q = f(p); return x && q ? stDiff(x, q) : null; }
+  function grTag(id, st){ var g = HG(id, st); return '<span class="htag grade" style="--tc:' + g.col + '">' + g.name + '</span>'; }
   function infoHtml(id, lv, st, mul, foe, noStar, unit){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
     var h = hero(id), hT = padAdd(h, unit && padOf(unit.uid));
     var gr = 1 + D.growth.perLevel * (lv - 1), mh = (mul && mul.hp) || 1, ma = (mul && mul.atk) || 1, U = h.ult, P = h.passive;
 
-    return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id).col + '">' + av(id) + (st && !noStar ? starsIn(st, id) : '') + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
-      '<div class="hi-tags">' + tagHtml(hT, true) + '</div></div></div>' +
+    return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
+      '<div class="hi-tags">' + (h.mob ? '' : grTag(id, st)) + tagHtml(hT, true) + '</div></div></div>' +
       (function(){ var d = foe ? null : formDiff(unit), k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
       (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h)), ultNum(U, h))) +
       pasLine(id, false, foe ? st : (unit ? unit.star : st));
@@ -4353,8 +4355,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var mx = h.mob && bt && bt.stats && bt.stats(u.uid); if (h.mob) return mobInfoHtml(u.id, { blue: u.blue, lv: u.level, hp: mx ? mx.maxHp : h.hp * bg * (bm.hp || 1), atk: mx ? mx.atk : h.atk * bg * (bm.atk || 1), def: mx ? mx.def : h.def * bg, interval: mx ? mx.interval : h.interval, dead: !u.alive, drops: (curEv && curEv.kind === 'mobs' && curEv.drops) ? [].concat(curEv.drops[u.slot] || []) : [] });
     if (false) return '<div class="hi-top"><span class="hi-av">' + av(u.id) + '</span><div><b>돈고블린</b><div class="hi-tag">싸우지 않아요 · ' + D.events.goblin.flee + '초 뒤 도망</div></div></div><div class="hi-ult"><div>잡고 이기면 클리어 골드 ×' + D.events.goblin.goldMul + '</div></div>';
     var PS = h.passive && (D.passives || {})[h.passive.kind];
-    return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id).col + '">' + av(u.id) + starsIn(foe ? u.star || 1 : st, u.id) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
-      (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
+    return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id, foe ? u.star : st).col + '">' + av(u.id, foe ? u.star : st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
+      (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + grTag(u.id, foe ? u.star : st) + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
       skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h)), ultNum(U, h)) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
@@ -4571,7 +4573,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var list = (side === 'A' ? B.A : B.E).filter(function(u){ return !u.h.mob || u.stats.dealt > 0; }).slice().sort(function(x, y){ return y.stats.dealt - x.stats.dealt; });
     var mx = Math.max(1, list.reduce(function(m, u){ return Math.max(m, u.stats.dealt); }, 0));
     dpsPaint(body, list.map(function(u){ var s = u.stats, cell = function(c, v){ return '<span>' + (v > 0 ? dtIc(c) + dpsFmt(v) : '') + '</span>'; }, key = side + u.uid, w = Math.round(100 * s.dealt / mx), w0 = DPSW[key] == null ? w : DPSW[key]; DPSW[key] = w;
-      return { k: 'u' + u.uid, dead: !u.alive, n: Math.round(s.dealt), c: s.ults || 0, html: '<span class="dav">' + heroFr(u.id, 0) + '</span><div class="dm"><div class="dn"><b>' + dpsFmt(s.dealt) + '</b><i class="dbar"><s style="width:' + w + '%;--w0:' + w0 + '%"></s></i></div><small class="d2">' + cell('r', s.taken) + cell('g', s.healed) + cell('b', s.shield) + '<em class="dult" aria-label="궁 ' + (s.ults || 0) + '">' + BOLT + (s.ults || 0) + '</em></small></div>' }; })); }); }
+      return { k: 'u' + u.uid, dead: !u.alive, n: Math.round(s.dealt), c: s.ults || 0, html: '<span class="dav">' + heroFr(u.id, u.side === 'A' ? curGrades[u.slot] : u.star) + '</span><div class="dm"><div class="dn"><b>' + dpsFmt(s.dealt) + '</b><i class="dbar"><s style="width:' + w + '%;--w0:' + w0 + '%"></s></i></div><small class="d2">' + cell('r', s.taken) + cell('g', s.healed) + cell('b', s.shield) + '<em class="dult" aria-label="궁 ' + (s.ults || 0) + '">' + BOLT + (s.ults || 0) + '</em></small></div>' }; })); }); }
   $('dpsBtn').addEventListener('click', function(){ S.ui = S.ui || {}; S.ui.dpsOff = !S.ui.dpsOff; save(); dpsBtnSync(); renderDps(); }); /* DPS 창 켜고 끄는 길은 이 버튼 하나 (상점 아래) */
   function dpsBtnSync(){ $('dpsBtn').classList.toggle('on', !(S.ui && S.ui.dpsOff)); } dpsBtnSync();
   function stepMarch(el){ if (!march) return; march.t += el; var k = Math.min(1, march.t / march.dur), e = k * k * (3 - 2 * k);
@@ -4900,7 +4902,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function ultCutGone(x){ if (x.gone) return; x.gone = true; x.el.classList.add('out'); setTimeout(function(){ x.el.remove(); }, 280); }
   function ultCutIn(u){ var A = $('arena'), side = u.side === 'E' ? 'E' : 'A', old = ultCuts[side].filter(function(x){ return x.el.isConnected && !x.gone; });
     old.forEach(function(x, n){ if (n >= 2){ ultCutGone(x); return; } x.el.classList.add('sm'); x.el.style.top = (UCTOP + UCBIG + UCGAP + n * (UCSM + UCGAP)) + 'px'; });
-    var o = document.createElement('div'); o.className = 'ucut ' + (side === 'E' ? 'r' : 'l'); o.style.setProperty('--g', gc(u.id)); o.style.setProperty('--el', ELC[u.el] || '#ffd34d'); o.style.top = UCTOP + 'px';
+    var o = document.createElement('div'); o.className = 'ucut ' + (side === 'E' ? 'r' : 'l'); o.style.setProperty('--g', gc(u.id, u.side === 'A' ? curGrades[u.slot] : u.star)); o.style.setProperty('--el', ELC[u.el] || '#ffd34d'); o.style.top = UCTOP + 'px';
     o.innerHTML = '<i class="ucbg"></i><span class="ucface">' + av(u.id) + '</span><span class="uctx"><em></em><b></b></span><i class="ucshine"></i>'; o.querySelector('em').textContent = u.h.name; o.querySelector('b').textContent = ultName(u.h); A.appendChild(o); var it = { el: o }; ultCuts[side] = [it].concat(old.slice(0, 2)); setTimeout(function(){ ultCutGone(it); }, 1100); }
   /* 유물 이펙트는 1/3 크기 층에 그린 뒤 도트로 굳혀서 얹음: 진한 점은 불투명, 옅은 점은 바둑무늬, 아주 옅은 건 버림, 둘레에 어두운 테 (2026-11-28 사용자: "원이 우리 픽셀 느낌이 안 나" → "둘 다 맞추고") */
   var PXK = /^(uarrow|drops|dome|haste|suck|blade|arrowrain|snipe|frostw|icering|gale|gust|lsteel|lthorn|laura|llink|lfeather|lhide|lphalanx|lstar|stk|rrally|rhowl|rreson|rgrove|rchorus|rarcane|rward|runity|rbulwark|lhorn|lwolf|ustrike|umulti|ustab|umark|proar|pdrum|pbuff|pcoral|pbind|pboom|pseed|pbloom|pwave|ptide|ptaunt|pmad|pguard|lburn|pfire)$/, PXS = 3, pxMode = false, pxCv = null, pxCx = null;
@@ -5169,7 +5171,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function silU(key, col, N){ var k = key + col + '@' + N; if (SIL[k]) return SIL[k]; var src = UPS(key, N), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; var x = c.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return SIL[k] = c; }
   var OUTL = {};
   /* 편성 화면(전투 시작 전) 캐릭터: 프레임 시트 영웅은 대기 1~4칸을 0.18초마다 바꿔 그려요. 외곽선은 avO와 같은 색으로 프레임마다 다시 구움 */
-  setInterval(function(){ var k = 1 + Math.floor(performance.now() / 180) % 4; document.querySelectorAll('#field .av.pic.olb[data-oid], #hlist .av.pic.olb[data-oid]').forEach(function(e){ if (e.dataset.fk === '' + k) return; var id = e.dataset.oid, f = id + '_a' + k; if (!IMGS[f]) return; e.dataset.fk = k; OUTLN = +e.dataset.nk || 0; e.style.backgroundImage = 'url(' + outlinedURL(f, gc(id) + 'b3') + ')'; OUTLN = 0; }); }, 60);
+  setInterval(function(){ var k = 1 + Math.floor(performance.now() / 180) % 4; document.querySelectorAll('#field .av.pic.olb[data-oid], #hlist .av.pic.olb[data-oid]').forEach(function(e){ if (e.dataset.fk === '' + k) return; var id = e.dataset.oid, f = id + '_a' + k; if (!IMGS[f]) return; e.dataset.fk = k; OUTLN = +e.dataset.nk || 0; e.style.backgroundImage = 'url(' + outlinedURL(f, gc(id, +e.dataset.st || 1) + 'b3') + ')'; OUTLN = 0; }); }, 60);
   var rpAnim = { id: null };
   function rpAnimTick(){ var id = rpAnim.id, box = $('roul'); if (!id || !box || box.hidden || box.classList.contains('spin') || box.querySelector('.rbox.spin')){ rpAnim.key = null; return; } if (rpAnim.key !== id){ rpAnim.key = id; rpAnim.t0 = performance.now(); } /* 멈춘 뒤부터 대기 2바퀴 → 공격 1번 (용병과 같은 동작, 2026-11-26 사용자: 규칙) */ var f = id + '_a' + showFrame(rpAnim.t0); if (!IMGS[f]) return; var pic = box.querySelector('.rpic');
     OUTLN = rpAnim.nk || 0; pic.style.backgroundImage = 'url(' + outlinedURL(f, NOLINE) + ')'; pic.style.setProperty('--o1', 'url(' + outlinedURL(f, '#4fa3ff') + ')'); pic.style.setProperty('--o2', 'url(' + outlinedURL(f, '#ffffff') + ')'); OUTLN = 0; } /* 같은 외곽선 색(등급·파랑·흰색)으로 프레임마다 다시 그려 연출 유지 */
@@ -5225,10 +5227,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var knocks = {}; // uid → { dx, t } : 돌풍에 밀린 유닛을 0.15초 동안 휙 미끄러지게 그려요
   // 체력·에너지 막대: 전투와 편성 화면이 같이 써요
   // 성급 별: 9×9 점 그림(7×7 별 + 어두운 1점 테두리). 원본 1점 = 화면 정수 점, 정수 좌표에 최근접으로 찍음 (2026-11-26 사용자: "별아이콘이 선명도가 떨어져")
-  var STARSPR = {}; function starSpr(col){ if (STARSPR[col]) return STARSPR[col]; var R = ['...X...', '...X...', 'XXXXXXX', '.XXXXX.', '..XXX..', '.XX.XX.', '.X...X.'], s = document.createElement('canvas'), x = s.getContext('2d'); s.width = s.height = 9;
-    var put = function(cl, dx, dy){ x.fillStyle = cl; R.forEach(function(row, j){ for (var i = 0; i < 7; i++) if (row[i] === 'X') x.fillRect(i + dx, j + dy, 1, 1); }); }; [[0, 1], [2, 1], [1, 0], [1, 2]].forEach(function(o){ put('#17141d', o[0], o[1]); }); put(col, 1, 1); return STARSPR[col] = s; }
-  function drawGradeStar(c, cx, cy, n, tr){ var t = c.getTransform(), N = Math.max(1, Math.round(13 * sApp() * (window.devicePixelRatio || 1) / 9)), w = 9 * N, step = 8 * N, x0 = Math.round(t.a * cx + t.e - (step * (n - 1) + w) / 2), y0 = Math.round(t.d * cy + t.f - w / 2), s = starSpr(tr ? '#b98cff' : '#ffd34d');
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; for (var k = 0; k < n; k++) c.drawImage(s, x0 + k * step, y0, w, w); c.restore(); } /* 성급 = 머리 위 작은 별을 성급 개수만큼 (숫자 없음) (2026-11-25 사용자: "별개수만큼 표시, 숫자는 X") */
+  function drawGradeStar(){} /* 별 없앰 (2026-12-06) */
   var STARQ = null; /* 전투: 별은 유닛·막대를 다 그린 뒤 맨 마지막에 (다른 유닛 그림·막대가 별을 덮지 않게) */
   function drawBars(ctx, x, y, o){
     var bw = 44, bx = Math.round(x - bw / 2), by = Math.round(y + 30), rows = 2, fh = 2 + 4 + 2 + (rows - 1) * 4;
@@ -5306,7 +5305,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var hasSh = u.shield > 1 && u.alive; if (u._hadSh && !hasSh && u.alive) u._brk = .24; u._hadSh = hasSh; if (u._brk > 0) u._brk -= el; if (!u.alive) u._brk = 0;
     ctx.save(); ctx.translate(Math.round(x * csB) / csB, Math.round(foot * csB) / csB); if (dir < 0) ctx.scale(-1, 1); if (u.moving && u.alive){ u._lean = Math.min(1, (u._lean || 0) + el * 9); } else u._lean = Math.max(0, (u._lean || 0) - el * 9); if (u._lean > 0){ ctx.transform(1, 0, -.07 * u._lean, 1, 0, 0); } /* 앞으로 숙임(발밑 기준). 돌리거나 늘이지 않고 줄을 옆으로 밀기만 해서 도트가 안 흐려짐 (2026-11-27 사용자: "이동할 때 흐릿해 보여") */
     if (u.energy >= (u.enMax || 100) - .1 && u.alive){ ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 18; }
-    if (im){ var UN = Math.max(1, Math.ceil(S / im.width)), EX = im.width === 64 && !u.h.mob && Math.abs(S * csB - 64 * Math.round(S * csB / 64)) < .02, imU = EX ? im : UPS(sid, UN), sl = function(col){ return EX ? silhouette(sid, col) : silU(sid, col, UN); }, sil = sl(gc(u.id)), o = EX ? 1 / csB : 1, ga0 = ctx.globalAlpha; // 등급 외곽선: 가장 얇게(1 논리 px), 옅게
+    if (im){ var UN = Math.max(1, Math.ceil(S / im.width)), EX = im.width === 64 && !u.h.mob && Math.abs(S * csB - 64 * Math.round(S * csB / 64)) < .02, imU = EX ? im : UPS(sid, UN), sl = function(col){ return EX ? silhouette(sid, col) : silU(sid, col, UN); }, sil = sl(gc(u.id, u.h.mob ? 1 : u.side === 'A' ? curGrades[u.slot] : u.star)), o = EX ? 1 / csB : 1, ga0 = ctx.globalAlpha; // 등급 외곽선: 가장 얇게(1 논리 px), 옅게
       ctx.imageSmoothingEnabled = !EX; ctx.imageSmoothingQuality = 'high'; var sx = Math.round(-S / 2 * csB) / csB, sy = Math.round((-S + S * .04) * csB) / csB; /* 정수배(EX)면 최근접 + 장치 px에 딱 맞춤 */
       if (inspect && inspect.uid === u.uid){ var ps = sl(Math.floor(performance.now() / 350) % 2 ? '#fff3b0' : '#ffd34d'), o2 = EX ? 2 / csB : 2; [[o2, 0], [-o2, 0], [0, o2], [0, -o2]].forEach(function(d){ ctx.drawImage(ps, sx + d[0], sy + d[1], S, S); }); } /* 전투 중에도 고른 캐릭터(아군·적)에 금색 선택 라인, 0.7초 깜빡임 (편성 화면 .picked와 같은 모양) */
       ctx.globalAlpha = u.h.mob === 'mimic' ? 0 : ga0 * .65; [[o, 0], [-o, 0], [0, o], [0, -o]].forEach(function(d){ ctx.drawImage(sil, sx + d[0], sy + d[1], S, S); }); ctx.globalAlpha = ga0;
@@ -6347,7 +6346,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function altDone(){ var n = (D.transcend || {}).perAltar; return !!(n && S.event && (S.event.trCount || 0) >= n); } /* 이 제단에서 할 만큼 했으면 true */
   function altCellImg(k){ return ALTCELL[k] || (ALTCELL[k] = k === 'A' ? hexDaisURL({ rim: '#ffd34d', top: '#5a4720', top2: '#7a6228', side: '#3a2e14', hi: '#fff3b0' }) : hexDaisURL({ rim: '#fff3b0', top: '#3b3546', top2: '#4a4358', side: '#2a2533', hi: '#ffffff' })); }
   function altCell(pos, k){ return '<i class="altcell" style="left:' + (100 * zx(pos[0]) / W) + '%;top:' + (100 * (zy(pos[1]) + OFF + FOOT) / H) + '%;background-image:url(' + altCellImg(k) + ')"></i>'; }
-  function altUnit(cls, u, pos, attr){ return '<div class="unit cfh ' + cls + '"' + (attr || '') + ' style="left:' + (100 * zx(pos[0]) / W) + '%;top:' + (100 * (zy(pos[1]) + OFF + FOOT) / H) + '%;z-index:' + pos[1] + '"><div class="cfslot flip" style="--hg:' + HG(u.id).col + '">' + av(u.id) + starsIn(u.star, u.id, isTr(u)) + '</div></div>'; }
+  function altUnit(cls, u, pos, attr){ return '<div class="unit cfh ' + cls + '"' + (attr || '') + ' style="left:' + (100 * zx(pos[0]) / W) + '%;top:' + (100 * (zy(pos[1]) + OFF + FOOT) / H) + '%;z-index:' + pos[1] + '"><div class="cfslot flip" style="--hg:' + HG(u.id, u.star).col + '">' + av(u.id, u.star) + '</div></div>'; }
   function altarPickHtml(){ if (TRPOP){ return '<div class="unit cfh altseer" style="left:' + (100 * zx(506) / W) + '%;top:' + (100 * (zy(184) + OFF + FOOT) / H) + '%;z-index:184"><div class="cfslot"><i class="dlr" role="img" aria-label="무녀"></i></div></div>'; } /* 건물 대신 눈가린 천칭 무녀, 적 쪽 5번 칸 (2026-11-26 사용자) */ var ALT_POS = altPos(), a = U(altA), m = altM != null && U(altM), q = function(s){ return String(s || '').replace(/"/g, '&quot;'); };
     var E3 = hexCells().E, b1 = E3[2], b2 = E3[5], bx = (b1[0] + b2[0]) / 2, by = E3[0][1] + OFF + FOOT - 27, bw = Math.abs(b2[0] - b1[0]) + 76;
     var o = '<img class="altbld" src="img/p/altar_building.png" alt="" style="left:' + (100 * zx(bx) / W) + '%;top:' + (100 * by / H) + '%;width:' + (100 * 86 * 1.74 / W) + '%">' + altCell(ALT_POS.A, 'A') + altCell(ALT_POS.M, 'M') + (a ? altUnit('altA', a, ALT_POS.A, ' data-tipt="' + q(hero(a.id).name) + '" data-tiptx="' + q(ultName(hero(a.id))) + '"') : '') +
@@ -6412,7 +6411,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       if (k === 'pick') return trPick(uid); });
     trRender(); }
   function trSlot(k, uid){ var u = uid != null && U(uid), nm = k === 'A' ? '메인' : '재료';
-    return '<button class="trslot s' + k + (!u && !trDone && (k === 'A' ? altA == null : altA != null && altM == null) ? ' next' : '') + (u ? ' full' : '') + '" type="button" data-tr="' + k + '"' + ' disabled><i class="trglow"></i>' + (u ? '<span class="trfig">' + av(u.id) + starsIn(u.star, u.id, isTr(u)) + '</span>' : '<span class="trplus">+</span>') + '<span class="trline"><b class="trtag">' + nm + '</b>' + (u ? '<span class="trnm">' + hero(u.id).name + '</span>' : '') + '</span></button>'; }
+    return '<button class="trslot s' + k + (!u && !trDone && (k === 'A' ? altA == null : altA != null && altM == null) ? ' next' : '') + (u ? ' full' : '') + '" type="button" data-tr="' + k + '"' + ' disabled><i class="trglow"></i>' + (u ? '<span class="trfig">' + av(u.id, u.star) + '</span>' : '<span class="trplus">+</span>') + '<span class="trline"><b class="trtag">' + nm + '</b>' + (u ? '<span class="trnm">' + hero(u.id).name + '</span>' : '') + '</span></button>'; }
   function trDust(st, quiet){ var o = quiet ? '' : [[10, 16, ' l'], [88, 24, ' m'], [48, 10, ''], [30, 70, ' m'], [72, 66, ''], [92, 78, ' l']].map(function(s, i){ return '<s class="tw' + s[2] + '" style="left:' + s[0] + '%;top:' + s[1] + '%;animation-delay:-' + (i * .4).toFixed(1) + 's"></s>'; }).join('');
     st.insertAdjacentHTML('beforeend', '<i class="trdust">' + o + '</i>'); }
   /* 초월 뒤: 팝업을 닫지 않고 메인만 남겨 얻은 스킬을 보여 줌. 확인과 X 둘 다 닫기 */
@@ -6429,7 +6428,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     trInfo(w.querySelector('.trinfo'));
     var ids = S.team.filter(function(x){ return x && U(x); }); /* 백팩 영웅은 백팩 칸에서 */ trBag();
     w.querySelector('.trlist').innerHTML = ids.map(function(id){ var u = U(id), on = id === altA ? 'A' : id === altM ? 'M' : '', ok = on || trCan(u);
-      return '<button class="trc' + (on ? ' on k' + on : '') + (id === trSeen ? ' seen' : '') + '" type="button" data-tr="pick" data-uid="' + id + '" style="--hg:' + HG(u.id).col + '"' + (ok ? '' : ' aria-disabled="true"') + '>' + heroFr(u.id, u.star, isTr(u)) + (on ? '<b>' + (on === 'A' ? '메인' : '재료') + '</b>' : '') + '</button>'; }).join('');
+      return '<button class="trc' + (on ? ' on k' + on : '') + (id === trSeen ? ' seen' : '') + '" type="button" data-tr="pick" data-uid="' + id + '" style="--hg:' + HG(u.id, u.star).col + '"' + (ok ? '' : ' aria-disabled="true"') + '>' + heroFr(u.id, u.star, isTr(u)) + (on ? '<b>' + (on === 'A' ? '메인' : '재료') + '</b>' : '') + '</button>'; }).join('');
     w.querySelector('[data-tr="go"]').disabled = !kind || altDone();
     var rb = w.querySelector('.trreg'), su = trSeen != null && U(trSeen), on = su && (trSeen === altA || trSeen === altM); rb.textContent = on ? '해제' : '등록'; rb.classList.toggle('off', !!on); rb.disabled = trAnim || altDone() || !(on || trCanReg(su)); }
   function trDo(){ var a = altA, m = altM, w = $('trWin'); if (!w || a == null || m == null || altDone() || !trKind(U(a), U(m))) return; var mid = U(m).id; trAnim = true;
