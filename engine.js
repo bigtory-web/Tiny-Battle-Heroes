@@ -37,7 +37,7 @@
       return { uid: ++uid, id: h.id, name: h.name, h: h, side: side, slot: spec.slot, star: spec.star || 1, line: AR.lines ? (AR.lines[spec.slot] || 0) : (spec.slot < 2 ? 0 : 1), front: (AR.lines ? (AR.lines[spec.slot] || 0) === 0 : spec.slot < 2) || h.mob === 'goblin' || h.mob === 'chest', level: lv,
         x: spec.x != null ? spec.x : (side === 'A' ? p0[0] : AR.w - p0[0]), y: spec.y != null ? spec.y : p0[1], face: side === 'A' ? 1 : -1, moving: false, tgt: null,
         reach: AR.reach[h.range], spd: AR.speed[h.range],
-        maxHp: hp, hp: hp, atk: h.atk * g * (m.atk || 1) * (1 + hb('atk')), def: h.def * g * starArr(data, spec.star, 'defMul') * (1 + hb('def')), /* 2026-12-04 별은 방어를 안 올림(merge.defMul) (사용자: "체력 기준인거고. DPS는 2배까진 아니고. 1.5배." · "방어 공속 치명타 사거리는 동일하네 태생인가봐"). 예전 2026-11-27 별이 방어도 올림("일단 다 올리자") */ interval: h.interval / (spec.spd || 1), range: h.range, swampV: spec.swamp || 0, swampE: spec.swampE || 0, /* 2026-11-26 늪: 살아 있는 1초마다 공격력 +swampV. 2026-11-27: swampE가 있으면 swampE초마다 계단식(늪 칸) */ race2: spec.race2 && spec.race2 !== h.race ? spec.race2 : null, /* 단상으로 더해진 종족 */ el: spec.el || h.el, el2: spec.el2 && spec.el2 !== (spec.el || h.el) ? spec.el2 : null, // el2: 진영 발판으로 더해진 진영 // spec.el: 진영 발판 위면 그 진영
+        maxHp: hp, hp: hp, atk: h.atk * g * (m.atk || 1) * (1 + hb('atk')), def: h.def * g * starArr(data, spec.star, 'defMul', h.grade) * (1 + hb('def')), /* 2026-12-04 별은 방어를 안 올림(merge.defMul) (사용자: "체력 기준인거고. DPS는 2배까진 아니고. 1.5배." · "방어 공속 치명타 사거리는 동일하네 태생인가봐"). 예전 2026-11-27 별이 방어도 올림("일단 다 올리자") */ interval: h.interval / (spec.spd || 1), range: h.range, swampV: spec.swamp || 0, swampE: spec.swampE || 0, /* 2026-11-26 늪: 살아 있는 1초마다 공격력 +swampV. 2026-11-27: swampE가 있으면 swampE초마다 계단식(늪 칸) */ race2: spec.race2 && spec.race2 !== h.race ? spec.race2 : null, /* 단상으로 더해진 종족 */ el: spec.el || h.el, el2: spec.el2 && spec.el2 !== (spec.el || h.el) ? spec.el2 : null, // el2: 진영 발판으로 더해진 진영 // spec.el: 진영 발판 위면 그 진영
         enMax: (h.ultCost || (B.energyCost && B.energyCost[h.job]) || B.energyMax), /* 2026-11-28 영웅별 ultCost(코라, 사용자: "다 130일필요없어") > 직업별 궁극기 필요 에너지 */ energy: h.ult && h.ult.trig ? (h.ult.trig.kind === 'start' ? ((h.ultCost || (B.energyCost && B.energyCost[h.job]) || B.energyMax)) : 0) : Math.min((h.ultCost || (B.energyCost && B.energyCost[h.job]) || B.energyMax), SE.value + (spec.energy || 0)), trig: h.ult && h.ult.trig || null, timer: rand() * B.startJitter, alive: true, shield: 0, taunt: 0, slow: 0, slowAmt: 0, haste: 0, hasteAmt: 0,
         grade: h.grade || 1, ultLv: 0, pasLv: 0, uk: 1, pas: null, pv: 0, crit: critChance(data, h) + hb('crit'),
         boss: !!spec.boss, merc: !!spec.merc, blue: !!spec.blue, endureOnce: !!spec.endure, stats: { dealt: 0, taken: 0, healed: 0, ults: 0, shield: 0 } };
@@ -49,7 +49,7 @@
       var TRD = data.transcend || {}, lvCap = Math.max(GE.maxLv || 5, TRD.enabled ? TRD.maxLv || 5 : 0);
       u.ultLv = Math.min(lvCap, spec.ultLv || base.ult);
       // 초월 추가 스킬: spec.extra = [{ from: 영웅 id, lv }]. 그 영웅의 궁극기를 그 레벨 위력으로 함께 써요
-      u.extra = (spec.extra || []).map(function (e) { var hh = heroById(data, e.from); return hh && hh.ult ? { from: e.from, ult: hh.ult, el: hh.el, lv: e.lv, kr: 1 + (GE.ultPer || 0) * (Math.min(lvCap, e.lv) - 1), k: (1 + (GE.ultPer || 0) * (Math.min(lvCap, e.lv) - 1)) * ((B.ultPower && B.ultPower[hh.job]) || 1) * (hh.ultPow || 1) } : null; }) /* 2026-11-28 초월 스킬도 원래 영웅의 직업 위력·영웅 위력을 받음(k), 덤 효과는 레벨만(kr) */.filter(Boolean); var PO = GE.passiveOn, pas0 = PO && (spec.star || 1) >= PO.star && u.grade >= PO.grade ? 1 : base.pas; /* 패시브: 등급 PO.grade 이상 영웅이 ★PO.star가 되면 켜져요 */ u.pasLv = u.h.passive ? Math.min(GE.maxLv || 5, spec.pasLv != null ? spec.pasLv : pas0) : 0;
+      u.extra = (spec.extra || []).map(function (e) { var hh = heroById(data, e.from); return hh && hh.ult ? { from: e.from, ult: hh.ult, el: hh.el, lv: e.lv, kr: 1 + (GE.ultPer || 0) * (Math.min(lvCap, e.lv) - 1), k: (1 + (GE.ultPer || 0) * (Math.min(lvCap, e.lv) - 1)) * ((B.ultPower && B.ultPower[hh.job]) || 1) * (hh.ultPow || 1) } : null; }) /* 2026-11-28 초월 스킬도 원래 영웅의 직업 위력·영웅 위력을 받음(k), 덤 효과는 레벨만(kr) */.filter(Boolean); var PO = GE.passiveOn, pas0 = PO && (spec.star || 1) >= (PO.star || 1) && (u.grade || 1) + (data.recruit.merge && data.recruit.merge.byGrade ? (spec.star || 1) - 1 : 0) >= PO.grade ? 1 : base.pas; /* 2026-12-05 등급 합성이면 지금 등급(시작 + 합성)으로 봐요 */ /* 패시브: 등급 PO.grade 이상 영웅이 ★PO.star가 되면 켜져요 */ u.pasLv = u.h.passive ? Math.min(GE.maxLv || 5, spec.pasLv != null ? spec.pasLv : pas0) : 0;
       u.ukLv = 1 + (GE.ultPer || 0) * (u.ultLv - 1); /* 2026-11-28 덤 효과(확률·비율)는 궁극기 레벨만 받음 */ u.uk = (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ((B.ultPower && B.ultPower[u.h.job]) || 1) * (u.h.ultPow || 1); /* 2026-11-28 직업별 궁극기 위력(data.battle.ultPower) × 영웅별(hero.ultPow) */
       u.noUlt = !!spec.noUlt; u.noPas = !!spec.noPas; /* 2026-11-28 밸런스 측정용: 이 영웅만 궁극기·초월 스킬(noUlt) / 패시브(noPas) 끔 */
       if (opts.statsOnly || u.noUlt) u.extra = []; /* 2026-11-27 밸런스 측정용: 능력치만(궁극기·패시브·초월 스킬 끔, 직업 효과는 남김) */
@@ -815,7 +815,7 @@
       return { n: n, name: stageName(data, n), level: lv, boss: false, wall: false, team: [{ id: 'chest', level: lv, slot: 3, /* 2026-11-24: 가운데 줄 가운데(화면 5번 칸) */ mul: { hp: em * hm, atk: 0 }, mob: true }], skills: [], event: ev, bell: bell }; }
     var rndB = makeRng(n * 977 + 41 + plv * 7919); team.forEach(function (u) { u.bonus = heroBonus(data, u.id, n, rndB, plv); if (bhas('haste')) u.spd = 1 + bv('haste'); if (bhas('energy')) u.energy = bv('energy'); if (bhas('endure')) u.endure = 1;
       if (bhas('rage') || bhas('tough')) u.mul = { hp: (u.mul.hp || 1) * (1 + (bhas('tough') ? bv('tough') : 0)), atk: (u.mul.atk || 1) * (1 + (bhas('rage') ? bv('rage') : 0)) }; });
-    if (bhas('star') && team.length) { var sU = team[Math.floor(rndB() * team.length)], sg = gradeMul(data, 1 + bv('star'), heroGrade(data, sU.id)) / gradeMul(data, 1, heroGrade(data, sU.id)); sU.star = 1 + bv('star'); sU.mul = { hp: sU.mul.hp * sg, atk: sU.mul.atk * starArr(data, sU.star, 'atkMul') / starArr(data, 1, 'atkMul') }; } // 정예: 무작위 적 1명 별 +1 (2026-11-23) // 따로 굴려요: 종으로 적이 늘어도 있던 덤은 그대로
+    if (bhas('star') && team.length) { var sU = team[Math.floor(rndB() * team.length)], sg = gradeMul(data, 1 + bv('star'), heroGrade(data, sU.id)) / gradeMul(data, 1, heroGrade(data, sU.id)); sU.star = 1 + bv('star'); sU.mul = { hp: sU.mul.hp * sg, atk: sU.mul.atk * starArr(data, sU.star, 'atkMul', heroGrade(data, sU.id)) }; } // 정예: 무작위 적 1명 별 +1 (2026-11-23) // 따로 굴려요: 종으로 적이 늘어도 있던 덤은 그대로
     // 2026-11-26 늪 칸(2장): 적 쪽 칸 cells개(+분노 '늪 확장'). 적이 선 칸에서 먼저 골라요(빈 늪은 뜻이 없어서). 늪에 선 적은 살아 있는 every초마다 공격력 +amount(최대 없음, 2026-11-27 계단식)
     var SW = C.swamp, swamp = []; if (SW && team.length) { var rndW = makeRng(n * 977 + 71 + plv * 7919), occ = team.map(function (u) { return u.slot; }), nW = (SW.cells || 0) + (bhas('swamp') ? bv('swamp') : 0);
       for (var wi = occ.length - 1; wi > 0; wi--) { var wj = Math.floor(rndW() * (wi + 1)), wt = occ[wi]; occ[wi] = occ[wj]; occ[wj] = wt; }
@@ -920,10 +920,11 @@
   function levelCost(data, lv) { return Math.round(data.levelCost.base * Math.pow(data.levelCost.growth, lv - 1)); }
   // 등급 배율 (합성 등급 1~maxGrade)
   // 성급 배율 (합성 ★1~maxStar)
-  function starMul(data, star, grade) { var M = data.recruit.merge, arr = M && grade && M.mulByGrade && M.mulByGrade[grade] ? M.mulByGrade[grade] : M ? M.mul : data.recruit.starMul; /* 2026-11-28 mulByGrade: 등급마다 다른 별 배율(없으면 mul 하나) */ return arr[(star || 1) - 1] || arr[arr.length - 1] || 1; }
+  function gradeStep(data, star, grade, k) { var a = data.recruit.merge[k] || data.recruit.merge.mul, g0 = Math.min(grade || 1, a.length), g = Math.min(a.length, g0 + (star || 1) - 1); return a[g - 1] / a[g0 - 1]; } /* 2026-12-05 합성 = 등급 +1: 오른 등급 배율 ÷ 시작 등급 배율 */
+  function starMul(data, star, grade) { var M = data.recruit.merge; if (M && M.byGrade) return gradeStep(data, star, grade, 'mul'); var arr = M && grade && M.mulByGrade && M.mulByGrade[grade] ? M.mulByGrade[grade] : M ? M.mul : data.recruit.starMul; /* 2026-11-28 mulByGrade: 등급마다 다른 별 배율(없으면 mul 하나) */ return arr[(star || 1) - 1] || arr[arr.length - 1] || 1; }
   function gradeMul(data, star, grade) { return starMul(data, star, grade); } // 예전 이름 (성급 배율)
-  function starArr(data, star, k) { var M = data.recruit.merge, a = M && M[k]; return a ? a[(star || 1) - 1] || a[a.length - 1] || 1 : starMul(data, star); } /* 2026-12-04 별 배율을 능력치마다(merge.atkMul·defMul, 없으면 체력 배율) */
-  function starMuls(data, star, grade) { return { hp: starMul(data, star, grade), atk: starArr(data, star, 'atkMul'), def: starArr(data, star, 'defMul') }; } /* 화면이 별 배율을 따로 만들지 않게 */
+  function starArr(data, star, k, grade) { var M = data.recruit.merge, a = M && M[k]; if (M && M.byGrade) return gradeStep(data, star, grade, k); return a ? a[(star || 1) - 1] || a[a.length - 1] || 1 : starMul(data, star); } /* 2026-12-04 별 배율을 능력치마다(merge.atkMul·defMul, 없으면 체력 배율) */
+  function starMuls(data, star, grade) { return { hp: starMul(data, star, grade), atk: starArr(data, star, 'atkMul', grade), def: starArr(data, star, 'defMul', grade) }; } /* 화면이 별 배율을 따로 만들지 않게 */
   // 영웅 효과 레벨 (화면용): { ult, pas } — 등급 기본값
   function effectLevels(data, id) { var GE = data.gradeEffects || {}, b = GE[heroGrade(data, id)] || { ult: 1, pas: 0 }, h = heroById(data, id); return { ult: b.ult, pas: h && h.passive ? b.pas : 0 }; }
   function passiveValue(data, id, lv) { var h = heroById(data, id), GE = data.gradeEffects || {}; return h && h.passive && lv > 0 ? h.passive.v * (h.pasPow || 1) * (1 + (GE.pasPer || 0) * (lv - 1)) : 0; } /* 2026-11-28 pasPow 포함(설명 숫자도 따라감) */
@@ -947,7 +948,7 @@
   function unitPower(data, u, lv) { var GE = data.gradeEffects || {}, per = GE.ultPer || 0.3, sk = unitSkills(data, u), base = effectLevels(data, u.id).ult || 1;
     var mul = 1 + per * (sk[0].lv - base) + sk.slice(1).reduce(function (a, s) { return a + per * s.lv; }, 0);
     return Math.round(power(data, u.id, lv || data.startLevel, u.star || 1) * mul); }
-  function power(data, id, lv, star) { var h = heroById(data, id), g = 1 + data.growth.perLevel * (lv - 1), s = starMul(data, star, h.grade || 1), sa = starArr(data, star, 'atkMul'); return Math.sqrt(h.hp * g * s * h.atk * g * sa / h.interval); }
+  function power(data, id, lv, star) { var h = heroById(data, id), g = 1 + data.growth.perLevel * (lv - 1), s = starMul(data, star, h.grade || 1), sa = starArr(data, star, 'atkMul', h.grade || 1); return Math.sqrt(h.hp * g * s * h.atk * g * sa / h.interval); }
   // 클리어 골드: 종을 울린 만큼 늘어요
   // 종 한 번에 바로 받는 골드
   function bellGold(data, n, from, to, plv) { var B = data.bell, I = B && B.instant, base = stageReward(data, n, 0, null, plv), s = 0; if (!I) return 0; from = from || 0; to = to == null ? from + 1 : to; // from번 다음부터 to번까지 울린 골드 합. 2026-11-25: k번째 = 클리어 골드 × instant[k-1]
@@ -964,14 +965,14 @@
     var pick = [], used = 0;
     list.forEach(function (r) { var c = heroById(data, r.id).cost; if (pick.length < field && used + c <= cap) { pick.push(r); used += c; } });
     return placeSlots(data, pick).map(function (p) {
-      var r = p.ref, s = gradeMul(data, gr(r), heroGrade(data, p.id)); return { uid: r.uid, id: p.id, level: r.level, star: gr(r), grade: heroGrade(data, p.id), slot: p.slot, mul: { hp: s, atk: starArr(data, gr(r), 'atkMul') }, ultLv: r.ultLv, extra: r.extra };
+      var r = p.ref, s = gradeMul(data, gr(r), heroGrade(data, p.id)); return { uid: r.uid, id: p.id, level: r.level, star: gr(r), grade: heroGrade(data, p.id), slot: p.slot, mul: { hp: s, atk: starArr(data, gr(r), 'atkMul', heroGrade(data, p.id)) }, ultLv: r.ultLv, extra: r.extra };
     });
   }
   // ───── 영웅 개체 (같은 영웅도 여러 명) ─────
   // units: [{ uid, id, grade }]
   // units: [{ uid, id, star }]. 등급(희귀도)은 영웅마다 고정이라 heroGrade(data, id)로 봐요
   function newUnit(units, id, star) { var uid = units.reduce(function (m, u) { return Math.max(m, u.uid || 0); }, 0) + 1, u = { uid: uid, id: id, star: star || 1 }; units.push(u); return u; }
-  function canMerge(data, a, b) { var M = data.recruit.merge || {}, mx = M.maxStar || data.recruit.maxStar || 3;
+  function canMerge(data, a, b) { var M = data.recruit.merge || {}, mx = M.byGrade ? (M.maxStar || 4) - heroGrade(data, a && a.id) + 1 : M.maxStar || data.recruit.maxStar || 3; /* 2026-12-05 등급 합성: 전설까지 남은 단계 */
     return !!(a && b && a.uid !== b.uid && a.id === b.id && Math.max(a.star || 1, b.star || 1) < mx); } // 성급이 달라도 돼요: 2성 + 1성 = 3성 (2026-11-18)
   // b를 a에 겹쳐 합성: a 성급 = 둘 중 높은 성급 +1, b는 사라져요. 반환: 합쳐진 a (안 되면 null)
   function mergeUnits(data, units, aUid, bUid) {
