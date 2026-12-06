@@ -3577,7 +3577,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     function row(kind, map, col){ return '<div class="frow">' + Object.keys(map || {}).map(function(k){ return btn(kind + ':' + k, map[k], typeof col === 'function' ? col(k) : col); }).join('') + '</div>'; }
     var html = '<div class="frow">' + btn('all', '전체') + btn('own', '보유') + '</div>';
     if (cdxTab === 'event' || cdxTab === 'mob' || cdxTab === 'lv') html = '';
-    else if (cdxTab === 'hero') html += row('job', D.jobs, TAGC.job) + '<div class="frow">' + row('race', D.races, TAGC.race).replace(/^<div class="frow">|<\/div>$/g, '') + row('el', D.elements.names, function(k){ return ELC[k]; }).replace(/^<div class="frow">|<\/div>$/g, '') + '</div>'; /* 속성 필터는 종족 옆 (2026-11-25 사용자) */
+    else if (cdxTab === 'hero') html += row('job', D.jobs, TAGC.job) + '<div class="frow">' + row('race', Object.keys(D.races || {}).reduce(function(o, k){ if (k !== 'monster') o[k] = D.races[k]; return o; }, {}), TAGC.race).replace(/^<div class="frow">|<\/div>$/g, '') + row('el', D.elements.names, function(k){ return ELC[k]; }).replace(/^<div class="frow">|<\/div>$/g, '') + '</div>'; /* 속성 필터는 종족 옆 (2026-11-25 사용자) */
     if (cdxTab === 'hero'){ var HGs = D.heroGrades || {}; html = html.replace('</div>', function(){ return Object.keys(HGs).map(function(k){ return btn('g:' + k, HGs[k].name, HGs[k].color); }).join('') + '</div>'; }); } /* 등급 필터는 전체·보유 옆 (2026-11-30 사용자: "도감에서 등급 필터버튼도") */
     else { var G = D.skills.grades || {}; html += row('g', Object.keys(G).reduce(function(o, k){ o[k] = G[k].name; return o; }, {}), function(k){ return G[k].color; }); }
     $('filters').innerHTML = html;
