@@ -28,10 +28,13 @@ function Check($b, $name) {
     $comps += [pscustomobject]@{ minX = ($xs | Measure-Object -Minimum).Minimum; maxX = ($xs | Measure-Object -Maximum).Maximum; minY = ($ys | Measure-Object -Minimum).Minimum; maxY = ($ys | Measure-Object -Maximum).Maximum; n = $pts.Count }
   } }
   $comps = @($comps | Where-Object { $_.n -ge 2 -and ($_.maxY - $_.minY) -le 3 -and ($_.maxX - $_.minX) -le 2 })
-  $L = $null; $R = $null
+  $L = $null; $R = $null; $good = $null
   foreach ($a in ($comps | Sort-Object minX)) { foreach ($c in ($comps | Sort-Object minX)) {
     $dx = $c.maxX - $a.maxX
-    if (-not $L -and $dx -ge 5 -and $dx -le 14 -and [Math]::Abs($c.minY - $a.minY) -le 2) { $L = $a; $R = $c } } }
+    if ($dx -ge 5 -and $dx -le 14 -and [Math]::Abs($c.minY - $a.minY) -le 2) {
+      if (-not $L) { $L = $a; $R = $c }
+      if (-not $good -and (IsSkin $b.GetPixel($c.maxX, [Math]::Min(63, $c.maxY + 1)))) { $good = @($a, $c) } } } }
+  if ($good) { $L = $good[0]; $R = $good[1] }  # prefer a pair with skin right under the right eye (skips white crowns, collars)
   if (-not $L) { return $null }
   $yb = $R.maxY; $xw = $R.maxX
   if (($L.maxY - $L.minY) -ne ($R.maxY - $R.minY)) { $msgs += "eye height differs (left $($L.maxY - $L.minY + 1) rows, right $($R.maxY - $R.minY + 1) rows)" }
