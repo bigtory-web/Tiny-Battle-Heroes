@@ -3,6 +3,7 @@
 #   -Files a.png,b.png : check those files (manual run, prints OK too)
 # Rules (user, 2026-12-06): right eye = mirror of left eye (same white height), right eye 1 row higher,
 #   skin under the right eye's outer white column counts 1,2,3 going left, and no column below the eyes goes deeper than 3 (chin row = right-eye bottom + 4).
+#   skin left of the left eye (outside, same rows) is 0..2 cells, never 3 or more.
 param([string[]]$Files)
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -41,6 +42,8 @@ foreach ($f in $Files) {
   function Run($x) { $n = 0; $y = $yb + 1; while ($y -lt 64 -and (IsSkin $b.GetPixel($x, $y))) { $n++; $y++ }; $n }
   $want = @(1, 2, 3); $got = @(); foreach ($i in 0..2) { $got += (Run ($xw - $i)) }
   if (($got -join ',') -ne '1,2,3') { $msgs += "skin under right eye (outer column inwards) is $($got -join '-'), must be 1-2-3" }
+  $lx = $L.minX - 1; $ls = 0; while ($lx -ge 0 -and (IsSkin $b.GetPixel($lx, $L.maxY))) { $ls++; $lx-- }
+  if ($ls -gt 2) { $msgs += "skin left of the left eye is $ls cells, max is 2" }
   foreach ($x in ($L.maxX)..($xw - 3)) { $r = Run $x; if ($r -gt 3) { $msgs += "column x=$x has $r skin cells under the eye, chin must stop at 3 (1-2-3, not 1-2-3-$r)"; break } }
   if ($msgs) { $bad += "$name : " + ($msgs -join '; ') } elseif ($manual) { Write-Output "$name : OK (1-2-3, eyes mirrored, right eye 1 higher)" }
   $b.Dispose()
