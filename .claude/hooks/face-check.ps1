@@ -1,5 +1,5 @@
 # Face rule check for 64x64 hero PNGs (ASCII only on purpose: Windows PowerShell 5.1 reads BOM-less files as ANSI).
-#   no args : check img/p/<id>.png files written in the last 180 s (used by the PostToolUse hook, only prints when something is wrong)
+#   no args : check img/p/<id>.png and <id>_anim.png (8 frames, each frame on its own) written in the last 180 s (PostToolUse hook, prints only when something is wrong)
 #   -Files a.png,b.png : check those files (manual run, prints OK too)
 # Rules (user, 2026-12-06): right eye = mirror of left eye (same white height), right eye 1 row higher,
 #   skin under the right eye's outer white column counts 1,2,3 going left, and no column below the eyes goes deeper than 3 (chin row = right-eye bottom + 4).
@@ -10,15 +10,12 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ($Files) { $Files = @($Files | ForEach-Object { $_ -split "," }) }
 $manual = [bool]$Files
 if (-not $Files) {
-  $Files = Get-ChildItem (Join-Path $root 'img\p') -Filter '*.png' | Where-Object { $_.BaseName -notmatch '_' -and $_.LastWriteTime -gt (Get-Date).AddSeconds(-180) } | ForEach-Object { $_.FullName }
+  $Files = Get-ChildItem (Join-Path $root 'img\p') -Filter '*.png' | Where-Object { $_.BaseName -match '^[a-z0-9]+(_anim)?$' -and $_.LastWriteTime -gt (Get-Date).AddSeconds(-180) } | ForEach-Object { $_.FullName }
 }
 function IsWhite($c) { $c.A -gt 200 -and $c.R -ge 236 -and $c.G -ge 236 -and $c.B -ge 232 -and ([Math]::Max($c.R, [Math]::Max($c.G, $c.B)) - [Math]::Min($c.R, [Math]::Min($c.G, $c.B))) -le 14 }
 function IsSkin($c) { $c.A -gt 200 -and $c.R -ge 225 -and $c.G -ge 160 -and $c.B -ge 110 -and $c.B -le 205 -and ($c.R - $c.B) -ge 35 }
-$bad = @()
-foreach ($f in $Files) {
-  $t = [Drawing.Bitmap]::new((Resolve-Path $f).Path); $b = [Drawing.Bitmap]::new($t); $t.Dispose()
-  $name = Split-Path $f -Leaf
-  if ($b.Width -ne 64 -or $b.Height -ne 64) { $b.Dispose(); continue }
+function Check($b, $name) {
+  $msgs = @()
   # white pixels in the head area -> 8-connected components
   $seen = @{}; $comps = @()
   foreach ($y in 12..52) { foreach ($x in 0..63) {
@@ -35,8 +32,8 @@ foreach ($f in $Files) {
   foreach ($a in ($comps | Sort-Object minX)) { foreach ($c in ($comps | Sort-Object minX)) {
     $dx = $c.maxX - $a.maxX
     if (-not $L -and $dx -ge 5 -and $dx -le 14 -and [Math]::Abs($c.minY - $a.minY) -le 2) { $L = $a; $R = $c } } }
-  if (-not $L) { if ($manual) { Write-Output "$name : eye whites not found (skipped)" }; $b.Dispose(); continue }
-  $msgs = @(); $yb = $R.maxY; $xw = $R.maxX
+  if (-not $L) { return $null }
+  $yb = $R.maxY; $xw = $R.maxX
   if (($L.maxY - $L.minY) -ne ($R.maxY - $R.minY)) { $msgs += "eye height differs (left $($L.maxY - $L.minY + 1) rows, right $($R.maxY - $R.minY + 1) rows)" }
   if ($R.minY -ne $L.minY - 1) { $msgs += "right eye must start 1 row above the left eye (left top y=$($L.minY), right top y=$($R.minY))" }
   function Run($x) { $n = 0; $y = $yb + 1; while ($y -lt 64 -and (IsSkin $b.GetPixel($x, $y))) { $n++; $y++ }; $n }
@@ -45,7 +42,23 @@ foreach ($f in $Files) {
   $lx = $L.minX - 1; $ls = 0; while ($lx -ge 0 -and (IsSkin $b.GetPixel($lx, $L.maxY))) { $ls++; $lx-- }
   if ($ls -gt 2) { $msgs += "skin left of the left eye is $ls cells, max is 2" }
   foreach ($x in ($L.maxX)..($xw - 3)) { $r = Run $x; if ($r -gt 3) { $msgs += "column x=$x has $r skin cells under the eye, chin must stop at 3 (1-2-3, not 1-2-3-$r)"; break } }
-  if ($msgs) { $bad += "$name : " + ($msgs -join '; ') } elseif ($manual) { Write-Output "$name : OK (1-2-3, eyes mirrored, right eye 1 higher)" }
-  $b.Dispose()
+  return ,$msgs
+}
+$bad = @()
+foreach ($f in $Files) {
+  $name = Split-Path $f -Leaf
+  $t = [Drawing.Bitmap]::new((Resolve-Path $f).Path); $img = [Drawing.Bitmap]::new($t); $t.Dispose()
+  if ($img.Height -ne 64 -or ($img.Width -ne 64 -and $img.Width -ne 512)) { $img.Dispose(); continue }
+  $n = $img.Width / 64; $ok = $true; $seenAny = $false
+  foreach ($fr in 0..($n - 1)) {
+    $b = $img.Clone([Drawing.Rectangle]::new($fr * 64, 0, 64, 64), $img.PixelFormat)
+    $label = if ($n -gt 1) { "$name frame $($fr + 1)" } else { $name }
+    $m = Check $b $label; $b.Dispose()
+    if ($null -eq $m) { if ($manual) { Write-Output "$label : eye whites not found (skipped)" }; continue }
+    $seenAny = $true
+    if (@($m).Count) { $ok = $false; $bad += "$label : " + (@($m) -join "; ") }
+  }
+  if ($manual -and $ok -and $seenAny) { Write-Output "$name : OK (1-2-3, eyes mirrored, right eye 1 higher, left skin 0-2)" }
+  $img.Dispose()
 }
 if ($bad) { $bad | ForEach-Object { if ($manual) { Write-Output "FAIL $_" } else { [Console]::Error.WriteLine("FACE CHECK: $_") } }; if (-not $manual) { exit 2 } }
