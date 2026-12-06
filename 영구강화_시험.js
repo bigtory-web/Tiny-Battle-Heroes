@@ -172,3 +172,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const T = b.E[0]; T.atk = 0; let mx = 0; while (b.time < 20 && !b.result) { b.step(); mx = Math.max(mx, T.chill || 0); }
   assert.ok(mx > 4, "냉기 초가 더해짐(예전엔 최대 3초) " + mx.toFixed(1)); const b2 = E.createBattle(D, [{ id: id("엠버"), slot: 6, level: 1, noUlt: true }], [{ id: id("록시"), slot: 0, level: 30, noUlt: true }], { seed: 1 }); b2.A[0].atk = 0; b2.E[0].atk = 0; b2.E[0].chill = 5; while (b2.time < 2) b2.step();
   assert.ok(Math.abs(b2.E[0].chill - 3) < 0.1, "1초에 1씩 줄어듦 " + b2.E[0].chill); console.log("ok · 냉기 초 쌓임", mx.toFixed(1)); }
+// 2026-12-07 티어4 칸 = 가장 높은 시작 등급(티어3)을 합성된 상태로: 적 팀·정예 (사용자: "티어 34합쳐 티어 3으로" · 적도 "같은 규칙" · 정예 "네, 붙여요")
+{ const D3 = JSON.parse(JSON.stringify(D)); D3.bell.tiers = [['elite']]; let merged = 0, elite = 0;
+  for (let n = 0; n < 20; n++) { const t = E.stageTeam(D, n, null, 0, 10); t.team.forEach(u => { if ((u.star || 1) > 1) { merged++; assert.strictEqual(E.heroGrade(D, u.id), 3); } });
+    if (E.bellFx(D3, n, 1, 10).indexOf('elite') >= 0) { const t3 = E.stageTeam(D3, n, null, 1, 10), u = t3.team[t3.team.length - 1], top = Math.max(...t3.team.slice(0, -1).map(x => E.heroGrade(D3, x.id) + (x.star || 1) - 1)); if (top >= 3) { elite++; assert.strictEqual(E.heroGrade(D3, u.id) + (u.star || 1) - 1, 4, '정예 = 한 등급 위(티어4 = 티어3 합성)'); } } }
+  assert.ok(merged > 0 && elite > 0); console.log('ok · 티어4 칸 = 티어3 합성(적 ' + merged + '명, 정예 ' + elite + '번)'); }

@@ -789,17 +789,19 @@
     // 적 영웅: 플레이어 레벨의 등급 확률(player.heroGrade)로 한 명씩 뽑아요. 같은 스테이지·레벨이면 늘 같은 적, 종으로 늘어난 적은 뒤에 붙어요
     var bfx = (ev && (ev.kind === 'mobs' || ev.kind === 'chest')) ? [] : bellFx(data, n, bell, plv), BFX = (data.bell && data.bell.fx) || {}, bv = function (k) { return (BFX[k] || {}).v || 0; }, bhas = function (k) { return bfx.indexOf(k) >= 0; };
     var baseCnt = cnt; if (bhas('more')) cnt += bv('more');
-    var picks = []; for (var pi = 0; pi < cnt; pi++) picks.push(pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv) + ((C.diff || {}).gradeShift || 0), picks, 'enemyGrade')); /* 2026-11-27 적 등급 = 스테이지 줄 + 난이도 */ /* 2026-11-27 제약: 적 등급만 앞당김 */ if (n === 0 && C.firstEnemy && picks.length) picks[0] = C.firstEnemy; // 1-1 적 고정
-    if (bhas('elite')) { var topG = picks.reduce(function (g, id) { return Math.max(g, heroGrade(data, id)); }, 1), eg = Math.min(4, topG + 1), PL = data.heroes.filter(function (h) { return h.art !== false && (h.grade || 1) === eg && picks.indexOf(h.id) < 0 && (!data.recruit.pool || !data.recruit.pool.length || data.recruit.pool.indexOf(h.id) >= 0); }); /* 2026-12-04 정예도 등장 풀 안에서 */
-      if (PL.length) picks.push(PL[Math.floor(rnd() * PL.length)].id); }
+    var picks = [], pst = []; for (var pi = 0; pi < cnt; pi++) { var po = {}; picks.push(pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv) + ((C.diff || {}).gradeShift || 0), picks, 'enemyGrade', po)); pst.push(po.star); } /* pst = 합성 단계(2026-12-07) */ /* 2026-11-27 적 등급 = 스테이지 줄 + 난이도 */ /* 2026-11-27 제약: 적 등급만 앞당김 */ if (n === 0 && C.firstEnemy && picks.length) { picks[0] = C.firstEnemy; pst[0] = 1; } // 1-1 적 고정
+    if (bhas('elite')) { var topG = picks.reduce(function (g, id, i) { return Math.max(g, heroGrade(data, id) + (pst[i] || 1) - 1); }, 1), eg = Math.min(4, topG + 1), PL0e = data.heroes.filter(function (h) { return h.art !== false && !h.mob && (!data.recruit.pool || !data.recruit.pool.length || data.recruit.pool.indexOf(h.id) >= 0); }), topE = PL0e.reduce(function (m, h) { return Math.max(m, h.grade || 1); }, 1), eg0 = Math.min(eg, topE), PL = data.heroes.filter(function (h) { return h.art !== false && (h.grade || 1) === eg0 && picks.indexOf(h.id) < 0 && (!data.recruit.pool || !data.recruit.pool.length || data.recruit.pool.indexOf(h.id) >= 0); }); /* 2026-12-04 정예도 등장 풀 안에서 */
+      if (PL.length) { picks.push(PL[Math.floor(rnd() * PL.length)].id); pst.push(1 + eg - eg0); } } /* 2026-12-07 정예: 시작 등급에 없는 등급이면 가장 높은 시작 등급을 합성된 상태로 (사용자: "네, 붙여요") */
     var em = C.heroLv === 'player' ? C.enemyMul : C.enemyMul * Math.min(1, C.earlyMul + n * C.earlyRamp); // 영웅 레벨 = 플레이어 레벨이면 숨은 초반 배율 없음 // 초반 적은 약하게 시작해서 점점 원래 세기로
     if (n === 0 && C.firstEnemyMul) em *= C.firstEnemyMul; // 1-1은 시작 영웅 혼자서도 이기게
     var m = { hp: em, atk: em }, boss = isBoss(data, n);
+    var starUp = function (u, st) { var gr = heroGrade(data, u.id); u.star = st; u.mul = { hp: u.mul.hp * starMul(data, st, gr), atk: u.mul.atk * starArr(data, st, 'atkMul', gr) }; }; /* 2026-12-07 합성된 적: 합성 배율만큼 (화면·봇 같은 식) */
     // 자리·레벨은 따로 굴려요(2026-11-23): 종으로 적이 늘어도 있던 적의 자리·레벨이 그대로. 자리: 뽑힌 순서대로 차례로 앉혀요(종으로 적이 늘어도 먼저 있던 적의 자리가 안 바뀌게). 용병은 늘 4번 자리
     var AP = data.battle.arena, FC = AP.frontCells || [0, 1, 2], MC = AP.midCells || [3, 4, 5], BC = AP.backCells || [6, 7, 8, 9, 10], rndP = makeRng(n * 977 + 61 + plv * 7919), rndL = makeRng(n * 977 + 67 + plv * 7919), shuf = function (L) { L = L.slice(); for (var q = L.length - 1; q > 0; q--) { var j = Math.floor(rndP() * (q + 1)), tq = L[q]; L[q] = L[j]; L[j] = tq; } return L; }, frontOrd = shuf(FC), midOrd = shuf(MC), backOrd = shuf(BC);
     var usedSlots = (mercN || (ev && ev.kind === 'goblin')) ? [4] : [], team = picks.map(function (id) { var rg = heroById(data, id).range, order = (rg === 'long' || rg === 'far') ? (AP.lines ? backOrd.concat(midOrd, frontOrd) : midOrd.concat(backOrd, frontOrd)) : frontOrd.concat(midOrd, backOrd); // 2026-11-23: 사거리 1~2칸은 앞 1~2줄, 3~4칸은 3~4줄에서 무작위, 그 줄이 차면 다음 줄
       var s = order.filter(function (q) { return usedSlots.indexOf(q) < 0; })[0]; usedSlots.push(s); var sp = lv >= 3 ? C.enemyLvSpread || 0 : 0; return { id: id, level: Math.max(1, lv + (sp ? Math.floor(rndL() * (2 * sp + 1)) - sp : 0)), slot: s, mul: m }; }); // 적마다 레벨이 조금씩 달라요
     if (boss) { var b = team.slice(0, baseCnt).reduce(function (x, y) { return y.slot < x.slot ? y : x; }); b.boss = true; if (C.bossLvPlus != null) b.level = lv + C.bossLvPlus; else b.mul = { hp: C.bossHp * em, atk: C.bossAtk * em }; } // 보스: 레벨이 더 높아요(보이는 차이)
+    team.forEach(function (u, i) { if ((pst[i] || 1) > 1) starUp(u, pst[i]); });
     var ES = C.enemySkills, ecount = 0, eskills = [];
     if (ES) { ES.table.forEach(function (x) { if (n >= x.from) ecount = x.count; }); if (boss && ecount) ecount += ES.bossExtra || 0;
       var sids = skillPool(data).map(function (x) { return x.id; }), rndS = makeRng(n * 977 + 29 + plv * 7919); // 적 스킬은 따로 굴려요: 종으로 적이 늘어도 스킬이 바뀌지 않게
@@ -937,13 +939,17 @@
   function gradeLvOf(data, gn, plv) { var G = data.campaign && data.campaign.gradeLv; return gn != null && G ? fromTable(G, gn) : (plv || 1); }
   function gradeRow(data, tbl, gn, plv) { var T = gradeTable(data, tbl); return T ? T[Math.max(0, Math.min(gradeLvOf(data, gn, plv) - 1, T.length - 1))] : null; }
   function gradeTable(data, tbl) { var P = data.player || {}; tbl = tbl || 'heroGrade'; if (P[tbl]) return P[tbl]; var F = P.gradeFrom && P.gradeFrom[tbl], B = F && P[F.base]; if (!B) return P.heroGrade; return B.map(function (r, i) { return B[Math.min(i + (F.shift || 0), B.length - 1)]; }); }
-  function pickHeroByGrade(data, rnd, plv, exclude, tbl) { exclude = exclude || [];
+  function pickHeroByGrade(data, rnd, plv, exclude, tbl, out) { exclude = exclude || []; /* out을 주면 out.star = 합성 단계(1 = 시작 등급) */
     var P = data.player, T = P && gradeTable(data, tbl), W = T ? T[Math.max(0, Math.min((plv || 1) - 1, T.length - 1))] : [1, 1, 1, 1, 1]; /* 2026-11-27 tbl: 'enemyGrade'(적)·'merchantHeroGrade'(방랑 상인) */
     var tot = W.reduce(function (a, b) { return a + b; }, 0), r = rnd() * tot, g = 1; for (var k = 0; k < W.length; k++) { r -= W[k]; if (r < 0) { g = k + 1; break; } }
     var PL0 = data.recruit.pool, all = data.heroes.filter(function (h) { return h.art !== false && (!PL0 || !PL0.length || PL0.indexOf(h.id) >= 0); });
+    /* 2026-12-07 시작 등급보다 높은 등급이 뽑히면 가장 높은 시작 등급 영웅을 그만큼 합성된 상태로 (사용자: "티어 34합쳐 티어 3으로" · 티어4 칸은 "바로 받아도 됨" · 적도 "같은 규칙") */
+    var g0 = g, top = all.reduce(function (m, h) { return Math.max(m, h.grade || 1); }, 1); if (g > top) g = top; if (out) out.star = 1;
+    var id = (function () {
     for (var dd = 0; dd < 5; dd++) for (var sgn = -1; sgn <= 1; sgn += 2) { var gg = g + dd * sgn;
       var c = all.filter(function (h) { return (h.grade || 1) === gg && exclude.indexOf(h.id) < 0; }); if (c.length) { var FT = (data.campaign.chapterDef || {}).featured, FM = (data.campaign.chapterDef || {}).featuredMul || 1; if (FT && FM > 1) { var tw = 0, ws = c.map(function (h) { var w = FT.indexOf(h.id) >= 0 ? FM : 1; tw += w; return w; }), x = rnd() * tw; for (var ci = 0; ci < c.length; ci++) { x -= ws[ci]; if (x < 0) return c[ci].id; } } return c[Math.floor(rnd() * c.length)].id; } } /* 2026-11-27 챕터 특별 출현: featured 영웅은 같은 등급 안에서 featuredMul배 잘 나와요 */
-    return all[Math.floor(rnd() * all.length)].id; }
+    return all[Math.floor(rnd() * all.length)].id; })();
+    if (out && g0 > top) out.star = Math.max(1, 1 + g0 - heroGrade(data, id)); return id; }
   // 화면용 전투력(정수): 능력치 힘 × 스킬 배율(기본 스킬 승급 + 초월 스킬 레벨당 ultPer). u = { id, star, tr }
   function unitPower(data, u, lv) { var GE = data.gradeEffects || {}, per = GE.ultPer || 0.3, sk = unitSkills(data, u), base = effectLevels(data, u.id).ult || 1;
     var mul = 1 + per * (sk[0].lv - base) + sk.slice(1).reduce(function (a, s) { return a + per * s.lv; }, 0);
