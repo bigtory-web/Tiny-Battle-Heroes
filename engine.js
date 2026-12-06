@@ -662,14 +662,14 @@
     var ev = { kind: kind };
     if (kind === 'swampShop') ev.ids = rollPotions(data, rnd, plv);
     if (kind === 'crystalShop') ev.ids = rollCrystals(data, rnd, plv);
-    if (kind === 'merc') { ev.id = pickMerc(data, n, rnd, plv); ev.price = mercPrice(data, ev.id, n); }
+    if (kind === 'merc') { var mo = {}; ev.id = pickMerc(data, n, rnd, plv, mo); ev.star = mo.star; ev.price = mercPrice(data, ev.id, n, ev.star); }
     if (kind === 'mobs') rollMobs(data, n, rnd, plv, ev);
     if (kind === 'mimic') rollMimic(data, n, rnd, plv, ev);
     if (kind === 'dais') ev.tag = rollDais(data, rnd);
     if (kind === 'fairy') { ev.ids = []; var FY = V.fairy || {}; if ((FY.triggerAt || []).indexOf(n) >= 0) { var W = data.player ? perk(data, plv).shopGrade : null, tp = skillPool(data).filter(function (x) { return x.trigger && (!W || W[(x.grade || 1) - 1] > 0); }); // 2026-11-23: 플레이어 레벨 등급 확률로 (1레벨에 전설 안 나오게)
       while (ev.ids.length < (FY.count || 4) && tp.length) { var tw = tp.reduce(function (s, x) { return s + (W ? W[(x.grade || 1) - 1] : 1); }, 0), tr = rnd() * tw, ti = 0; while (ti < tp.length - 1 && (tr -= (W ? W[(tp[ti].grade || 1) - 1] : 1)) >= 0) ti++; ev.ids.push(tp.splice(ti, 1)[0].id); } return ev; } // 연계 유물만
        for (var fi = 0; fi < ((V.fairy || {}).count || 4); fi++) { var fs0 = rollShop(data, rnd, plv, ev.ids.map(function (x) { return { id: x, level: 1 }; }), opts && opts.team); if (fs0.length) ev.ids.push(fs0[Math.floor(rnd() * fs0.length)]); } } // 요정: 겹치지 않는 유물 후보
-    if (kind === 'campfire') { ev.ids = rollCampfire(data, rnd, plv, n); /* 2026-12-04 스테이지 줄로(예전엔 n을 안 넘겨 플레이어 레벨 줄을 써서 1스테이지에 전설, 사용자: "왜 1 스테이지에서 전설이나오냐?") */ ev.bonus = ev.ids.map(function (id) { return heroBonus(data, id, n, rnd, plv); }); }
+    if (kind === 'campfire') { ev.stars = []; ev.ids = rollCampfire(data, rnd, plv, n, ev.stars); /* 2026-12-04 스테이지 줄로(예전엔 n을 안 넘겨 플레이어 레벨 줄을 써서 1스테이지에 전설, 사용자: "왜 1 스테이지에서 전설이나오냐?") */ ev.bonus = ev.ids.map(function (id) { return heroBonus(data, id, n, rnd, plv); }); }
     // 갈림길(2026-11-22): 이벤트 스테이지면 다른 이벤트 스테이지 하나를 더 뽑아 둘 중 고르게 해요. { kind: 'fork', options: [ev, ev2] } (정해 둔 판은 갈림길 없음)
     if (V.fork && !(opts && (opts.forceKind || opts.noFork)) && !(V.fixed && V.fixed[n]) && isEventStage(data, kind)) {
       var k2s = keys.filter(function (k) { return k !== kind && isEventStage(data, k); }), t2 = 0; k2s.forEach(function (k) { t2 += V.weights[k]; });
@@ -716,7 +716,7 @@
     rnd = rnd || makeRng(n * 7919 + (plv || 1) * 104729 + 17);
     function pickG() { var t = W.reduce(function (a, b) { return a + b; }, 0), x = rnd() * t; for (var k = 0; k < W.length; k++) { x -= W[k]; if (x < 0) return k + 1; } return 1; }
     var PL0 = data.recruit.pool, hs = data.heroes.filter(function (h) { return !h.mob && h.art !== false && (!PL0 || !PL0.length || PL0.indexOf(h.id) >= 0); });
-    for (var i = 0; i < (G.heroes || 0) && hs.length; i++) { var g = pickG(), c = []; for (var d = 0; d < 4 && !c.length; d++) c = hs.filter(function (h) { return Math.abs((h.grade || 1) - g) === d; }); var h = c[Math.floor(rnd() * c.length)]; hs.splice(hs.indexOf(h), 1); out.push('h:' + h.id); }
+    for (var i = 0; i < (G.heroes || 0) && hs.length; i++) { var g = pickG(), c = []; for (var d = 0; d < 4 && !c.length; d++) c = hs.filter(function (h) { return Math.abs((h.grade || 1) - g) === d; }); var h = c[Math.floor(rnd() * c.length)]; hs.splice(hs.indexOf(h), 1); var gs = g > hs.concat([h]).reduce(function (m, x) { return Math.max(m, x.grade || 1); }, 1) ? 1 + g - (h.grade || 1) : 1; out.push('h:' + h.id + (gs > 1 ? ':' + gs : '')); } /* 2026-12-07 시작 등급에 없는 등급이면 합성된 채로 */
     var sk = skillPool(data).filter(function (x) { return canTake(data, owned || [], x.id, 999); });
     for (var j = 0; j < (G.skills || 0) && sk.length; j++) { var g2 = pickG(), c2 = []; for (var d2 = 0; d2 < 4 && !c2.length; d2++) c2 = sk.filter(function (x) { return Math.abs((x.grade || 1) - g2) === d2; }); var s = c2[Math.floor(rnd() * c2.length)]; sk.splice(sk.indexOf(s), 1); out.push('s:' + s.id); }
     var gold = grollCost(data, n, plv) * (G.goldWin || 2); for (var q = 0; q < (G.goldSlots || 0); q++) out.push('g:' + gold);
@@ -726,13 +726,13 @@
   function mobLoot(st, units) { var out = []; if (!st.event || !st.event.drops) return out; // 쓰러뜨린 몹(units: 전투 결과)이 든 전리품을 모두. units가 없으면 전부
     st.team.forEach(function (u, i) { var dead = !units || units.some(function (x) { return x.side === 'E' && x.slot === u.slot && !x.alive && !x.escaped; }); if (dead) out = out.concat(st.event.drops[i] || []); }); return out; }
   // 모닥불: 영웅 count명이 둘러앉아 있어요. 말풍선을 누르면 룰렛이 돌아 그중 1명이 동료가 돼요(전투 없음). 등급은 플레이어 레벨 확률(atStart면 레벨 1 확률)
-  function rollCampfire(data, rnd, plv, gn) { var CF = data.events.campfire, out = [], cn = data.player && data.player.campfire ? perk(data, plv).campfire : CF.count; for (var i = 0; i < cn; i++) out.push(pickHeroByGrade(data, rnd, gradeLvOf(data, gn, plv), out)); return out; /* gn = 스테이지(2026-11-27) */ }
+  function rollCampfire(data, rnd, plv, gn, stars) { /* stars를 주면 ids와 짝인 합성 단계를 채워요(2026-12-07) */ var CF = data.events.campfire, out = [], cn = data.player && data.player.campfire ? perk(data, plv).campfire : CF.count; for (var i = 0; i < cn; i++) { var co = {}; out.push(pickHeroByGrade(data, rnd, gradeLvOf(data, gn, plv), out, null, co)); if (stars) stars.push(co.star); } return out; /* gn = 스테이지(2026-11-27) */ }
   function campfireAtStart(data) { var CF = data.events && data.events.campfire; return !!(CF && CF.atStart) && (data.events.off || []).indexOf('campfire') < 0; }
   // 합류 영웅(2026-11-27): 적을 더하지 않고, 그 판 적(분노 0) 중 1명을 등급 무게(player.mercGrade[레벨], 업그레이드 +%)로 뽑아요 (사용자: "합류 확률이라는 게 적 중에서 등급별 합류될 대상을 타깃하는 그 확률로")
-  function pickMerc(data, n, rnd, plv) { var W = gradeRow(data, 'mercGrade', n, plv) || [1, 1, 1, 1], C = stageTeam(data, n, null, 0, plv).team.filter(function (u) { return !u.mob && !heroById(data, u.id).mob; });
-    if (!C.length) return pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), null, 'mercGrade'); var w = C.map(function (u) { return W[heroGrade(data, u.id) - 1] || 0; }), tot = w.reduce(function (a, b) { return a + b; }, 0); if (!tot) return C[Math.floor(rnd() * C.length)].id;
-    var x = rnd() * tot; for (var i = 0; i < C.length; i++) { x -= w[i]; if (x < 0) return C[i].id; } return C[C.length - 1].id; }
-  function mercPrice(data, id, n) { var M = data.events.merc; return Math.round(M.price * heroGrade(data, id) * Math.pow(data.shop.priceGrowth, n) * (1 - Math.min(90, M.costCut || 0) / 100)); } /* 2026-11-27 costCut: 업그레이드 비용 감소 */ // 등급이 높을수록 비싸요
+  function pickMerc(data, n, rnd, plv, out) { out = out || {}; out.star = 1; /* out.star = 합성 단계(2026-12-07) */ var W = gradeRow(data, 'mercGrade', n, plv) || [1, 1, 1, 1], C = stageTeam(data, n, null, 0, plv).team.filter(function (u) { return !u.mob && !heroById(data, u.id).mob; });
+    if (!C.length) return pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), null, 'mercGrade', out); var w = C.map(function (u) { return W[heroGradeAt(data, u.id, u.tierUp) - 1] || 0; }), tot = w.reduce(function (a, b) { return a + b; }, 0), pick = function (u) { out.star = u.tierUp || 1; return u.id; }; if (!tot) return pick(C[Math.floor(rnd() * C.length)]);
+    var x = rnd() * tot; for (var i = 0; i < C.length; i++) { x -= w[i]; if (x < 0) return pick(C[i]); } return pick(C[C.length - 1]); }
+  function mercPrice(data, id, n, star) { var M = data.events.merc; return Math.round(M.price * heroGradeAt(data, id, star) * Math.pow(data.shop.priceGrowth, n) * (1 - Math.min(90, M.costCut || 0) / 100)); } /* 2026-11-27 costCut: 업그레이드 비용 감소 */ // 등급이 높을수록 비싸요
   // 방랑상인 진열: [{ type: 's'|'h', id, gold, mana, price, cur: 'gold'|'mana' }]. 값은 원래 값 × discount, 최소 minPrice (재화는 하나만)
   // owned(가진 스킬)를 주면 가진 스킬은 등급업 값으로 쳐요. price는 그 재화의 값이에요
   function merchantOff(data, plv) { var P = data.player, M = data.events.merchant; return P && P.merchantOff ? P.merchantOff[Math.max(0, Math.min((plv || 1) - 1, P.merchantOff.length - 1))] : Math.round((1 - (M.discount != null ? M.discount : (M.priceMul || 1))) * 100); } // 방랑상인 할인율(%)
@@ -742,8 +742,8 @@
     for (var i = 0; i < nS && sk.length; i++) { var id = sk.splice(Math.floor(rnd() * sk.length), 1)[0], bp = skillBuyPrice(data, id, n, owned || []);
       out.push({ type: 's', id: id, base: bp.gold || bp.mana, cur: bp.gold > 0 ? 'gold' : 'mana' }); }
     var gotH = [];
-    for (var j = 0; j < nH; j++) { var hid = pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), gotH, 'merchantHeroGrade'); gotH.push(hid);
-      out.push({ type: 'h', id: hid, base: Math.round(M.heroPrice * heroGrade(data, hid) * Math.pow(data.shop.priceGrowth, n)), cur: 'gold' }); } // 상인은 레벨 +2 확률로 조금 더 좋은 영웅
+    for (var j = 0; j < nH; j++) { var ho = {}, hid = pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), gotH, 'merchantHeroGrade', ho); gotH.push(hid);
+      out.push({ type: 'h', id: hid, star: ho.star, base: Math.round(M.heroPrice * heroGradeAt(data, hid, ho.star) * Math.pow(data.shop.priceGrowth, n)), cur: 'gold' }); } /* 2026-12-07 star = 합성 단계, 값은 합성까지 친 등급 */ // 상인은 레벨 +2 확률로 조금 더 좋은 영웅
     // 2026-11-26: 상품마다 할인율이 달라요(최대 = 레벨 할인율). offMin×최대 ~ 최대 사이 offStep 단위, 한 개는 꼭 최대 ("UP TO 50%")
     var mx = merchantOff(data, plv), st = M.offStep || 5, lo = Math.min(mx, Math.ceil(mx * (M.offMin != null ? M.offMin : 0.5) / st) * st + (M.offMinAdd || 0)), top = out.length ? Math.floor(rnd() * out.length) : -1;
     out.forEach(function (it, k) { var o = k === top ? mx : Math.min(mx, lo + st * Math.floor(rnd() * (Math.floor((mx - lo) / st) + 1))), p = it.base > 0 ? Math.max(M.minPrice || 1, Math.round(it.base * (1 - o / 100))) : 0;
@@ -765,7 +765,7 @@
   function bellMax(data, n, ev) { if (ev && ev.kind === 'chest' && data.events.chest.grades) return 0; return data.bell ? data.bell.max : 0; } // 어느 판이든 max번 (적은 5명을 넘어도 돼요)
   // 스테이지 n(0부터)의 적 레벨. levelStep이 숫자면 스테이지마다 그만큼, 배열이면 챕터별 오름폭 [1장, 2장, 3장]
   // 시작 덤 영웅: recruit.startExtra명, 플레이어 1레벨 등급 확률로 (have와 겹치지 않게). 화면도 새 판 시작 때 이걸 써요
-  function startExtras(data, rnd, have) { var out = []; for (var i = 0; i < (data.recruit.startExtra || 0); i++) out.push(pickHeroByGrade(data, rnd, 1, (have || []).concat(out))); return out; }
+  function startExtras(data, rnd, have, stars) { var out = []; for (var i = 0; i < (data.recruit.startExtra || 0); i++) { var xo = {}; out.push(pickHeroByGrade(data, rnd, 1, (have || []).concat(out), null, xo)); if (stars) stars.push(xo.star); } return out; } /* stars = 합성 단계(2026-12-07) */
   // 레벨업 선택지 후보: hero = 가진 영웅 id 중 무작위, relic = 가진 유물 중 최고 등급이 아닌 것 무작위 (없으면 null)
   // 레벨업 보상 종류: 새 레벨(lv)마다 levelPick을 번갈아 1개. 그 종류에 후보가 없으면 다른 종류, 둘 다 없으면 null
   function levelPickKind(data, lv, units, owned) { var P = data.player.levelPick || []; for (var i = 0; i < P.length; i++) { var k = P[(lv + i) % P.length]; if (levelPickRoll(data, function () { return 0; }, k, units, owned) != null) return k; } return null; }
@@ -795,7 +795,7 @@
     var em = C.heroLv === 'player' ? C.enemyMul : C.enemyMul * Math.min(1, C.earlyMul + n * C.earlyRamp); // 영웅 레벨 = 플레이어 레벨이면 숨은 초반 배율 없음 // 초반 적은 약하게 시작해서 점점 원래 세기로
     if (n === 0 && C.firstEnemyMul) em *= C.firstEnemyMul; // 1-1은 시작 영웅 혼자서도 이기게
     var m = { hp: em, atk: em }, boss = isBoss(data, n);
-    var starUp = function (u, st) { var gr = heroGrade(data, u.id); u.star = st; u.mul = { hp: u.mul.hp * starMul(data, st, gr), atk: u.mul.atk * starArr(data, st, 'atkMul', gr) }; }; /* 2026-12-07 합성된 적: 합성 배율만큼 (화면·봇 같은 식) */
+    var starUp = function (u, st) { var gr = heroGrade(data, u.id); u.star = st; u.tierUp = st; u.mul = { hp: u.mul.hp * starMul(data, st, gr), atk: u.mul.atk * starArr(data, st, 'atkMul', gr) }; }; /* 2026-12-07 합성된 적: 합성 배율만큼 (화면·봇 같은 식) */
     // 자리·레벨은 따로 굴려요(2026-11-23): 종으로 적이 늘어도 있던 적의 자리·레벨이 그대로. 자리: 뽑힌 순서대로 차례로 앉혀요(종으로 적이 늘어도 먼저 있던 적의 자리가 안 바뀌게). 용병은 늘 4번 자리
     var AP = data.battle.arena, FC = AP.frontCells || [0, 1, 2], MC = AP.midCells || [3, 4, 5], BC = AP.backCells || [6, 7, 8, 9, 10], rndP = makeRng(n * 977 + 61 + plv * 7919), rndL = makeRng(n * 977 + 67 + plv * 7919), shuf = function (L) { L = L.slice(); for (var q = L.length - 1; q > 0; q--) { var j = Math.floor(rndP() * (q + 1)), tq = L[q]; L[q] = L[j]; L[j] = tq; } return L; }, frontOrd = shuf(FC), midOrd = shuf(MC), backOrd = shuf(BC);
     var usedSlots = (mercN || (ev && ev.kind === 'goblin')) ? [4] : [], team = picks.map(function (id) { var rg = heroById(data, id).range, order = (rg === 'long' || rg === 'far') ? (AP.lines ? backOrd.concat(midOrd, frontOrd) : midOrd.concat(backOrd, frontOrd)) : frontOrd.concat(midOrd, backOrd); // 2026-11-23: 사거리 1~2칸은 앞 1~2줄, 3~4칸은 3~4줄에서 무작위, 그 줄이 차면 다음 줄
@@ -862,7 +862,7 @@
       var id = cand[Math.floor(rnd() * cand.length)]; out.push(id); ids.splice(ids.indexOf(id), 1); } return out; }
   // 상점 영웅 칸: [{ id, price }] heroes개. 등급 확률은 플레이어 레벨(heroGrade 표), 서로 겹치지 않아요
   function rollShopHeroes(data, rnd, plv, n) { var S = data.shop, out = [], got = [];
-    for (var i = 0; i < (S.heroes || 0); i++) { var id = pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), got); if (!id) break; got.push(id); out.push({ id: id, price: Math.round((S.heroPrice || 110) * heroGrade(data, id) * Math.pow(S.priceGrowth, n || 0)) }); }
+    for (var i = 0; i < (S.heroes || 0); i++) { var so = {}, id = pickHeroByGrade(data, rnd, gradeLvOf(data, n, plv), got, null, so); if (!id) break; got.push(id); out.push({ id: id, star: so.star, price: Math.round((S.heroPrice || 110) * heroGradeAt(data, id, so.star) * Math.pow(S.priceGrowth, n || 0)) }); }
     return out; }
   function rollShopRows(data, rnd, plv, owned, team, gn) { var TB = data.shop.tagBoost || 0; var SR = data.shop.rows, W = plv && data.player ? gradeRow(data, 'shopGrade', gn, plv) : null, out = [];
     var all = skillPool(data).map(function (x) { return x.id; }).filter(function (id) { return canTake(data, owned, id, 999); });
@@ -901,7 +901,7 @@
   // ───── 전리품 룰렛 ─────
   // 칸 키: 'h:<영웅 id>' 영웅 · 's:<스킬 id>' 스킬 두루마리 · 'g:<골드>' 골드 주머니 · 'm:<개수>' 마나스톤
   function lootPool(data, st, rnd, plv) {
-    var L = data.recruit.loot || {}, out = st.team.filter(function (u) { return !u.mob; }).map(function (u) { return 'h:' + u.id; });
+    var L = data.recruit.loot || {}, out = st.team.filter(function (u) { return !u.mob; }).map(function (u) { return 'h:' + u.id + (u.tierUp > 1 ? ':' + u.tierUp : ''); }); /* 2026-12-07 합성된 적은 합성된 채로 */
     if (L.skills !== false) (st.skills || []).forEach(function (s) { out.push('s:' + s.id); });
     var rew = (plv && perk(data, plv).clearGold) || data.campaign.reward.base * Math.pow(data.campaign.reward.growth, st.n);
     var bellMul = 1 + (data.bell && st.bell ? data.bell.lootGold * st.bell : 0); // 종을 울린 만큼 주머니가 두둑해져요 (칸 수는 그대로)
@@ -910,15 +910,15 @@
     return out;
   }
   // 룰렛 결과 칸 번호: player.lootWeight[레벨] 가중치로 뽑아요 (영웅·유물 = 등급 열, 골드·마나 = 골드 열). 표가 없으면 1/n
-  function lootPick(data, keys, plv, rnd, gn) { var W = gradeRow(data, 'lootWeight', gn, plv); /* gn = 스테이지(2026-11-27). 전리품은 자기 무게 표, 줄만 스테이지 */ if (!W) return Math.floor(rnd() * keys.length);
-    var w = keys.map(function (k) { var p = lootParse(k); return p.type === 'h' ? W[heroGrade(data, p.id) - 1] : p.type === 's' ? W[skillGrade(data, p.id) - 1] : W[4]; }), t = w.reduce(function (a, b) { return a + b; }, 0), x = rnd() * t;
+  function lootPick(data, keys, plv, rnd, gn, stars) { var W = gradeRow(data, 'lootWeight', gn, plv); /* gn = 스테이지(2026-11-27). 전리품은 자기 무게 표, 줄만 스테이지 */ if (!W) return Math.floor(rnd() * keys.length);
+    var w = keys.map(function (k) { var p = lootParse(k); return p.type === 'h' ? W[heroGradeAt(data, p.id, p.star || (stars && stars[keys.indexOf(k)])) - 1] : p.type === 's' ? W[skillGrade(data, p.id) - 1] : W[4]; }), t = w.reduce(function (a, b) { return a + b; }, 0), x = rnd() * t;
     for (var i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
   // 전리품 다시 돌리기 비용 (k = 이번 판에서 이미 돌린 횟수, n = 이긴 스테이지 번호)
   // 룰렛 1번당 리셋 기회 (recruit.reroll.max[플레이어 레벨-1], 표가 짧으면 마지막 값). 표가 없으면 무제한
   function rerollMax(data, plv) { var M = data.recruit.reroll.max; return M ? M[Math.min((plv || 1) - 1, M.length - 1)] : Infinity; }
   // n: 가격 단계 = 깬 스테이지 번호 - 1 (게임 화면과 같은 값. 1-1·1-2는 기본값)
   function lootRerollPrice(data, k, n) { var RR = data.recruit.reroll; return Math.round(RR.base * Math.pow(RR.growth, k || 0) * Math.pow(data.shop.priceGrowth, Math.max(0, n || 0))); }
-  function lootParse(key) { var i = key.indexOf(':'); if (i < 0) return { type: 'h', id: key }; var t = key.slice(0, i), v = key.slice(i + 1); return t === 'g' || t === 'm' ? { type: t, amt: +v } : { type: t, id: v }; }
+  function lootParse(key) { var i = key.indexOf(':'); if (i < 0) return { type: 'h', id: key }; var t = key.slice(0, i), v = key.slice(i + 1); if (t === 'g' || t === 'm') return { type: t, amt: +v }; var j = t === 'h' ? v.indexOf(':') : -1; return j < 0 ? { type: t, id: v } : { type: t, id: v.slice(0, j), star: +v.slice(j + 1) || 1 }; } /* 2026-12-07 'h:id:2' = 합성 단계 2로 받는 영웅 */
   function levelCost(data, lv) { return Math.round(data.levelCost.base * Math.pow(data.levelCost.growth, lv - 1)); }
   // 등급 배율 (합성 등급 1~maxGrade)
   // 성급 배율 (합성 ★1~maxStar)
@@ -932,7 +932,8 @@
   function passiveValue(data, id, lv) { var h = heroById(data, id), GE = data.gradeEffects || {}; return h && h.passive && lv > 0 ? h.passive.v * (h.pasPow || 1) * (1 + (GE.pasPer || 0) * (lv - 1)) : 0; } /* 2026-11-28 pasPow 포함(설명 숫자도 따라감) */
   // 치명타 확률(기본 능력): 영웅 crit > 예전 치명타 패시브 수치 > 역할 기본값
   function critChance(data, h) { var C = data.crit; if (!C || !h) return 0; return h.crit != null ? h.crit : h.passive && h.passive.kind === 'crit' ? h.passive.v : (C.base[h.role] || 0); }
-  function heroGrade(data, id) { var h = heroById(data, id); return (h && h.grade) || 1; } // 영웅 고유 등급 1~5
+  function heroGrade(data, id) { var h = heroById(data, id); return (h && h.grade) || 1; }
+  function heroGradeAt(data, id, star) { return Math.min(4, heroGrade(data, id) + (star || 1) - 1); } /* 2026-12-07 합성 단계까지 친 지금 등급(가격·확률 무게용) */ // 영웅 고유 등급 1~5
   // 플레이어 레벨의 등급 확률로 영웅 하나 뽑기. exclude에 든 영웅은 피하고, 그 등급에 없으면 가까운 등급에서
   // 등급 표 고르기(2026-11-27 기준 표): player에 그 표가 있으면 그것, 없고 gradeFrom에 있으면 기준 표를 shift줄 옮겨 만듦, 둘 다 없으면 heroGrade
   // 등급 줄(2026-11-27): 스테이지 gn을 주면 campaign.gradeLv[gn](기준 = 스테이지), 안 주면 예전처럼 플레이어 레벨 plv
@@ -1012,8 +1013,8 @@
   function unitBattleSpec(data, u) { var sk = unitSkills(data, u); return { ultLv: sk[0].lv, extra: sk.slice(1).map(function (s) { return { from: s.from, lv: s.lv }; }) }; }
   // 영웅 얻기(화면·봇 공용): 새 개체를 넣고, recruit.merge.auto면 같은 영웅·같은 성급과 바로 합쳐요.
   // 이미 있던 개체가 남아요(전장 자리 유지). 반환: { unit: 최종으로 남은 개체, merged: 합성 횟수 }
-  function gainUnit(data, units, id) {
-    var u = newUnit(units, id, 1), M = data.recruit.merge || {}, n = 0;
+  function gainUnit(data, units, id, star) { /* star = 합성 단계로 받기(2026-12-07, 없으면 1) */
+    var u = newUnit(units, id, star || 1), M = data.recruit.merge || {}, n = 0;
     if (!M.auto) return { unit: u, merged: 0 };
     for (;;) { var o = units.filter(function (x) { return canMerge(data, x, u); })[0]; if (!o) break;
       mergeUnits(data, units, o.uid, u.uid); u = o; n++; }
@@ -1068,8 +1069,8 @@
     opts = opts || {}; if (opts.meta) data = metaData(data, opts.meta); // 2026-11-27 영구 강화
     var C = data.campaign, R = data.recruit, levels = {}, owned = {}, gold = C.startGold || 0, time = 0, stage = 0, best = 0, tries = 0, total = stageCount(data), maxT = (opts.maxHours || 48) * 3600;
     var units = [];
-    function startHero() { var id = R.startHero; if (campfireAtStart(data)) { var ids = rollCampfire(data, rnd, 1); id = ids.splice(lootPick(data, ids, 1, rnd), 1)[0]; events.campfire.seen++; for (var sp = 1; sp < (data.events.campfire.startPicks || 1) && ids.length; sp++) { var x2 = ids.splice(lootPick(data, ids, 1, rnd), 1)[0]; newUnit(units, x2, 1); levels[x2] = data.startLevel; } } newUnit(units, id, 1); levels[id] = data.startLevel;
-      startExtras(data, rnd, [id]).forEach(function (x) { newUnit(units, x, 1); levels[x] = data.startLevel; }); }
+    function startHero() { var id = R.startHero; if (campfireAtStart(data)) { var sst = [], ids = rollCampfire(data, rnd, 1, undefined, sst), i0 = lootPick(data, ids, 1, rnd, undefined, sst), st0 = sst.splice(i0, 1)[0]; id = ids.splice(i0, 1)[0]; events.campfire.seen++; for (var sp = 1; sp < (data.events.campfire.startPicks || 1) && ids.length; sp++) { var i2 = lootPick(data, ids, 1, rnd, undefined, sst), x2 = ids.splice(i2, 1)[0]; newUnit(units, x2, sst.splice(i2, 1)[0]); levels[x2] = data.startLevel; } } newUnit(units, id, st0); levels[id] = data.startLevel;
+      var xst = []; startExtras(data, rnd, [id], xst).forEach(function (x, xi) { newUnit(units, x, xst[xi]); levels[x] = data.startLevel; }); }
     var log = [], attempts = 0, battleTime = 0, idleTime = 0, seed = (opts.seed || 1) * 7919, rnd = makeRng(seed + 5);
     var recruits = { new: 0, merge: 0, star: 0, max: 0, dropped: 0 }, skills = [], pads = {}, xp = 0, mimicXp = 0, plv = 1, shop = rollShop(data, rnd, 1), rerolls = 0, sold = 0, spent = 0, stuck = false, mana = 0, manaGot = 0, manaSpent = 0;
     // 상점 봇: 진열된 것 중 살 수 있는 걸 앞에서부터 사요. 반환: 산 개수
@@ -1084,7 +1085,7 @@
             var low = skills.slice().sort(function (a, b) { return skillGradeNow(data, a) - skillGradeNow(data, b); })[0];
             if (low && skillGradeNow(data, low) < skillGrade(data, id)) { var sv = skillSellPrice(data, low, stage);
               if (gold + sv >= p) { sellSkill(data, skills, low.id); gold += sv; sold++; gold -= p; spent += p; mana -= mp; manaSpent += mp; takeSkill(data, skills, id); shop.splice(i, 1); n++; again = true; break; } } } } }
-      for (var h = 0; h < shopH.length; h++) if (gold >= shopH[h].price) { gold -= shopH[h].price; spent += shopH[h].price; gainHero(shopH[h].id, team); recruits.shopHero = (recruits.shopHero || 0) + 1; shopH.splice(h, 1); h--; n++; } // shortcut: 봇은 유물 다음 남은 골드로 영웅을 그냥 사요, 밸런스를 볼 때 고르는 기준을 넣어요
+      for (var h = 0; h < shopH.length; h++) if (gold >= shopH[h].price) { gold -= shopH[h].price; spent += shopH[h].price; gainHero(shopH[h].id, team, shopH[h].star); recruits.shopHero = (recruits.shopHero || 0) + 1; shopH.splice(h, 1); h--; n++; } // shortcut: 봇은 유물 다음 남은 골드로 영웅을 그냥 사요, 밸런스를 볼 때 고르는 기준을 넣어요
       return n; }
     var shopH = rollShopHeroes(data, rnd, 1, 0);
     var LF = data.life && data.life.enabled ? data.life : null, life = LF ? LF.max : 0, stood = false, streak = 0, runs = [], runStart = 0, lossGoldSum = 0;
@@ -1102,8 +1103,8 @@
     // 영웅 하나 얻기 (용병·상인): 백팩이 꽉 차면 백팩에서 가장 약한 영웅보다 셀 때만 바꿔요. 반환: 얻었으면 true
     // 영웅 하나 얻기: 새 개체로 들어오고, 같은 영웅·같은 등급이 있으면 봇은 바로 합쳐요.
     // 백팩(전장에 없는 영웅)이 R.bag을 넘으면 가장 약한 영웅을 버려요. 반환: 새 영웅이 남았으면 true
-    function gainHero(id, team) {
-      var u = newUnit(units, id, 1); levels[id] = levels[id] || data.startLevel; recruits['new']++;
+    function gainHero(id, team, star) {
+      var u = newUnit(units, id, star || 1); levels[id] = levels[id] || data.startLevel; recruits['new']++;
       var m = autoMerge(data, units); recruits.merge += m;
       var inTeam = team.map(function (x) { return x.uid; }), kept = true;
       for (;;) { var bag = units.filter(function (x) { return inTeam.indexOf(x.uid) < 0; }); if (bag.length <= (data.player ? perk(data, plv).bag : R.bag)) break;
@@ -1131,7 +1132,7 @@
       if (ev && ev.kind === 'merchant' && merchantNoBattle(data)) { // 방랑상인 판: 싸우지 않고 특별 상점만 열고 넘어가요
         rollMerchant(data, stage, rnd, plv, skills).forEach(function (it) {
           var have = it.cur === 'mana' ? mana : gold; if (have < it.price) return;
-          var ok = it.type === 's' ? canTake(data, skills, it.id, data.player ? perk(data, plv).skillSlots : 0) && (takeSkill(data, skills, it.id), true) : gainHero(it.id, team);
+          var ok = it.type === 's' ? canTake(data, skills, it.id, data.player ? perk(data, plv).skillSlots : 0) && (takeSkill(data, skills, it.id), true) : gainHero(it.id, team, it.star);
           if (!ok) return; if (it.cur === 'mana') { mana -= it.price; manaSpent += it.price; } else { gold -= it.price; spent += it.price; } events.merchant.bought++; });
         continue; } // 이벤트 스테이지: 스테이지는 그대로, 바로 그 스테이지 전투로 가요
       if (ev && ev.kind === 'chest') { // 보물상자 판: 지지 않아요. 입힌 피해 구간만큼 보상받고 넘어가요
@@ -1162,7 +1163,7 @@
       if (ev && ev.kind === 'groll') { events.groll = events.groll || { passed: 0 }; events.groll.passed++; continue; } // 봇: 돈고블린 룰렛은 안 돌리고 지나가요
       if (ev && ev.kind === 'oddeven') { events.oddeven.passed = (events.oddeven.passed || 0) + 1; continue; } // 봇: 내기는 안 하고 지나가요(기대값 0)
       if (ev && ev.kind === 'fairy') { if (ev.ids.length) { var fid = ev.ids[lootPick(data, ev.ids, plv, rnd, stage)]; if (canTake(data, skills, fid, data.player ? perk(data, plv).skillSlots : 0)) takeSkill(data, skills, fid); } continue; } // 요정: 룰렛으로 유물 1개
-      if (ev && ev.kind === 'campfire') { var ci = lootPick(data, ev.ids, plv, rnd, stage); gainHero(ev.ids[ci], team); giveBonus(ev.bonus && ev.bonus[ci]); continue; } // 모닥불: 싸우지 않고 1명 얻고, 같은 스테이지 전투로 가요
+      if (ev && ev.kind === 'campfire') { var ci = lootPick(data, ev.ids, plv, rnd, stage, ev.stars); gainHero(ev.ids[ci], team, ev.stars && ev.stars[ci]); giveBonus(ev.bonus && ev.bonus[ci]); continue; } // 모닥불: 싸우지 않고 1명 얻고, 같은 스테이지 전투로 가요
       var plvAt = plv; // 클리어 골드·전리품은 화면처럼 전투 시작 때 레벨로 (2026-11-24)
       var res = battle(data, padTeam(team, pads), st.team, { seed: seed + attempts * 31, modules: opts.modules, skills: skills, enemySkills: st.skills, curse: st.curse, potions: potions.map(function (id) { return { id: id }; }), crystal: crysCells ? { cells: crysCells, ids: crys.filter(Boolean), more: st.crystalMore } : null }); if (potions.length) { events.potionDrunk = (events.potionDrunk || 0) + potions.length; potions = []; } // 물약은 마신 전투가 끝나면 사라져요
       attempts++; tries++; time += res.time; battleTime += res.time;
@@ -1174,11 +1175,11 @@
         gold += reward;
         // 특수 몹 보상
         if (ev && ev.kind === 'goblin') { if (res.units.some(function (x) { return x.mob === 'goblin' && !x.alive && !x.escaped; })) { gold += Math.round(reward * data.events.goblin.goldMul); events.goblin.caught++; } else events.goblin.missed++; }
-        if (ev && ev.kind === 'merc') { if (gold >= ev.price && gainHero(ev.id, team)) { gold -= ev.price; spent += ev.price; events.merc.hired++; } }
+        if (ev && ev.kind === 'merc') { if (gold >= ev.price && gainHero(ev.id, team, ev.star)) { gold -= ev.price; spent += ev.price; events.merc.hired++; } }
         if (ev && ev.kind === 'merchant') { rollMerchant(data, stage, rnd, plv).forEach(function (it) {
           if (gold < it.price) return;
           if (it.type === 's' && canTake(data, skills, it.id, data.player ? perk(data, plv).skillSlots : 0)) { gold -= it.price; spent += it.price; takeSkill(data, skills, it.id); events.merchant.bought++; }
-          else if (it.type === 'h' && gainHero(it.id, team)) { gold -= it.price; spent += it.price; events.merchant.bought++; } }); }
+          else if (it.type === 'h' && gainHero(it.id, team, it.star)) { gold -= it.price; spent += it.price; events.merchant.bought++; } }); }
         // 전리품: 영웅·스킬·골드 칸 중 하나 무작위
         // 전리품 1개: 나온 걸 받거나, 버리고 다시 돌려요. 봇은 골드 주머니(꽝)가 나오면 돈이 될 때 버리고 다시 돌려요
         var pool = lootPool(data, st, rnd, plvAt), cur = lootPick(data, pool, plvAt, rnd, stage), rr = 0;
@@ -1190,7 +1191,7 @@
         else if (pk.type === 'm') { mana += pk.amt; manaGot += pk.amt; }
         else if (pk.type === 's') { if (canTake(data, skills, pk.id, data.player ? perk(data, plv).skillSlots : 0)) takeSkill(data, skills, pk.id); recruits.skill = (recruits.skill || 0) + 1; }
         else got = pk.id;
-        if (got) { kind = gainHero(got, team) ? 'new' : 'dropped'; var gb = st.team.filter(function (x) { return x.id === got && x.bonus; })[0]; giveBonus(gb && gb.bonus); }
+        if (got) { kind = gainHero(got, team, pk.star) ? 'new' : 'dropped'; var gb = st.team.filter(function (x) { return x.id === got && x.bonus; })[0]; giveBonus(gb && gb.bonus); }
         log.push({ stage: stage, name: st.name, wall: st.wall, boss: st.boss, tries: tries, time: time, teamLv: team.map(function (x) { return x.level; }), comp: team.map(function (x) { return [x.star || 1, x.grade || 1]; }), /* 2026-11-28 밸런스 툴: 출전 팀의 [별, 등급] */ plv: plv, field: team.length, battle: res.time, hpLeft: res.hpLeft, got: got, kind: kind, owned: units.length, maxStar: units.reduce(function (m, u) { return Math.max(m, u.star); }, 1), maxGrade: units.reduce(function (m, u) { return Math.max(m, heroGrade(data, u.id)); }, 1), myPow: sidePower(data, team, skills, 'A'), foePow: sidePower(data, st.team, st.skills, 'E') }); // 2026-11-27 밸런스 툴(힘 곡선)용 전투력
         if (LF) { streak = 0; if (st.boss && LF.recoverOnBoss) life = Math.max(life, LF.max); } // 장 보스를 깨면 체력이 다 차요
         stage++; tries = 0; bellPaidN = 0; best = Math.max(best, stage); arrived = true;
@@ -1202,7 +1203,7 @@
         streak++; var kills = res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped && !x.mob; }).length;
         var lg = lossGold(data, stage, kills, streak, dmgFrac(res.units)); gold += lg; lossGoldSum += lg;
         life -= lossDamage(data, res.units); if (life <= 0 && LF.lastStand && !stood) { life = 1; stood = true; } if (life <= 0) { resetRun(); continue; }
-        if (LF.loseCampfire) { var lcf = rollCampfire(data, rnd, plv, stage); if (lcf.length) { gainHero(lcf[lootPick(data, lcf, plv, rnd, stage)], team); recruits.loseCampfire = (recruits.loseCampfire || 0) + 1; } } // 진 뒤 모닥불: 영웅 1명
+        if (LF.loseCampfire) { var lcs = [], lcf = rollCampfire(data, rnd, plv, stage, lcs); if (lcf.length) { var lci = lootPick(data, lcf, plv, rnd, stage, lcs); gainHero(lcf[lci], team, lcs[lci]); recruits.loseCampfire = (recruits.loseCampfire || 0) + 1; } } // 진 뒤 모닥불: 영웅 1명
         } // 진 판 전리품 룰렛(lossLoot)은 2026-11-25에 지움
       else if (C.loseStepBack && stage > 0) stage = Math.max(0, stage - C.loseStepBack); // 지면 앞 스테이지로
       var bought = shopping();

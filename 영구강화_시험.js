@@ -177,3 +177,11 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   for (let n = 0; n < 20; n++) { const t = E.stageTeam(D, n, null, 0, 10); t.team.forEach(u => { if ((u.star || 1) > 1) { merged++; assert.strictEqual(E.heroGrade(D, u.id), 3); } });
     if (E.bellFx(D3, n, 1, 10).indexOf('elite') >= 0) { const t3 = E.stageTeam(D3, n, null, 1, 10), u = t3.team[t3.team.length - 1], top = Math.max(...t3.team.slice(0, -1).map(x => E.heroGrade(D3, x.id) + (x.star || 1) - 1)); if (top >= 3) { elite++; assert.strictEqual(E.heroGrade(D3, u.id) + (u.star || 1) - 1, 4, '정예 = 한 등급 위(티어4 = 티어3 합성)'); } } }
   assert.ok(merged > 0 && elite > 0); console.log('ok · 티어4 칸 = 티어3 합성(적 ' + merged + '명, 정예 ' + elite + '번)'); }
+// 2026-12-07 플레이어가 받는 곳도 티어4 칸 = 티어3 합성(상점·상인·모닥불·룰렛·전리품·합류): 합성 단계(star)를 같이 넘기고 gainUnit이 받음
+{ assert.deepStrictEqual(E.lootParse('h:shadow:2'), { type: 'h', id: 'shadow', star: 2 }); assert.deepStrictEqual(E.lootParse('h:shadow'), { type: 'h', id: 'shadow' });
+  const u = []; E.gainUnit(D, u, 'shadow', 2); E.gainUnit(D, u, 'shadow', 1); assert.deepStrictEqual(u.map(x => x.star), [2, 1], '티어3 시작 + 합성 1번 = 티어4, 더는 합성 안 됨');
+  const mk = s => { let x = s; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }; let camp = 0, merch = 0, groll = 0, loot = 0;
+  for (let n = 0; n < 20; n++) { const r = mk(n + 1), cs = [], ids = E.rollCampfire(D, r, 10, n, cs); cs.forEach((s, i) => { if (s > 1) { camp++; assert.strictEqual(E.heroGrade(D, ids[i]), 3); } });
+    E.rollMerchant(D, n, r, 10, []).forEach(it => { if (it.star > 1) merch++; }); E.rollGroll(D, n, r, 10, []).forEach(k => { if (E.lootParse(k).star > 1) groll++; });
+    E.lootPool(D, E.stageTeam(D, n, null, 0, 10), r, 10).forEach(k => { if (E.lootParse(k).star > 1) loot++; }); }
+  assert.ok(camp && merch && groll && loot); console.log('ok · 받는 곳 티어3 합성(모닥불 ' + camp + ' · 상인 ' + merch + ' · 룰렛 ' + groll + ' · 전리품 ' + loot + ')'); }
