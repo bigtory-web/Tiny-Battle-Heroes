@@ -1,6 +1,6 @@
-# Crystal 8 frames from ice2_cut2.png: 1-4 idle (upper body bob), 5-8 cast (lean, flake glows, ice shards fly out). Nothing is cut out of the still; shards are added on top.
+# Crystal 8 frames from ice2_cut3.png: 1-4 idle (upper body bob), 5-8 cast (lean, flake glows, ice shards fly out). Nothing is cut out of the still; shards are added on top.
 Add-Type -AssemblyName System.Drawing
-$t=[Drawing.Bitmap]::new((Resolve-Path "img\codex\ice\ice2_cut2.png").Path); $base=[Drawing.Bitmap]::new($t); $t.Dispose()
+$t=[Drawing.Bitmap]::new((Resolve-Path "img\codex\ice\ice2_cut3.png").Path); $base=[Drawing.Bitmap]::new($t); $t.Dispose()
 $out=[Drawing.Bitmap]::new(512,64)
 function Co($r,$g,$b){[Drawing.Color]::FromArgb(255,$r,$g,$b)}
 $ink=Co 40 78 120; $cy=Co 130 228 250; $wh=Co 236 252 255
