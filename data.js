@@ -315,7 +315,7 @@ var IDLE_DATA = {
     slots: 10, gradeUp: true, maxGrade: 4, perGrade: 0.2, powerPerGrade: 0.05, // powerPerGrade: 화면 전투력에 유물 1개마다 지금 등급 × 이만큼 더해요(어림값)
     firstAt: 0.5,
     // 스킬 등급 1~4: 일반·고급·희귀·전설. 아이콘 테두리 색으로 구분하고, 전설은 테두리에 빛이 돌아요
-    grades: { 1: { name: '일반', color: '#d9dde8' }, 2: { name: '고급', color: '#5fcf6a' }, 3: { name: '희귀', color: '#4fa3ff' }, 4: { name: '전설', color: '#ffb02e' } },
+    grades: { 1: { name: '티어1', color: '#d9dde8' }, 2: { name: '티어2', color: '#5fcf6a' }, 3: { name: '티어3', color: '#4fa3ff' }, 4: { name: '티어4', color: '#ffb02e' } },
     list: [
       { id: 'rally',   grade: 2, name: '응원가',   icon: '📯', cd: 9,  price: 150, kind: 'atkBuff', amount: 0.25, dur: 4,  desc: '{d}초 동안 아군 공격력이 {a}% 오른다.' },
       { id: 'mend',    grade: 3, name: '치유의 비', icon: '🌧️', cd: 10, price: 160, kind: 'healPct', amount: 0.10,          desc: '아군 체력을 {a}% 회복한다.' },
@@ -434,7 +434,7 @@ var IDLE_DATA = {
     // 도감 이벤트 탭용 이름·설명 (2026-11-21)
     info: {
       campfire: { name: '모닥불', desc: '모닥불에 둘러앉은 영웅 중 1명이 룰렛으로 동료가 된다. 전투는 없다.' },
-      merchant: { name: '방랑상인', desc: '희귀 이상 유물과 영웅을 싸게 파는 특별 상점이 열린다. 전투는 없다.' },
+      merchant: { name: '방랑상인', desc: '{g3} 이상 유물과 영웅을 싸게 파는 특별 상점이 열린다. 전투는 없다.' },
       crystalShop: { name: '수정 상인', desc: '수정을 판다. 수정 슬롯에 끼우면 수정 칸 효과가 된다. 끼운 수정은 반값에 팔 수 있다.' }, // 2026-11-27
       swampShop: { name: '늪지 상인', desc: '물약을 판다. 물약은 마신 그 전투에서만 힘이 되고, 전투가 끝나면 사라진다.' }, // 2026-11-27 (사용자: "물약을 판다 물약이 뭔지 알려주면 끝")
       chest:    { name: '보물상자', desc: '정해진 시간 동안 상자를 때린다. 많이 깎을수록 골드·마나스톤·유물 보상이 쌓인다. 지지 않는다.' },
@@ -603,15 +603,15 @@ var IDLE_DATA = {
         { id: 'swampReset', req: ['swampSlot'], name: '늪지 상인 리셋', unit: '회', path: 'events.swampShop.reroll.max', add: 1, cost: [6] },
         { id: 'swampSlot', req: ['merchSlot'], name: '늪지 상인 물약 수', unit: '개', key: 'swampSlots', add: 1, cap: 6, cost: [6, 12] }, // 2026-11-27 (사용자: "말했지 내가? 플레이어레벨 그거 해당하는거 이미.")
         { id: 'merchHero', req: ['merchSlot'], name: '상인 영웅 수', unit: '명', key: 'merchantHeroes', add: 1, cap: 2, cost: [10] },
-        { id: 'mg2', req: ['merchHero'], name: '상인 영웅 고급 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(merchHeroGrade) 대신. 비용 임시
-        { id: 'mg3', req: ['mg2'], name: '상인 영웅 희귀 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'mg4', req: ['mg3'], name: '상인 영웅 전설 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'mg2', req: ['merchHero'], name: '상인 영웅 {g2} 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(merchHeroGrade) 대신. 비용 임시
+        { id: 'mg3', req: ['mg2'], name: '상인 영웅 {g3} 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'mg4', req: ['mg3'], name: '상인 영웅 {g4} 확률', unit: '%', gradeUp: { table: 'merchantHeroGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
         { id: 'merchOff', req: ['merchSlot'], name: '상인 최대 할인', unit: '%', key: 'merchantOff', add: 5, cap: 60, cost: [6, 12] },
         { id: 'merchReset', req: ['merchSlot'], name: '상인 리셋', unit: '회', path: 'events.merchant.reroll.max', add: 1, cost: [6] }, // 2026-11-27 다른 리셋처럼 기본 0 → +1. 비용 임시
         { id: 'merchOffMin', req: ['merchOff'], name: '상인 최저 할인', unit: '%', path: 'events.merchant.offMinAdd', add: 5, cost: [6, 12] }, // 2026-11-27 할인은 최대·최저 둘 (사용자: "최대와 최저야. 하나더", "격차는 5%정도씩"). 비용은 최대 할인과 같게 임시
-        { id: 'sg2', req: ['shopReset'], name: '상점 고급 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(shopGrade) 대신. 비용 임시
-        { id: 'sg3', req: ['sg2'], name: '상점 희귀 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'sg4', req: ['sg3'], name: '상점 전설 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] } ] },
+        { id: 'sg2', req: ['shopReset'], name: '상점 {g2} 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(shopGrade) 대신. 비용 임시
+        { id: 'sg3', req: ['sg2'], name: '상점 {g3} 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'sg4', req: ['sg3'], name: '상점 {g4} 확률', unit: '%', gradeUp: { table: 'shopGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] } ] },
       { id: 'event', name: '이벤트', nodes: [
         { id: 'startGold', req: ['start'], name: '시작 골드', unit: 'G', path: 'campaign.startGold', add: 50, cost: [4, 8, 12] },
         { id: 'life', req: ['startGold'], name: '시작 하트', unit: '개', path: 'life.max', add: 2, cost: [4, 8, 12] },
@@ -621,24 +621,24 @@ var IDLE_DATA = {
         { id: 'eventReset', req: ['campfire'], name: '모닥불 리셋', unit: '회', key: 'eventReroll', add: 1, cost: [6] /* 2026-11-27 리셋은 +1까지만 */ },
         { id: 'fairyReset', req: ['eventReset'], name: '요정 리셋', unit: '회', key: 'fairyReroll', add: 1, cost: [6] /* 2026-11-27 리셋은 +1까지만 */ }, // 2026-11-27 모닥불·요정 리셋을 나눔. 비용은 모닥불 리셋과 같게 임시
         { id: 'daisReset', req: ['eventReset'], name: '양탄자 리셋', unit: '회', key: 'daisReroll', add: 1, cost: [6] /* 2026-11-27 리셋은 +1까지만 */ },
-        { id: 'hg2', req: ['campfire'], name: '영웅 고급 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(heroGrade) 대신. 비용 임시
-        { id: 'hg3', req: ['hg2'], name: '영웅 희귀 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'hg4', req: ['hg3'], name: '영웅 전설 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'gg2', req: ['groll'], name: '돈고블린 룰렛 고급 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(grollGrade) 대신. 비용 임시
-        { id: 'gg3', req: ['gg2'], name: '돈고블린 룰렛 희귀 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'gg4', req: ['gg3'], name: '돈고블린 룰렛 전설 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'hg2', req: ['campfire'], name: '영웅 {g2} 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(heroGrade) 대신. 비용 임시
+        { id: 'hg3', req: ['hg2'], name: '영웅 {g3} 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'hg4', req: ['hg3'], name: '영웅 {g4} 확률', unit: '%', gradeUp: { table: 'heroGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'gg2', req: ['groll'], name: '돈고블린 룰렛 {g2} 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(grollGrade) 대신. 비용 임시
+        { id: 'gg3', req: ['gg2'], name: '돈고블린 룰렛 {g3} 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'gg4', req: ['gg3'], name: '돈고블린 룰렛 {g4} 확률', unit: '%', gradeUp: { table: 'grollGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
         { id: 'grollCost', req: ['groll'], name: '돈고블린 룰렛 비용 감소', unit: '%', path: 'events.groll.costCut', add: 10, cost: [8, 16] }, // 2026-11-27 (사용자: "감소도 추가하고"). 숫자·비용 임시
         { id: 'mercCost', req: ['campfire'], name: '합류 영웅 비용 감소', unit: '%', path: 'events.merc.costCut', add: 10, cost: [8, 16] }, // 2026-11-27 (사용자: "합류 영웅도 노드로 추가하자. 합류 영웅 등장 확률. 합류 영웅 비용 감소.") 숫자·비용 임시
-        { id: 'rg2', req: ['mercCost'], name: '합류 영웅 고급 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 등장 확률 = 등급 확률(다른 등급 칸과 같이 +2%씩 5단계)
-        { id: 'rg3', req: ['rg2'], name: '합류 영웅 희귀 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'rg4', req: ['rg3'], name: '합류 영웅 전설 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'rg2', req: ['mercCost'], name: '합류 영웅 {g2} 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 등장 확률 = 등급 확률(다른 등급 칸과 같이 +2%씩 5단계)
+        { id: 'rg3', req: ['rg2'], name: '합류 영웅 {g3} 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'rg4', req: ['rg3'], name: '합류 영웅 {g4} 확률', unit: '%', gradeUp: { table: 'mercGrade', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] },
         { id: 'groll', req: ['campfire'], name: '돈고블린 룰렛', unit: '회', key: 'grollSpins', add: 1, cost: [6, 12] },
         { id: 'mimic', req: ['campfire'], name: '미믹 수', unit: '마리', key: 'mimicCount', add: 1, cap: 4, cost: [8] },
         { id: 'mBlueUp', req: ['mimic'], name: '파랑 미믹 확률', unit: '%', path: 'events.mimic.blueUp', add: 10, cost: [8, 16] }, // 2026-11-27 보물상자 등급(꺼진 보물상자 판) 칸 대신. 갈색 미믹마다 이 %로 파랑(2등급)이 됨 (사용자: "갈파왕 123등급", "파랑 확률 업")
         { id: 'mKingUp', req: ['mBlueUp'], name: '왕관 미믹 확률', unit: '%', path: 'events.mimic.kingUp', add: 10, cost: [10, 20] }, // 왕관(3등급)이 아직 안 나오는 판에서 이 %로 1마리가 왕관이 됨 (사용자: "보스 등장 확률 업"). 숫자·비용 임시
-        { id: 'lg2', req: ['lootReset'], name: '전리품 고급 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(lootGrade) 대신. 비용 임시
-        { id: 'lg3', req: ['lg2'], name: '전리품 희귀 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
-        { id: 'lg4', req: ['lg3'], name: '전리품 전설 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] } ] },
+        { id: 'lg2', req: ['lootReset'], name: '전리품 {g2} 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 2 }, add: 2, cost: [4, 8, 12, 16, 20] }, // 2026-11-27 등급별 확률 +2%씩 5단계, 더한 %는 낮은 등급부터 뺌 (사용자: "2%씩으로 해. 5개까지. 각 등급별로 구분하고", "낮은 등급에서부터 빼야겠지"). 예전 +단계 칸(lootGrade) 대신. 비용 임시
+        { id: 'lg3', req: ['lg2'], name: '전리품 {g3} 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 3 }, add: 2, cost: [4, 8, 12, 16, 20] },
+        { id: 'lg4', req: ['lg3'], name: '전리품 {g4} 확률', unit: '%', gradeUp: { table: 'lootWeight', grade: 4 }, add: 2, cost: [4, 8, 12, 16, 20] } ] },
       // 영웅 줄: 직업마다 어울리는 능력치만(사용자 "2로하자"). 직업별 능력치는 기획 제안표(사용자 확인 전) 그대로 임시. atk·hp·def = +비율, crit = +확률
       { id: 'h_guardian', name: '기사', job: 'guardian', nodes: [
         { id: 'g_hp', req: ['t_hp'], name: '기사 체력', hero: 'hp', add: 0.05, cost: [5, 10, 15] }, { id: 'g_def', req: ['g_hp'], name: '기사 방어력', hero: 'def', add: 0.05, cost: [5, 10, 15] } ] },
@@ -659,7 +659,7 @@ var IDLE_DATA = {
   // 등급 테두리 색: 코스트 1·2·3 (캐릭터 그림 외곽선)
   // 영웅 등급: 영웅마다 정해진 희귀도(heroes[].grade 1~5). 캐릭터 외곽선 색으로 보여요. 합성으로는 안 바뀌어요(합성은 성급 ★)
   // 어떤 등급의 영웅이 적·용병·상인으로 나올지는 플레이어 레벨에 따른 확률(player.heroGrade)로 정해져요
-  heroGrades: { 1: { name: '일반', color: '#d9dde8' }, 2: { name: '고급', color: '#5fcf6a' }, 3: { name: '희귀', color: '#4fa3ff' }, 4: { name: '전설', color: '#ffb02e' } },
+  heroGrades: { 1: { name: '티어1', color: '#d9dde8' }, 2: { name: '티어2', color: '#5fcf6a' }, 3: { name: '티어3', color: '#4fa3ff' }, 4: { name: '티어4', color: '#ffb02e' } },
   gradeColor: { 1: '#d9dde8', 2: '#5fcf6a', 3: '#4fa3ff', 4: '#ffb02e' }, // 등급 → 외곽선 색 (heroGrades와 같음, 스킬 등급 색과도 같아요)
   // 영웅 효과 2개(궁극기·패시브)의 기본 레벨: 등급이 높을수록 효과가 더 붙고(일반은 패시브 없음) 기본 레벨이 높아요.
   // 성급(★)은 능력치만 올려요. 효과 레벨: 궁극기 수치 × (1 + ultPer × (레벨 − 1)), 패시브 수치 × (1 + pasPer × (레벨 − 1)), 최대 maxLv
@@ -844,5 +844,8 @@ IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob &&
 
 /* 2026-12-04 시험용 등장 유물: 화상·냉기 쪽만(서리 바람·불붙은 창끝·불화살촉·인간의 횃불·불씨·서리 손아귀). 보호막·표식·가속·속성 수 유물은 안 나옴(사용자: "지금 2개로만일단해볼까?" → "응 그렇게하자."). 되돌리려면 이 줄 삭제 */
 IDLE_DATA.skills.pool = ['frost', 'burnfront', 'burnarcher', 'burnhuman', 'kindle', 'rime'];
+
+/* 2026-12-07 등급 이름은 heroGrades 한 곳에서만 정해요. 글에는 {g1}~{g4}로 쓰면 여기서 그 이름으로 바뀌어요 (사용자: "맞춰서 수정되도록 규칙화해줘") */
+(function fillGrade(o) { for (var k in o) { if (typeof o[k] === 'string') o[k] = o[k].replace(/\{g([1-4])\}/g, function (m, n) { return IDLE_DATA.heroGrades[n].name; }); else if (o[k] && typeof o[k] === 'object') fillGrade(o[k]); } })(IDLE_DATA);
 
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
