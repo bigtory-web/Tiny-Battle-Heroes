@@ -837,7 +837,16 @@ var IDLE_DATA = {
 };
 
 /* 2026-12-04 시험용: 불·얼음 영웅만 나오게(사용자: "불+얼음으로"). 처음엔 빛·어둠만 뺌("테스트할땐 일부로. 빛과 어둠은 나오지 않게해줘봐."). 이 줄을 지우면 recruit.pool [] = 65명 전부 */
-IDLE_DATA.recruit.pool = IDLE_DATA.heroes.filter(function (h) { return !h.mob && (h.el === 'fire' || h.el === 'water'); }).map(function (h) { return h.id; });
+/* 2026-12-07 오픈 빌드 영웅 23명: 영웅 수를 줄여 밸런스를 맞추려고(사용자: "지금 구조면 영웅수가 너무 많아서 적게해서 밸런스맞추려고"). 목록에 없는 영웅은 도감 '사용 안 할 영웅'(오픈 빌드에는 나오지 않아요) */
+IDLE_DATA.recruit.openBuild = [
+  'gargoyle', 'seraph', 'thorn', 'mossguard', 'turtle', /* 기사 5: 스톤 세라 로즈 모스 셸리 */
+  'pegasus', 'shadow', /* 암살자 2: 트레사 셰이드 */
+  'tiger', 'vine', 'monk', 'wyvern', /* 전사 4: 타이라 아이비 젠 와이엇 */
+  'pup', 'harpy', 'moonarcher', 'hawk', 'rain', /* 궁수 5: 엠버 페드라 셀레네 아이리스 볼란 */
+  'storm', 'phoenix', 'flame', 'frost', /* 마법사 4: 볼트 이그나 블레이즈 네베 */
+  'druid', 'coral', 'worldtree' ]; /* 서포터 3: 윌로 코라 이그드라 */
+/* 2026-12-07 등장 풀 = 오픈 빌드 23명 (사용자: "풀도 23명으로"). 예전 2026-12-04 시험용 불·얼음만: heroes.filter(el === 'fire' || 'water') */
+IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.slice();
 
 /* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
