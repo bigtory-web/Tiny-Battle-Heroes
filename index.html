@@ -3609,7 +3609,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
         own = cur.filter(function(h){ return owns(h.id); }).length, all = cur.length,
         cell = function(h){ var o = owns(h.id); return '<button class="cdxc' + (o ? ' own' : ' unk') + (cdxSel === 'h:' + h.id ? ' sel' : '') + '" data-cdx="h:' + h.id + '" style="--el:' + ELC[h.el] + ';--gcol:' + HG(h.id).col + '"><span class="cdxp hic" style="--hg:' + HG(h.id).col + '">' + avO(h.id) + '</span><b>' + h.name + '</b>' + (h.alias ? '<i class="alias">' + h.alias + '</i>' : '') + (teamHasId(h.id) ? '<em>출전</em>' : '') + '</button>'; };
       var cq = qCss(100, 66); $('hlist').style.setProperty('--cdq', cq.css + 'px'); OUTLN = cq.k;
-      html = '<div class="cdxcount">영웅 ' + own + ' / ' + all + '</div><div class="cdxgrid hg">' + top.map(cell).join('') + '</div>' +
+      html = '<div class="cdxcount">영웅 ' + own + ' / ' + all + (filter !== 'all' ? ' · 걸린 ' + (top.length + low.length) + '명' : '') + '</div><div class="cdxgrid hg">' + top.map(cell).join('') + '</div>' +
         (low.length ? '<div class="cdxsec">안 쓰는 영웅 <small>지금 게임에는 나오지 않아요</small></div><div class="cdxgrid hg">' + low.map(cell).join('') + '</div>' : '');
       OUTLN = 0; /* 바로 되돌려야 함: 늦게 되돌리면 뒤이어 그리는 전장 아군이 도감 배율로 만들어져 깨짐 (2026-11-26) */
     } else {
