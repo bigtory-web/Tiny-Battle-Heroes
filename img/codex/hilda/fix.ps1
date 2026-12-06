@@ -12,7 +12,8 @@ foreach($p in $pts){ $k=0;$d=1e9; foreach($j in 0..2){ $dd=[Math]::Abs($p[2]-$ce
 $pal=@(); foreach($j in 0..2){ $a=$acc[$j]; $pal+=[Drawing.Color]::FromArgb(255,[int]($a[0]/$a[3]),[int]($a[1]/$a[3]),[int]($a[2]/$a[3])) }
 foreach($key in $cls.Keys){ $xy=$key -split ','; $b.SetPixel([int]$xy[0],[int]$xy[1],$pal[$cls[$key]]) }
 Write-Output ("hair tones: " + (($pal|%{ '{0:x2}{1:x2}{2:x2}' -f $_.R,$_.G,$_.B }) -join ' ') + "  counts " + (($acc|%{$_[3]}) -join ','))
-$mid=$pal[1]; $lt=$pal[2]
+# iris = 3 clearly different tones of the hair hue: lid ink, mid, light
+$mid=[Drawing.Color]::FromArgb(255,196,85,34); $lt=[Drawing.Color]::FromArgb(255,242,168,106)
 # left eye x27-29 rows 36-38
 $b.SetPixel(27,36,$lid); foreach($x in 28,29){ $b.SetPixel($x,36,$ink); $b.SetPixel($x,37,$mid); $b.SetPixel($x,38,$lt) }
 $b.SetPixel(27,37,$white); $b.SetPixel(27,38,$white)
