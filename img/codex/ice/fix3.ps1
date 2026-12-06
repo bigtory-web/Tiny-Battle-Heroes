@@ -8,4 +8,5 @@ foreach($y in 39..44){ P 28 $y $HM }
 foreach($y in 39..43){ P 29 $y $ink }
 P 30 44 $ink; P 29 44 $HM; foreach($x in 28..30){ P $x 45 $HM }
 P 26 39 $HL; P 27 39 $HL; P 26 40 $HL; P 27 40 $HL; P 26 41 $HM; P 27 41 $HL; P 26 42 $HK; P 27 42 $HL; P 26 43 $HK; P 27 43 $HM; P 27 44 $HK
+P 29 39 $HM; P 30 39 $HM; P 29 40 $HM
 $b.Save((Join-Path (Get-Location) "img\codex\ice\ice2_cut2.png"))
