@@ -29,7 +29,7 @@ foreach ($f in $Files) {
     $xs = $pts | ForEach-Object { $_[0] }; $ys = $pts | ForEach-Object { $_[1] }
     $comps += [pscustomobject]@{ minX = ($xs | Measure-Object -Minimum).Minimum; maxX = ($xs | Measure-Object -Maximum).Maximum; minY = ($ys | Measure-Object -Minimum).Minimum; maxY = ($ys | Measure-Object -Maximum).Maximum; n = $pts.Count }
   } }
-  $comps = @($comps | Where-Object { $_.n -ge 2 -and ($_.maxY - $_.minY) -le 3 -and ($_.maxX - $_.minX) -le 1 })
+  $comps = @($comps | Where-Object { $_.n -ge 2 -and ($_.maxY - $_.minY) -le 3 -and ($_.maxX - $_.minX) -le 2 })
   $L = $null; $R = $null
   foreach ($a in ($comps | Sort-Object minX)) { foreach ($c in ($comps | Sort-Object minX)) {
     $dx = $c.maxX - $a.maxX
