@@ -24,7 +24,7 @@ $rep=@()
 foreach($f in 0..7){ $m=Match $anim ($f*64); $rep+="frame $($f+1): offset $($m[0]),$($m[1]) match $($m[2])/108"
   if($m[2] -lt 70){ $rep[-1]+=" LOW - skipped"; continue }
   Face $anim $m[0] $m[1] ($f*64) }
-$anim.Save("$PSScriptRoot\hilda_anim_new.png"); $rep
+$anim.Save("$PSScriptRoot\hilda_anim_h3.png"); $rep
 $sheet=$anim; $v=[Drawing.Bitmap]::new(1536,768); $g=[Drawing.Graphics]::FromImage($v); $g.Clear([Drawing.Color]::FromArgb(86,96,122)); $g.InterpolationMode='NearestNeighbor'; $g.PixelOffsetMode='Half'
 foreach($row in 0,1){ $g.DrawImage($sheet,[Drawing.Rectangle]::new(0,($row*384),1536,384),[Drawing.Rectangle]::new(($row*256),0,256,64),'Pixel') }
 $v.Save("$PSScriptRoot\hilda_frames.png")
