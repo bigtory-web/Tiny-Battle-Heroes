@@ -844,7 +844,9 @@ IDLE_DATA.recruit.openBuildOut = [
   'tiger', 'vine', 'monk', 'wyvern', /* 전사 4: 타이라 아이비 젠 와이엇 */
   'pup', 'harpy', 'moonarcher', 'hawk', 'rain', /* 궁수 5: 엠버 페드라 셀레네 아이리스 볼란 */
   'storm', 'phoenix', 'flame', 'frost', /* 마법사 4: 볼트 이그나 블레이즈 네베 */
-  'druid', 'coral', 'worldtree' ]; /* 서포터 3: 윌로 코라 이그드라 */
+  'druid', 'coral', 'worldtree', /* 서포터 3: 윌로 코라 이그드라 */
+  /* 2026-12-07 12명 더 뺌(사용자: "이것도 사용안할게"): 기사 레오 힐다 · 암살자 지프 스파키 · 전사 블레이크 드라코 · 궁수 슬린 올리 · 마법사 크리스탈 리비 · 서포터 테티스 피프 */
+  'lion', 'minotaur', 'spark', 'imp', 'blades', 'dragon', 'slinger', 'owl', 'icefairy', 'frog', 'archmage', 'piper' ];
 IDLE_DATA.recruit.openBuild = IDLE_DATA.heroes.filter(function (h) { return !h.mob && IDLE_DATA.recruit.openBuildOut.indexOf(h.id) < 0; }).map(function (h) { return h.id; });
 /* 2026-12-07 등장 풀 = 오픈 빌드(65 - 23 = 42명) (사용자: "풀도 23명으로"). 예전 2026-12-04 시험용 불·얼음만: heroes.filter(el === 'fire' || 'water') */
 IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.slice();
