@@ -931,7 +931,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 .hinfo .hi-ult{padding:8px;background:#17141d;font-size:11px}
 .hinfo .hi-ult b{font-size:13px}
 /* 2026-11-25 상세 창: 높이를 더 쓰고 간격을 넓힘 (사용자: 빡빡해서) */
-.hinfo{top:58px;bottom:6px;width:276px;padding:14px 14px 12px;gap:11px} /* 2026-11-25 너비 236→276 (+17%) */
+.hinfo{top:58px;bottom:6px;width:332px;padding:14px 14px 12px;gap:11px} /* 2026-11-25 너비 236→276 (+17%), 2026-12-07 276→332 (+20%) */
 .hinfo .hi-st4{padding:10px 11px;gap:7px 10px}
 .hinfo .hi-ult{padding:10px 10px}
 .hinfo .hi-skrow{min-height:52px;gap:10px}
@@ -1163,7 +1163,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 .rbox.got .rpic{animation:gotf .28s steps(3)!important}
 
 /* 도감 */
-.cdx{display:grid;grid-template-columns:1fr 250px;gap:12px;align-items:start}
+.cdx{display:grid;grid-template-columns:1fr 300px;gap:12px;align-items:start}
 .cdxtabs{display:flex;gap:6px;margin-bottom:8px}
 .cdxtabs button{padding:6px 18px;border:0;background:#2a2533;color:#c9bfae;font:400 14px var(--display);box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
 .cdxtabs button.on{background:#ffd34d;color:#2a1d05}
@@ -1712,7 +1712,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 @keyframes altok{50%{outline-color:#fff3b0}}
 #field .unit.altar.used{filter:grayscale(.8) brightness(.6)}
 .hinfo .hi-skrow.pslocked{opacity:.5;filter:grayscale(1)}
-.hinfo .hi-rk{margin-top:4px;display:grid;gap:2px}.hinfo .hi-rkr{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:6px;font:600 10px var(--body);color:#a99f90}.hinfo .hi-rkr b{display:flex;gap:2px;min-width:0}.hinfo .hi-rkr b i{flex:0 0 7px;height:8px;background:#3a3446;box-shadow:inset 0 0 0 1px #17141d}.hinfo .hi-rkr b i.on{background:#ffd34d}.hinfo .hi-rkr em{font-style:normal;color:#f3e6c4}
+.hinfo .hi-rk{display:grid;gap:3px;padding:8px;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;flex:none}.hinfo .hi-ult{box-shadow:inset 0 0 0 1px #5d5470}.hinfo .hi-rkr{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:6px;font:600 10px var(--body);color:#a99f90}.hinfo .hi-rkr b{display:flex;gap:2px;min-width:0}.hinfo .hi-rkr b i{flex:0 0 7px;height:8px;background:#3a3446;box-shadow:inset 0 0 0 1px #17141d}.hinfo .hi-rkr b i.on{background:#ffd34d}.hinfo .hi-rkr em{font-style:normal;color:#f3e6c4}
 #rkWin .gobox{min-width:0;gap:8px;padding:12px 16px}#rkWin .rkbody{display:flex;gap:14px;align-items:center}
 #rkWin .rkhero{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:100px;font:600 12px var(--body);color:#f3e6c4}
 #rkWin .rkhero b{font-size:20px}
@@ -4331,7 +4331,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (!EL.pas) return ''; // 일반 등급은 스킬2가 없어요: 없는 효과는 보여 주지 않아요
     return skRow(skFrame(pasIcon(P.kind), HG(id).col), PS.name, EL.pas, short ? '' : pasDesc(id, EL.pas)); }
   function trRows(unit){ var GE = D.gradeEffects || {}; return E.unitSkills(D, unit).map(function(s){ var sh = hero(s.from), U2 = sh.ult; if (!U2) return '';
-      return skRow(skFrame(ultIconEl(sh), HG(s.from).col), ultName(sh) + (s.main ? '' : ' <small class="trtag">초월</small>'), s.lv, ultDescFull(sh, U2, (1 + (GE.ultPer || 0) * (s.lv - 1)) * (s.main ? ultK(sh) : 1)), ultNum(U2, hero(unit.id))); }).join(''); }
+      return skRow(skFrame(ultIconEl(sh), HG(s.from).col), ultName(sh) + (s.main ? '' : ' <small class="trtag">초월</small>'), s.lv, ultDescFull(sh, U2, (1 + (GE.ultPer || 0) * (s.lv - 1)) * (s.main ? ultK(sh) : 1)), ultNum(U2, hero(unit.id))) + (s.main ? rankBars(U2, unit, s.from) : ''); }).join(''); }
   var NOHIT_ULT = { taunt: 1, teamShield: 1, healAll: 1, haste: 1, teamDefUp: 1, defUp: 1, healPctAll: 1, selfHeal: 1, chillEnergy: 1 }; // 적을 맞히지 않는 스킬: 가장 가까운 적(불·얼음·어둠)이나 자기(숲·빛)에 한 번
   function elSkillText(el, kind){ var F = (D.elementFx || {})[el]; if (!F) return ''; var nh = !!NOHIT_ULT[kind];
     var who = nh ? '가장 가까운 적' : '맞은 적';
@@ -4375,7 +4375,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
       '<div class="hi-tags">' + (h.mob ? '' : grTag(id, st)) + tagHtml(hT, true) + '</div></div></div>' +
       (function(){ var d = foe ? null : formDiff(unit), k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
-      (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h)) + rankBars(U, unit, h.id), ultNum(U, h))) +
+      (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h)), ultNum(U, h)) + rankBars(U, unit, h.id)) +
       pasLine(id, false, foe ? st : (unit ? unit.star : st));
   }
   // 전투 중 정보: 엔진 유닛의 지금 값 (체력·공격·방어·간격·보호막·에너지, 효과 레벨)
@@ -4391,7 +4391,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id, foe ? u.star : st).col + '">' + av(u.id, foe ? u.star : st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
       (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + grTag(u.id, foe ? u.star : st) + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
-      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h)) + rankBars(U, u, h.id), ultNum(U, h)) +
+      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h)), ultNum(U, h)) + rankBars(U, u.side === 'A' ? (S.units || []).filter(function(x){ return x.uid === u.tuid; })[0] : null, h.id) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
       (h.passive && h.passive.kind !== 'none' && PS && u.pasLv ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
       (u.side === 'A' && u.slot != null ? padRow(padOf(S.team[u.slot])) : '') +
