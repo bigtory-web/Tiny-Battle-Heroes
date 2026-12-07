@@ -1,5 +1,6 @@
 // 영구 강화 엔진 자체 시험(2026-11-27). 실행: node 영구강화_시험.js
 const assert=require("assert");const D=require((process.argv[2]||".")+"/data.js"),E=require((process.argv[2]||".")+"/engine.js");
+const PASOFF=D.gradeEffects.passiveOn.off; D.gradeEffects.passiveOn.off=false; /* 2026-12-08 각성은 인게임에서 꺼 뒀지만, 패시브 동작 시험은 켠 채로(맨 끝 "각성 끔" 시험만 원래 값) */
 // 다 찍은 상태
 const full={medals:0,nodes:{}}; D.meta.lines.forEach(L=>L.nodes.forEach(N=>full.nodes[N.id]=N.cost.length));
 const M=E.metaData(D,full);
@@ -143,7 +144,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const id = D.heroes.find(h => h.ult && h.passive).id, mk = o => { const b = E.createBattle(D, [{ id, slot: 0, level: 5, star: 3 }], [{ id: 'knight', slot: 0, level: 5, mul: { hp: 50, atk: 0 } }], Object.assign({ seed: 1 }, o)); while (!b.result && b.time < 40) b.step(); return b.A[0]; };
   const on = mk({}), off = mk({ statsOnly: true }); assert.ok(on.stats.ults > 0 && off.stats.ults === 0 && !off.pas); console.log("ok · 능력치만 옵션"); }
 // 패시브 추가 피해(평타 N번째)는 맞은 쪽 에너지를 안 채움(2026-11-29)
-{ const D2 = Object.assign({}, D, { modules: JSON.parse(JSON.stringify(D.modules)) }); Object.assign(D2.modules.energy.options.both, { onAttack: 0, perSec: 0 }); const h = D.heroes.find(h => !h.mob && h.passive && h.passive.kind === "nthAll"), w = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id; /* 2026-11-30 맞아서 에너지가 차는 건 기사만 */
+{ const D2 = Object.assign({}, D, { modules: JSON.parse(JSON.stringify(D.modules)), gradeEffects: Object.assign({}, D.gradeEffects, { passiveOn: Object.assign({}, D.gradeEffects.passiveOn, { off: false }) }) }); /* 2026-12-08 각성 끔이라 이 시험만 켬 */ Object.assign(D2.modules.energy.options.both, { onAttack: 0, perSec: 0 }); const h = D.heroes.find(h => !h.mob && h.passive && h.passive.kind === "nthAll"), w = D.heroes.find(h => !h.mob && h.job === "guardian" && !h.ult.trig).id; /* 2026-11-30 맞아서 에너지가 차는 건 기사만 */
   const b = E.createBattle(D2, [{ id: h.id, slot: 6, level: 1, star: 3, noUlt: true }], [{ id: w, slot: 0, level: 20 }, { id: w, slot: 2, level: 20 }, { id: w, slot: 1, level: 20 }], { seed: 1 });
   let quiet = 0; while (!b.result && b.time < 12) { const before = b.E.map(u => [u.stats.taken, u.energy]); b.step(); const hit = b.E.filter((u, i) => u.stats.taken > before[i][0]); if (hit.length === 3) { const fed = b.E.filter((u, i) => u.energy > before[i][1]).length; assert.ok(fed <= 1, "평타 대상만 에너지 " + fed); quiet++; } }
   assert.ok(quiet > 0, "추가 피해가 한 번은 나가야 함"); console.log("ok · 추가 피해는 에너지 안 줌"); }
@@ -235,3 +236,5 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const cards=E.rankCards(D,{id:'fox',alt:true},()=>0.1); assert.ok(cards.every(c=>['hits','dmg','burn'].includes(c.key)),"ult2 칸 카드");
   console.log('ok ult2 무작위');
 }
+// 2026-12-08 각성(패시브) 끔: 티어4여도 인게임에서 안 켜짐
+{ D.gradeEffects.passiveOn.off=PASOFF; assert.strictEqual(PASOFF,true,'data에서 꺼 둠'); const h=D.heroes.find(h=>!h.mob&&h.passive); const b=E.createBattle(D,[{id:h.id,slot:0,level:1,star:4}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.ok(!b.A[0].pas && !b.A[0].pasLv,'각성 꺼짐'); console.log('ok 각성 끔'); }
