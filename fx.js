@@ -167,12 +167,13 @@
   }
   FX.play = function (name, x, y, opts) {
     var o = opts || {}, f = make(name, x, y, o); if (!f) return null;
-    f.layer = o.layer || 'front'; f.name = name; FX.list.push(f); return f;
+    f.layer = o.layer || 'front'; f.name = name; f.at = o.follow || function () { return [x, y]; }; FX.list.push(f); return f;
   };
   FX.update = function (dt) { FX.list = FX.list.filter(function (f) { return f.update(dt) !== false; }); };
   FX.draw = function (ctx, layer) {
     var L = layer || 'front'; ctx.save(); ctx.imageSmoothingEnabled = false;
-    FX.list.forEach(function (f) { if (f.layer === L) f.draw(ctx); });
+    var z = FX.zoom || 1; // 전장 이펙트 크기 배율: 붙은 자리를 중심으로 줄여요 (2026-12-08 사용자: "연출들이 캐릭터보다 너무 커")
+    FX.list.forEach(function (f) { if (f.layer !== L) return; if (z === 1) { f.draw(ctx); return; } var p = f.at(); ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(z, z); ctx.translate(-p[0], -p[1]); f.draw(ctx); ctx.restore(); });
     ctx.restore(); ctx.globalAlpha = 1;
   };
   FX.clear = function () { FX.list = []; };
