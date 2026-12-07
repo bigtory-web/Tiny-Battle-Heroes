@@ -3793,7 +3793,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function sApp(){ var a = document.querySelector('.app'); return a ? a.getBoundingClientRect().width / 960 || 1 : 1; }
   function devPerUnit(){ if (bt && csB) return csB; var now = performance.now(); if (now - QC.t > 250){ var f = $('field'), w = f ? f.clientWidth : 0; QC.cs = w ? w * sApp() / 720 * (window.devicePixelRatio || 1) : (window.devicePixelRatio || 1); QC.t = now; } return QC.cs; }
   function qKauto(){ var r = 79 * uScale() * devPerUnit() / 64, m = Math.round(r / STAGE_N); return m >= 1 ? STAGE_N * m : Math.max(1, Math.round(r)); } /* 한 칸 아래 단계(점 1개=화면 1점)를 둠: 가장 작은 정수배 밑으로도 내려가게 (2026-12-07 사용자: 영웅 더 작게) */ /* 640×360 기준에서 정수배를 정하고 판 배수를 곱함: 창이 달라도 캐릭터:UI 비율이 같음 (화면 구조 2단계, 2026-11-26) */
-  function unitPct(){ return 0; } /* 크기 ±% 고르기는 뺌 (2026-11-27 사용자) */ /* 도구 탭에서 고른 자동 크기 대비 % (−30~+30, 0이면 정수배 그대로) */
+  function unitPct(){ return -40; } /* 2026-12-07 사용자: "지금보다 40%는 감소된 상태를 원해" → 정수배 크기의 60% */ /* 크기 ±% 고르기는 뺌 (2026-11-27 사용자) */ /* 도구 탭에서 고른 자동 크기 대비 % (−30~+30, 0이면 정수배 그대로) */
   function qR(){ return unitPx(false) * devPerUnit() / 64; } /* 원본 1px이 장치 px 몇 개인지(소수 가능) */
   function qN(){ var r = qR(); return Math.abs(r - Math.round(r)) < .02 ? Math.max(1, Math.round(r)) : Math.max(2, Math.ceil(r) + 1); } /* 외곽선 그림을 키울 정수배: 정수 크기면 그 배율, 아니면 한 단계 위(부드럽게 줄임) */
   function qK(){ return qKauto(); } /* 큰 쪽으로(2026-11-25 사용자): r이 정수를 0.1 넘게 넘으면 한 단계 위 */
@@ -4032,14 +4032,14 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   /* 룬 단상 (2026-11-26 사용자 확정): 영웅 도트와 같은 밀도(1칸 = P css px, 장치 px 정수배). 발 = 단상 윗끝에서 10.5칸 아래, 이름판은 단상 아래. 룬은 등급색으로 반짝 */
   var PEDRUNE = new Image(), PEDC = {}; PEDRUNE.src = 'img/p/pedestal_rune.png';
   function pedRune(col){ if (PEDC[col]) return PEDC[col]; if (!PEDRUNE.complete || !PEDRUNE.naturalWidth) return 'img/p/pedestal_rune.png'; var c = document.createElement('canvas'); c.width = 96; c.height = 33; var x = c.getContext('2d'); x.drawImage(PEDRUNE, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, 96, 33); return PEDC[col] = c.toDataURL(); }
-  function pedestal(stage, col){ if (!stage) return; var P = qR() / (sApp() * (window.devicePixelRatio || 1)), el = stage.querySelector(':scope > .rped');
+  function pedestal(stage, col){ if (!stage) return; var P = qKauto() / (sApp() * (window.devicePixelRatio || 1)), el = stage.querySelector(':scope > .rped');
     if (!el){ el = document.createElement('i'); el.className = 'rped'; el.dataset.smb = '1'; el.innerHTML = '<i class="rrune" data-smb="1"></i>'; stage.appendChild(el); }
     stage.classList.add('onped'); stage.style.setProperty('--P', P.toFixed(4) + 'px'); el.firstChild.style.backgroundImage = 'url(' + pedRune(col || '#d9dde8') + ')'; }
   function showOffer(key){
     var p = LP(key), box = $('roul'), pic = box.querySelector('.rpic');
     box.querySelector('.rbox').style.setProperty('--el', lootColor(key)); box.querySelector('.rbox').classList.toggle('camp', S.offerMode === 'camp'); box.querySelector('.rbox').classList.toggle('vic', !S.offerMode); /* 전투 승리 */ box.querySelector('.rbox').classList.toggle('fairy', S.offerMode === 'fairy'); if (S.offerMode === 'fairy') fairyDeco(box.querySelector('.rstage')); if (S.offerMode === 'groll') bulbDeco(box.querySelector('.rstage')); box.querySelector('.rbox').classList.toggle('groll', S.offerMode === 'groll'); var rug = S.offerMode === 'dais' && p.type === 'p', rst = box.querySelector('.rstage'); box.querySelector('.rbox').classList.toggle('dais', rug); if (rug && !rst.querySelector(':scope > .dstuft')) rst.insertAdjacentHTML('beforeend', '<i class="dstuft t1"></i><i class="dstuft t2"></i><i class="dstuft t3"></i><i class="dstuft t4"></i>'); rayFx(key); if (!box.classList.contains('chestpop')) pedestal(box.querySelector('.rstage'), GR(lootTier(key)).col); $('rUp').hidden = !upOK(key);
     pic.style.imageRendering = p.type === 'h' && IMGS[p.id] ? 'pixelated' : '';
-    var rk = qN(), rq = { k: rk, css: 66 * qR() / (sApp() * (window.devicePixelRatio || 1)) };
+    var rk = qKauto(), rq = { k: rk, css: 66 * qKauto() / (sApp() * (window.devicePixelRatio || 1)) };
     var lm = 2 * STAGE_N; document.documentElement.style.setProperty('--rlq', (24 * lm / (sApp() * (window.devicePixelRatio || 1))).toFixed(2) + 'px'); /* 유물·골드 그림도 영웅과 같은 크기(영웅이 칸에서 차지하는 높이 약 80%), 24px 원본의 정수배 장치 px */ document.documentElement.style.setProperty('--rpq', (p.type === 'h' && IMGS[p.id] ? rq.css : 114) + 'px'); rpAnim.nk = p.type === 'h' ? rq.k : 0; OUTLN = rpAnim.nk;
     if (p.type === 'h'){ var id = p.id; pic.innerHTML = IMGS[id] ? '' : AV[id]; pic.style.backgroundImage = IMGS[id] ? 'url(' + outlinedURL(id, NOLINE) + ')' : 'none'; pic.style.setProperty('--gc', gc(id)); if (IMGS[id]){ pic.style.setProperty('--o1', 'url(' + outlinedURL(id, '#4fa3ff') + ')'); pic.style.setProperty('--o2', 'url(' + outlinedURL(id, '#ffffff') + ')'); } OUTLN = 0; /* 결과가 뜨면 외곽선 파랑↔흰색 */ pic.classList.remove('loot'); }
     else { pic.style.backgroundImage = 'none'; pic.innerHTML = p.type === 'g' && !box.classList.contains('chestpop') ? '<img class="gbag" data-smb="1" src="img/p/ui_goldbag.png" alt="">' : lootIcon(key); pic.classList.add('loot'); if (rug) pic.innerHTML = '<img class="dsrug" src="' + padURL(p.id) + '" alt="">'; } pic.classList.toggle('gold', p.type === 'g' && !box.classList.contains('chestpop'));
@@ -5779,10 +5779,10 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       (h2.ult ? '<div class="rsk" style="--rg:' + col + '" data-tipt="' + q(ultName(h2)) + '" data-tiptx="' + q(ultDescFull(h2, h2.ult, ultK(h2))) + '">' + ultIcon(h2, 28) + '</div>' : '') + '<div class="rname">' + h2.name + '</div></div>' +
       '<div class="mercline"><span><i class="mshake"></i><b>합류를 원해요!</b></span></div><div class="rbtns"><button class="go" type="button" data-evmerc="1"' + (S.gold >= o.price ? '' : ' disabled') + '>영입(' + g(o.price) + ')</button><button class="go again" type="button" data-evleave="1">거절</button></div></div>';
     var pic = box.querySelector('.rpic');
-    if (IMGS[id]){ w.style.setProperty('--rpq', (66 * qR() / (sApp() * (window.devicePixelRatio || 1))).toFixed(2) + 'px'); OUTLN = qN(); pic.style.backgroundImage = 'url(' + outlinedURL(id, NOLINE) + ')'; pic.style.setProperty('--o1', 'url(' + outlinedURL(id, '#4fa3ff') + ')'); pic.style.setProperty('--o2', 'url(' + outlinedURL(id, '#ffffff') + ')'); /* 룰렛 결과처럼 외곽선 깜빡임에 필요 */ OUTLN = 0; pic.style.imageRendering = 'pixelated'; }
+    if (IMGS[id]){ w.style.setProperty('--rpq', (66 * qKauto() / (sApp() * (window.devicePixelRatio || 1))).toFixed(2) + 'px'); OUTLN = qKauto(); pic.style.backgroundImage = 'url(' + outlinedURL(id, NOLINE) + ')'; pic.style.setProperty('--o1', 'url(' + outlinedURL(id, '#4fa3ff') + ')'); pic.style.setProperty('--o2', 'url(' + outlinedURL(id, '#ffffff') + ')'); /* 룰렛 결과처럼 외곽선 깜빡임에 필요 */ OUTLN = 0; pic.style.imageRendering = 'pixelated'; }
     else pic.innerHTML = AV[id];
     pedestal(box.querySelector('.rstage'), col); fwFx(box.querySelector('.rstage')); /* 합류 제안이 보일 때 폭죽 (2026-11-26 사용자) */
-    mercAnim = IMGS[id] && ANIM_IDS.indexOf(id) >= 0 ? { id: id, nk: qN(), t0: performance.now(), f: '' } : null;
+    mercAnim = IMGS[id] && ANIM_IDS.indexOf(id) >= 0 ? { id: id, nk: qKauto(), t0: performance.now(), f: '' } : null;
     w.hidden = false;
   }
   /* 용병 동작: 대기 2바퀴 → 공격 1번 → 반복 (2026-11-26 사용자) */
