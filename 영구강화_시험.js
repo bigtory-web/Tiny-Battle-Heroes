@@ -222,3 +222,16 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
     const o=h.ult; h.ult=U; try{ const b=E.createBattle(D,[{id,slot:0,level:1}],[{id:'knight',slot:0,level:1},{id:'wolf',slot:1,level:1}],{seed:3}); let g=0; while(!b.result&&g++<200000) b.step(); assert.ok(b.result,id+' ult2 전투 끝남'); } finally { h.ult=o; } }
   console.log('ok ult2');
 }
+// 2026-12-07 둘째 궁극기 무작위: 새 개체 반반, 전투에서 그 궁극기를 씀, 합성은 높은 단계 쪽, 설명·칸도 그 궁극기
+{
+  let alt=0; for(let i=0;i<400;i++){ const units=[]; if(E.gainUnit(D,units,'ranger').unit.alt) alt++; } assert.ok(alt>140 && alt<260,"새 게임 첫 개체도 반반쯤: "+alt);
+  const b=E.createBattle(D,[{id:'ranger',slot:0,level:1,alt:true}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b.A[0].h.ult.kind,'aoe',"alt면 흩뿌리는 화살"); assert.strictEqual(b.A[0].alt,true);
+  const b2=E.createBattle(D,[{id:'ranger',slot:0,level:1,alt:false}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b2.A[0].h.ult.kind,'pierce');
+  const r=E.createBattle(D,[{id:'ranger',slot:0,level:1,alt:true,rk:{targets:2}}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(r.A[0].h.ult.targets,4,"ult2 칸도 오름");
+  assert.ok(/가까운 적 4명/.test(E.ultDesc(D,'ranger',{targets:2},true)),"ult2 설명");
+  const m=[]; const a1=E.gainUnit(D,m,'boar').unit; a1.alt=false; const a2=E.gainUnit(D,m,'boar').unit; // merge.auto면 이미 합쳐짐
+  const one=m.find(u=>u.id==='boar'); assert.ok(one && (one.star||1)>=1);
+  const x=[{uid:1,id:'boar',star:1,alt:false},{uid:2,id:'boar',star:2,alt:true,rk:{targets:1}}]; E.mergeUnits(D,x,1,2); assert.strictEqual(x[0].alt,true,"높은 단계 쪽 궁극기"); 
+  const cards=E.rankCards(D,{id:'fox',alt:true},()=>0.1); assert.ok(cards.every(c=>['hits','dmg','burn'].includes(c.key)),"ult2 칸 카드");
+  console.log('ok ult2 무작위');
+}
