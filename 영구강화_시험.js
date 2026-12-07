@@ -185,3 +185,9 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
     E.rollMerchant(D, n, r, 10, []).forEach(it => { if (it.star > 1) merch++; }); E.rollGroll(D, n, r, 10, []).forEach(k => { if (E.lootParse(k).star > 1) groll++; });
     E.lootPool(D, E.stageTeam(D, n, null, 0, 10), r, 10).forEach(k => { if (E.lootParse(k).star > 1) loot++; }); }
   assert.ok(camp && merch && groll && loot); console.log('ok · 받는 곳 티어3 합성(모닥불 ' + camp + ' · 상인 ' + merch + ' · 룰렛 ' + groll + ' · 전리품 ' + loot + ')'); }
+{ /* 2026-12-07 칸델라 궁극기: 가까운 적 3명만 맞고 화상 */
+  const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
+  const U=D.heroes.find(h=>h.id==='candle').ult; assert.strictEqual(U.targets,3);
+  const k=D.battle.ultPower.mage*D.heroes.find(h=>h.id==='candle').ultPow; assert.strictEqual(Math.round(U.mul*k*100),79); assert.strictEqual(Math.round(D.elementFx.fire.mul*U.burnAll*100),40);
+  console.log('ok candle targets');
+}
