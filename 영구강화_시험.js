@@ -191,3 +191,9 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const k=D.battle.ultPower.mage*D.heroes.find(h=>h.id==='candle').ultPow; assert.strictEqual(Math.round(U.mul*k*100),79); assert.strictEqual(Math.round(D.elementFx.fire.mul*U.burnAll*100),40);
   console.log('ok candle targets');
 }
+{ /* 2026-12-07 숫자 3칸: 18명 모두 칸 표 3개, 게일 가까운 적 3명 */
+  const D=require('./data.js'),assert=require('assert');
+  for(const id of D.recruit.pool){ const U=D.heroes.find(h=>h.id===id).ult; assert.strictEqual(Object.keys(U.ranks||{}).length,3,id+' 칸 3개'); }
+  assert.strictEqual(D.heroes.find(h=>h.id==='windlord').ult.targets,3);
+  console.log('ok ranks 18');
+}
