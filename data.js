@@ -849,7 +849,9 @@ IDLE_DATA.recruit.openBuildOut = [
   'lion', 'minotaur', 'spark', 'imp', 'blades', 'dragon', 'slinger', 'owl', 'icefairy', 'frog', 'archmage', 'piper' ];
 IDLE_DATA.recruit.openBuild = IDLE_DATA.heroes.filter(function (h) { return !h.mob && IDLE_DATA.recruit.openBuildOut.indexOf(h.id) < 0; }).map(function (h) { return h.id; });
 /* 2026-12-07 등장 풀 = 오픈 빌드(65 - 23 = 42명) (사용자: "풀도 23명으로"). 예전 2026-12-04 시험용 불·얼음만: heroes.filter(el === 'fire' || 'water') */
-IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.slice();
+/* 2026-12-07 테스트 제외: 직업마다 티어3 1명·티어1 1명, 이번 테스트 밸런스 보기용 (사용자: "티어 1과 3에서 1명씩 일단 이번 테스트에선 제외해줘", 고르기는 "네가 골라"). 오픈 빌드에는 남음 */
+IDLE_DATA.recruit.testOut = [ 'kraken','mudgolem', /* 기사 */ 'drum','dancer', /* 전사 */ 'succubus','horn', /* 서포터 */ 'necro','warlock', /* 마법사 */ 'shaman','cannon', /* 궁수 */ 'demonlord','assassin' /* 암살자 */ ];
+IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.filter(function (id) { return IDLE_DATA.recruit.testOut.indexOf(id) < 0; });
 
 /* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
