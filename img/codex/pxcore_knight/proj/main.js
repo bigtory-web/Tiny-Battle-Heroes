@@ -2,7 +2,7 @@
 // 기사(knight) 64×64 게임 스프라이트 시험: createFigure 부품 + 1 px 짙은 갈색 외곽선, 마젠타 바탕(나중에 빼냄).
 // 얼굴(눈·눈썹)은 엔진에서 그리지 않고 게임의 얼굴 본(stamp_face.ps1)을 찍는다.
 import { createApp, setFrame, withUrlEnv, bakeScene, Z, rampFrom, buildPalette, registerPalette, sheetEnv,
-  createFigure, actorBoxFrom, actorBoxes } from './engine/pixelcore.js';
+  createFigure, actorBoxes, shapeNormals, hexToLinear } from './engine/pixelcore.js';
 
 const FRAME = { width: 128, height: 128 };                   // px:size
 setFrame(FRAME.width, FRAME.height);
@@ -20,7 +20,9 @@ const GRIP = [0x4a2410, 0x7a4420, 0xa86a38];
 const MAG = [0xff00ff];
 const ALL = [GOLD, PLATE, SKIN, HAIR, CAPE, STEEL, GRIP, [OUT, 0x7a1e0a], [0xc000c0, 0xff00ff]];
 registerPalette('knight', buildPalette({ ramps: ALL }));
-const ENV = withUrlEnv({ palette: 'knight', ...sheetEnv({ key: KEY }) });
+const BASE = sheetEnv({ key: KEY, ambient: 0.2, intensity: 1.15, warm: 0.4 });
+const ENV = withUrlEnv({ palette: 'knight', ...BASE, bloom: { threshold: 0.8, intensity: 0.6, radius: 2 } });
+const NOLIGHT = new URLSearchParams(location.search).has('flat');
 
 // 부품: 뒤 → 앞
 const fig = createFigure({
@@ -51,6 +53,7 @@ const fig = createFigure({
   },
 });
 const P = fig.part;
+const STAR = new Set([0xfbe68a]);
 
 function build() {
   fig.begin({ turn: 1 });
@@ -99,6 +102,20 @@ const scene = (app) => ({
       stages: [{ name: 'paper', paint(ctx) {
         const L = ctx.layers.surface;
         L.brush({ z: Z.WALL, occ: 0 }); L.rect(0, 0, W, H, 0xff00ff);
+        build();
+        const Z0 = Z.SURFACE;
+        L.brush({ z: Z0, occ: 0, emis: 0, nx: 0, ny: 0 });
+        fig.draw(/** @type {any} */ ({ rect: (x, y, w, h, c) => L.rect(x, y, w, h, c) }), 32, 63);
+        if (!NOLIGHT) {
+          const o = { zMin: Z0 - 0.01, zMax: Z0 + 0.01, light: [-0.6, -0.8] };
+          shapeNormals(L, 9, 14, 27, 17, 'sphere', o);    // 깃털
+          shapeNormals(L, 20, 27, 24, 19, 'sphere', o);   // 머리
+          shapeNormals(L, 19, 24, 25, 14, 'dome', o);     // 투구
+          shapeNormals(L, 23, 43, 17, 17, 'cylinder', o); // 몸통
+          shapeNormals(L, 35, 41, 19, 21, 'sphere', o);   // 방패
+          // 방패 별만 스스로 빛남
+          for (let y = 44; y < 60; y++) for (let x = 37; x < 52; x++) if (L.colorAt(x, y) === 0xfbe68a) L.setEmis(x, y, 130);
+        }
       } }] });
     app.renderer.setEnvironment(ENV);
     app.renderer.preloadPalette('knight');
@@ -106,9 +123,7 @@ const scene = (app) => ({
   },
   /** @param {any} r */
   render(r) {
-    build();
-    fig.draw(r.batch, 32, 63);
-    actorBoxFrom('figure:front', fig, 32, 63, r.time);
+    if (!NOLIGHT) r.addLight({ x: 44, y: 51, color: hexToLinear(0xffd070), intensity: 0.22, radius: 14, kind: 'point', name: 'star' });
   },
   drawUi() {},
   time() {},
