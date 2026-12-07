@@ -4732,7 +4732,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     while (logI < bt.log.length){ onEvent(bt.log[logI++]); }
     if (HAS_FX) FX.update(el * speed);
     draw(el); updTeamBars(); hudT -= el; if (hudT <= 0){ hudT = .25; renderHud(); renderDps(); $('arena').classList.toggle('chestbt', !!(curEv && curEv.kind === 'chest')); }
-    if (bt.result && !done){ done = true; startFinisher(); }
+    if (bt.result && !done){ done = true; stripFx(); startFinisher(); }
     stepMarch(el); stepLoss(el);
     raf = requestAnimationFrame(loop);
   }
@@ -5674,9 +5674,11 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function newRun(ch){ var keep = { modules: S.modules || {}, ui: S.ui };
     if (typeof ch === 'number') CH = ch; upRun(); D = runData(CH); var n = fresh(); n.modules = keep.modules; if (keep.ui) n.ui = keep.ui; n.skills = []; n.mana = 0; n.xp = 0; n.life = D.life ? D.life.max : 10; n.streak = 0; n.bell = 0; n.bellGold = 0; n.bellPaid = 0;
     try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} location.reload(); }
+  /* 전투가 끝나면 영웅에게 붙은 효과를 모두 지움: 사슬·표식·버프 표시·보호막·바닥 불씨 (2026-12-07 사용자: "체인이 연결된 채로 이동하니까 이상하다"). 전투가 끝난 뒤라 엔진 값을 지워도 결과에 영향 없음 */
+  function stripFx(){ if (!bt) return; bt.A.concat(bt.E).forEach(function(u){ ['stun', 'disarm', 'taunt', 'haste', 'buffT', 'drumT', 'coralT', 'linkT', 'tideT', 'defT', 'shield', 'nextHitMul', 'swampV'].forEach(function(k){ if (u[k]) u[k] = 0; }); u.seed = u.linkTo = u.linkX = null; }); pzones = []; }
   function finishBattle(){
     if (!bt) return;
-    $('skipBtn').disabled = true; renderDps(); S.drunk = []; /* 마신 물약은 그 전투까지 */
+    $('skipBtn').disabled = true; stripFx(); uxs = []; renderDps(); S.drunk = []; /* 마신 물약은 그 전투까지 */
     var r = bt.finish(), st = E.stageTeam(D, curStage, curEv, curBell, curPlv), html = '', reward = 0, gain = ''; if (S.runStats){ S.runStats.battles++; if (r.win) S.runStats.wins++; S.runStats.kills += r.units.filter(function(x){ return x.side === 'E' && !x.alive && !x.escaped; }).length; bt.A.forEach(function(u){ var s = u.stats; if (!s || !E.heroById(D, u.id)) return; var t = S.runStats.by[u.id] || (S.runStats.by[u.id] = { dealt: 0, taken: 0, healed: 0, ults: 0 }); for (var k in t) t[k] += s[k] || 0; }); /* MVP 집계: 합성으로 사라진 영웅도 남음 */ }
     save(); // 경험치는 처치할 때마다 이미 더했어요
     var chestDone = !!(curEv && curEv.kind === 'chest' && E.chestReward), advanced = false;
