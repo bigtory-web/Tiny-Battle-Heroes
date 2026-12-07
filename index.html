@@ -1713,19 +1713,19 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 #field .unit.altar.used{filter:grayscale(.8) brightness(.6)}
 .hinfo .hi-skrow.pslocked{opacity:.5;filter:grayscale(1)}
 .hinfo .hi-rk{display:grid;gap:3px;padding:8px;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;flex:none}.hinfo .hi-ult{box-shadow:inset 0 0 0 1px #5d5470}.hinfo .hi-rkr{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:6px;font:600 10px var(--body);color:#a99f90}.hinfo .hi-rkr b{display:flex;gap:2px;min-width:0}.hinfo .hi-rkr b i{flex:0 0 7px;height:8px;background:#3a3446;box-shadow:inset 0 0 0 1px #17141d}.hinfo .hi-rkr b i.on{background:#ffd34d}.hinfo .hi-rkr em{font-style:normal;color:#f3e6c4}
-#rkWin .gobox{min-width:0;gap:8px;padding:12px 16px}#rkWin .rkbody{display:flex;gap:14px;align-items:center}
-#rkWin .rkhero{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:100px;font:600 12px var(--body);color:#f3e6c4}
+#rkWin .gobox{min-width:0;gap:12px;padding:18px 24px}#rkWin .rkbody{display:flex;gap:22px;align-items:center}
+#rkWin .rkhero{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:136px;font:600 14px var(--body);color:#f3e6c4}
 #rkWin .rkhero b{font-size:20px}
-#rkWin .rkfig{display:block;width:96px;height:96px}
+#rkWin .rkfig{display:block;width:128px;height:128px}
 #rkWin .rkfig .av{display:block;width:100%;height:100%;background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat;image-rendering:pixelated}
-#rkWin .rkcards{display:flex;flex-direction:column;gap:6px}
-#rkWin .rkult{font:400 14px var(--display);color:#ffd34d}
-#rkWin .rkc{display:flex;flex-direction:column;gap:3px;width:240px;padding:8px 10px;border:0;background:#2f2a3a;color:#f3e6c4;box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
+#rkWin .rkcards{display:flex;flex-direction:column;gap:10px;width:400px}
+#rkWin .rkult{font:400 18px var(--display);color:#ffd34d}#rkWin .rkdesc{padding:10px 12px;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;font:600 13px/1.6 var(--body);color:#f3e6c4;text-align:left;word-break:keep-all}
+#rkWin .rkc{display:flex;flex-direction:column;gap:6px;width:100%;padding:12px 14px;border:0;background:#2f2a3a;color:#f3e6c4;box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
 #rkWin .rkc:hover{box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #ffd34d}
-#rkWin .rkr{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:6px;text-align:left;font:600 11px var(--body);color:#8f879c}
+#rkWin .rkr{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:8px;text-align:left;font:600 13px var(--body);color:#8f879c}
 #rkWin .rkr.rkup{color:#f3e6c4}
 #rkWin .rkr em{font-style:normal}#rkWin .rkr em u{text-decoration:none;color:#9be37c;font-weight:800}
-#rkWin .rkbar{display:flex;gap:2px}#rkWin .rkbar i{flex:0 0 7px;height:8px;background:#4a4458;box-shadow:inset 0 0 0 1px #17141d}#rkWin .rkbar i.on{background:#ffd34d}#rkWin .rkbar i.nw{background:#9be37c}
+#rkWin .rkbar{display:flex;gap:2px}#rkWin .rkbar i{flex:0 0 11px;height:11px;background:#4a4458;box-shadow:inset 0 0 0 1px #17141d}#rkWin .rkbar i.on{background:#ffd34d}#rkWin .rkbar i.nw{background:#9be37c}
 .hinfo .pslock{font:600 10px var(--body);color:#ffd34d;margin-left:4px}
 #tab-shop .srow2.six{grid-template-columns:repeat(3,1fr)!important;grid-auto-rows:1fr}
 #tab-shop .stile.lockd{align-self:stretch;display:flex;align-items:center;justify-content:center;background:#241f2c;box-shadow:inset 0 0 0 2px #4a4358;cursor:default}
@@ -3828,7 +3828,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function rkShow(){ var w = $('rkWin'); if (!w || !w.hidden || bt) return; var u = (S.units || []).filter(function(x){ return x.rkPend && x.rkPend.length; })[0]; if (!u){ return; }
     var h = hero(u.id), p = u.rkPend[0], L = (D.skills || {}).rankLabels || {}, R = (h.ult || {}).ranks || {};
     /* 왼쪽 = 서 있는 영웅, 오른쪽 = 선택지를 위아래로, 선택지마다 칸 3개 게이지가 어떻게 바뀌는지 (2026-12-07 사용자) */
-    $('rkBody').innerHTML = '<div class="rkhero"><span class="rkfig trfig">' + av(u.id, u.star) + '</span><b>' + h.name + '</b><span style="color:' + HG(u.id, u.star).col + '">' + HG(u.id, u.star).name + '</span></div><div class="rkcards"><div class="rkult">' + ultName(h) + '</div>' + p.map(function(c, ci){
+    $('rkBody').innerHTML = '<div class="rkhero"><span class="rkfig trfig">' + av(u.id, u.star) + '</span><b>' + h.name + '</b><span style="color:' + HG(u.id, u.star).col + '">' + HG(u.id, u.star).name + '</span></div><div class="rkcards"><div class="rkult">' + ultName(h) + '</div><div class="rkdesc">' + ultDescFull(h, h.ult, ultK(h)) + '</div>' + p.map(function(c, ci){
       return '<button class="rkc" type="button" data-rk="' + ci + '">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, up = (u.rk && u.rk[k]) || 0, tot = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, n = k === c.key ? Math.min(c.n, tot - 1 - up) : 0, bar = '', d = E.rankValue(D, u.id, k, up + n) - E.rankValue(D, u.id, k, up);
         for (var x = 0; x < tot; x++) bar += '<i' + (x <= up ? ' class="on"' : x <= up + n ? ' class="nw"' : '') + '></i>';
         d = lb.unit === '%' ? Math.round(d * 100) + '%' : Math.round(d * 100) / 100 + lb.unit;
