@@ -911,7 +911,7 @@
   }
   // 룰렛 결과 칸 번호: player.lootWeight[레벨] 가중치로 뽑아요 (영웅·유물 = 등급 열, 골드·마나 = 골드 열). 표가 없으면 1/n
   function lootPick(data, keys, plv, rnd, gn, stars) { var W = gradeRow(data, 'lootWeight', gn, plv); /* gn = 스테이지(2026-11-27). 전리품은 자기 무게 표, 줄만 스테이지 */ if (!W) return Math.floor(rnd() * keys.length);
-    var w = keys.map(function (k) { var p = lootParse(k); return p.type === 'h' ? W[heroGradeAt(data, p.id, p.star || (stars && stars[keys.indexOf(k)])) - 1] : p.type === 's' ? W[skillGrade(data, p.id) - 1] : W[4]; }), t = w.reduce(function (a, b) { return a + b; }, 0), x = rnd() * t;
+    var w = keys.map(function (k) { var p = lootParse(k); return p.type === 'h' ? W[heroGradeAt(data, p.id, p.star || (stars && stars[keys.indexOf(k)])) - 1] : p.type === 's' ? W[skillGrade(data, p.id) - 1] : p.type === 'g' && data.player.lootGoldWeight != null ? data.player.lootGoldWeight : W[4]; }) /* 2026-12-07 골드 칸은 자기 무게 */, t = w.reduce(function (a, b) { return a + b; }, 0), x = rnd() * t;
     for (var i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
   // 전리품 다시 돌리기 비용 (k = 이번 판에서 이미 돌린 횟수, n = 이긴 스테이지 번호)
   // 룰렛 1번당 리셋 기회 (recruit.reroll.max[플레이어 레벨-1], 표가 짧으면 마지막 값). 표가 없으면 무제한
