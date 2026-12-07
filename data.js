@@ -857,7 +857,7 @@ IDLE_DATA.recruit.openBuildOut = [
 IDLE_DATA.recruit.openBuild = IDLE_DATA.heroes.filter(function (h) { return !h.mob && IDLE_DATA.recruit.openBuildOut.indexOf(h.id) < 0; }).map(function (h) { return h.id; });
 /* 2026-12-07 등장 풀 = 오픈 빌드(65 - 23 = 42명) (사용자: "풀도 23명으로"). 예전 2026-12-04 시험용 불·얼음만: heroes.filter(el === 'fire' || 'water') */
 /* 2026-12-07 테스트 제외: 직업마다 티어3 1명·티어1 1명, 이번 테스트 밸런스 보기용 (사용자: "티어 1과 3에서 1명씩 일단 이번 테스트에선 제외해줘", 고르기는 "네가 골라"). 오픈 빌드에는 남음 */
-IDLE_DATA.recruit.testOut = [ 'kraken','mudgolem', /* 기사 */ 'drum','dancer', /* 전사 */ 'succubus','horn', /* 서포터 */ 'necro','warlock', /* 마법사 */ 'shaman','cannon', /* 궁수 */ 'demonlord','assassin' /* 암살자 */ ];
+IDLE_DATA.recruit.testOut = [ 'kraken','mudgolem', /* 기사 */ 'drum','dancer', /* 전사 */ 'succubus','horn', /* 서포터 */ 'necro','warlock', /* 마법사 */ 'shaman','cannon', /* 궁수 */ 'demonlord','assassin' /* 암살자 */, /* 2026-12-07 2차: 직업마다 티어1 1명 더(사용자: "영웅수 1티어 1개식 테스트에서때고"). 고른 기준: 같은 궁극기 종류가 겹치는 쪽 */ 'bat' /* 마법사(낙뢰와 같은 연발) */, 'windlord' /* 궁수 */, 'nun' /* 서포터(숲의 노래와 같은 전체 회복) */, 'shield' /* 기사 */, 'squire' /* 전사(연쇄 처형과 같은 순간이동) */ ];
 IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.filter(function (id) { return IDLE_DATA.recruit.testOut.indexOf(id) < 0; });
 
 /* 2026-12-04 등급 한 칸 = 별 한 칸: 체력 ×1.8 · 공격 ×1.5씩(사용자: "일반 2성이면 고급 1성 정도는 되어야지" · "우선 그렇게맞춰보자"). 지금 능력치에 든 등급 한 칸 12%(1 · 1.12 · 1.24 · 1.36)는 빼고 곱함. 방어·공속은 그대로. 되돌리려면 이 줄 삭제 */
