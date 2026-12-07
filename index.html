@@ -1713,16 +1713,16 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 #field .unit.altar.used{filter:grayscale(.8) brightness(.6)}
 .hinfo .hi-skrow.pslocked{opacity:.5;filter:grayscale(1)}
 .hinfo .hi-rk{display:grid;gap:3px;padding:8px;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;flex:none}.hinfo .hi-ult{box-shadow:inset 0 0 0 1px #5d5470}.hinfo .hi-rkr{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:6px;font:600 10px var(--body);color:#a99f90}.hinfo .hi-rkr b{display:flex;gap:2px;min-width:0}.hinfo .hi-rkr b i{flex:0 0 7px;height:8px;background:#3a3446;box-shadow:inset 0 0 0 1px #17141d}.hinfo .hi-rkr b i.on{background:#ffd34d}.hinfo .hi-rkr em{font-style:normal;color:#f3e6c4}
-#rkWin .gobox{min-width:0;gap:12px;padding:18px 24px}#rkWin .rkbody{display:flex;gap:22px;align-items:center}
+#rkWin .gobox{min-width:0;gap:8px;padding:14px 18px}#rkWin .rkbody{display:flex;gap:16px;align-items:center}
 #rkWin .rkhero{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:136px;font:600 14px var(--body);color:#f3e6c4}
 #rkWin .rkhero b{font-size:20px}
 #rkWin .rkfig{display:block;width:128px;height:128px}
 #rkWin .rkfig .av{display:block;width:100%;height:100%;background-size:contain!important;background-position:50% 100%!important;background-repeat:no-repeat;image-rendering:pixelated}
-#rkWin .rkcards{display:flex;flex-direction:column;gap:10px;width:400px}
+#rkWin .rkcards{display:flex;flex-direction:column;gap:8px;width:590px}#rkWin .rkafter{grid-column:2;grid-row:1 / span 3;align-self:center;padding-left:12px;border-left:1px solid #5d5470;text-align:left;font:600 12px/1.5 var(--body);color:#c9bfae;word-break:keep-all}#rkWin .rkafter u{text-decoration:none;color:#9be37c;font-weight:800}
 #rkWin .rkult{font:400 18px var(--display);color:#ffd34d}#rkWin .rkdesc{padding:10px 12px;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;font:600 13px/1.6 var(--body);color:#f3e6c4;text-align:left;word-break:keep-all}
-#rkWin .rkc{display:flex;flex-direction:column;gap:6px;width:100%;padding:12px 14px;border:0;background:#2f2a3a;color:#f3e6c4;box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
+#rkWin .rkc{display:grid;grid-template-columns:268px 1fr;align-items:center;column-gap:12px;row-gap:4px;width:100%;padding:10px 12px;border:0;background:#2f2a3a;color:#f3e6c4;box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
 #rkWin .rkc:hover{box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #ffd34d}
-#rkWin .rkr{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:8px;text-align:left;font:600 13px var(--body);color:#8f879c}
+#rkWin .rkr{display:grid;grid-column:1;grid-template-columns:76px 1fr auto;align-items:center;gap:8px;text-align:left;font:600 13px var(--body);color:#8f879c}
 #rkWin .rkr.rkup{color:#f3e6c4}
 #rkWin .rkr em{font-style:normal}#rkWin .rkr em u{text-decoration:none;color:#9be37c;font-weight:800}
 #rkWin .rkbar{display:flex;gap:2px}#rkWin .rkbar i{flex:0 0 11px;height:11px;background:#4a4458;box-shadow:inset 0 0 0 1px #17141d}#rkWin .rkbar i.on{background:#ffd34d}#rkWin .rkbar i.nw{background:#9be37c}
@@ -3828,11 +3828,12 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function rkShow(){ var w = $('rkWin'); if (!w || !w.hidden || bt) return; var u = (S.units || []).filter(function(x){ return x.rkPend && x.rkPend.length; })[0]; if (!u){ return; }
     var h = hero(u.id), p = u.rkPend[0], L = (D.skills || {}).rankLabels || {}, R = (h.ult || {}).ranks || {};
     /* 왼쪽 = 서 있는 영웅, 오른쪽 = 선택지를 위아래로, 선택지마다 칸 3개 게이지가 어떻게 바뀌는지 (2026-12-07 사용자) */
-    $('rkBody').innerHTML = '<div class="rkhero"><span class="rkfig trfig">' + av(u.id, u.star) + '</span><b>' + h.name + '</b><span style="color:' + HG(u.id, u.star).col + '">' + HG(u.id, u.star).name + '</span></div><div class="rkcards"><div class="rkult">' + ultName(h) + '</div><div class="rkdesc">' + ultDescFull(h, h.ult, ultK(h)) + '</div>' + p.map(function(c, ci){
+    $('rkBody').innerHTML = '<div class="rkhero"><span class="rkfig trfig">' + av(u.id, u.star) + '</span><b>' + h.name + '</b><span style="color:' + HG(u.id, u.star).col + '">' + HG(u.id, u.star).name + '</span></div><div class="rkcards"><div class="rkult">' + ultName(h) + '</div><div class="rkdesc">' + ultTxt(h, ultK(h), u.rk) + '</div>' + p.map(function(c, ci){
+      var rk2 = {}; for (var q2 in u.rk) rk2[q2] = u.rk[q2]; rk2[c.key] = (rk2[c.key] || 0) + c.n;
       return '<button class="rkc" type="button" data-rk="' + ci + '">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, up = (u.rk && u.rk[k]) || 0, tot = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, n = k === c.key ? Math.min(c.n, tot - 1 - up) : 0, bar = '', d = E.rankValue(D, u.id, k, up + n) - E.rankValue(D, u.id, k, up);
         for (var x = 0; x < tot; x++) bar += '<i' + (x <= up ? ' class="on"' : x <= up + n ? ' class="nw"' : '') + '></i>';
         d = lb.unit === '%' ? Math.round(d * 100) + '%' : Math.round(d * 100) / 100 + lb.unit;
-        return '<span class="rkr' + (n ? ' rkup' : '') + '"><span>' + lb.name + '</span><span class="rkbar">' + bar + '</span><em>' + rkFmt(u, u.id, k, up) + (n ? ' <u>' + (d.charAt(0) === '-' ? '' : '+') + d + '</u>' : '') + '</em></span>'; }).join('') + '</button>'; }).join('') + '</div>'; w.hidden = false; }
+        return '<span class="rkr' + (n ? ' rkup' : '') + '"><span>' + lb.name + '</span><span class="rkbar">' + bar + '</span><em>' + rkFmt(u, u.id, k, up) + (n ? ' <u>' + (d.charAt(0) === '-' ? '' : '+') + d + '</u>' : '') + '</em></span>'; }).join('') + '<span class="rkafter">' + ultDiff(ultTxt(h, ultK(h), u.rk), ultTxt(h, ultK(h), rk2)) + '</span></button>'; }).join('') + '</div>'; w.hidden = false; }
   $('rkBody').addEventListener('click', function(e){ var b = e.target.closest('[data-rk]'); if (!b) return; var u = (S.units || []).filter(function(x){ return x.rkPend && x.rkPend.length; })[0]; if (!u) return; E.rankPick(D, u, +b.dataset.rk); save(); $('rkWin').hidden = true; renderForm(); });
   function renderForm(){
     fitUnit(); setTimeout(rkShow, 700);
@@ -4316,6 +4317,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return (PS.desc || '').replace('{v}', Math.round(v * 100)).replace('{n}', Math.round(v)); }
   var BOLT = '<svg class="mpbolt" viewBox="0 0 7 11" shape-rendering="crispEdges"><path fill="#ffd34d" stroke="#17141d" stroke-width="1" paint-order="stroke" d="M3 0h4L5 4h2L2 11l1-5H0z"/></svg>'; /* 마나(에너지) 번개 (2026-11-26 사용자) */
   function skRow(frame, name, lv, desc, num, numCls){ return '<div class="hi-ult hi-skrow">' + frame + '<div class="hi-skt"><div class="hi-skh"><b>' + name + '</b>' + (num ? '<i class="hi-num ' + (numCls || 'mp') + '">' + (!numCls && /^\d+$/.test(num) ? BOLT : '') + num + '</i>' : '') + '</div>' + (desc ? '<div class="hi-skd">' + desc + '</div>' : '') + '</div></div>'; }
+  function ultTxt(hh, k, rk){ return hh.ult && hh.ult.ranks && E.ultDesc ? E.ultDesc(D, hh.id, rk) : ultDescFull(hh, hh.ult, k); } /* 오른 칸 값으로 채운 설명 (2026-12-07 기획 E.ultDesc) */
+  function ultDiff(a, b){ var old = a.match(/[0-9]+([.][0-9]+)?/g) || [], i = 0; return b.replace(/[0-9]+([.][0-9]+)?/g, function(n){ return n === old[i++] ? n : '<u>' + n + '</u>'; }); } /* 바뀐 숫자만 초록 */
   function rkFmt(unit, hid, key, n){ var lb = ((D.skills || {}).rankLabels || {})[key] || { name: key, unit: '' }, v = E.rankValue(D, hid, key, n); return lb.unit === '%' ? Math.round(v * 100) + '%' : Math.round(v * 100) / 100 + lb.unit; }
   function rankBars(U, unit, hid){ var R = U && U.ranks, L = (D.skills || {}).rankLabels || {}; if (!R) return ''; /* 궁극기 숫자 칸 그래프: 칸 수 = 최대까지 칸 + 1, 찬 칸 = 오른 칸 + 1 (2026-12-07 기획) */
     return '<div class="hi-rk">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, n = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, up = (unit && unit.rk && unit.rk[k]) || 0, c = ''; for (var i = 0; i < n; i++) c += '<i' + (i <= up ? ' class="on"' : '') + '></i>'; return '<div class="hi-rkr"><span>' + lb.name + '</span><b>' + c + '</b><em>' + rkFmt(unit, hid, k, up) + '</em></div>'; }).join('') + '</div>'; }
@@ -4331,7 +4334,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (!EL.pas) return ''; // 일반 등급은 스킬2가 없어요: 없는 효과는 보여 주지 않아요
     return skRow(skFrame(pasIcon(P.kind), HG(id).col), PS.name, EL.pas, short ? '' : pasDesc(id, EL.pas)); }
   function trRows(unit){ var GE = D.gradeEffects || {}; return E.unitSkills(D, unit).map(function(s){ var sh = hero(s.from), U2 = sh.ult; if (!U2) return '';
-      return skRow(skFrame(ultIconEl(sh), HG(s.from).col), ultName(sh) + (s.main ? '' : ' <small class="trtag">초월</small>'), s.lv, ultDescFull(sh, U2, (1 + (GE.ultPer || 0) * (s.lv - 1)) * (s.main ? ultK(sh) : 1)), ultNum(U2, hero(unit.id))) + (s.main ? rankBars(U2, unit, s.from) : ''); }).join(''); }
+      return skRow(skFrame(ultIconEl(sh), HG(s.from).col), ultName(sh) + (s.main ? '' : ' <small class="trtag">초월</small>'), s.lv, (s.main ? ultTxt(sh, (1 + (GE.ultPer || 0) * (s.lv - 1)) * ultK(sh), unit.rk) : ultDescFull(sh, U2, 1 + (GE.ultPer || 0) * (s.lv - 1))), ultNum(U2, hero(unit.id))) + (s.main ? rankBars(U2, unit, s.from) : ''); }).join(''); }
   var NOHIT_ULT = { taunt: 1, teamShield: 1, healAll: 1, haste: 1, teamDefUp: 1, defUp: 1, healPctAll: 1, selfHeal: 1, chillEnergy: 1 }; // 적을 맞히지 않는 스킬: 가장 가까운 적(불·얼음·어둠)이나 자기(숲·빛)에 한 번
   function elSkillText(el, kind){ var F = (D.elementFx || {})[el]; if (!F) return ''; var nh = !!NOHIT_ULT[kind];
     var who = nh ? '가장 가까운 적' : '맞은 적';
@@ -4375,7 +4378,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
       '<div class="hi-tags">' + (h.mob ? '' : grTag(id, st)) + tagHtml(hT, true) + '</div></div></div>' +
       (function(){ var d = foe ? null : formDiff(unit), k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
-      (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h)), ultNum(U, h)) + rankBars(U, unit, h.id)) +
+      (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultTxt(h, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h), unit && unit.rk), ultNum(U, h)) + rankBars(U, unit, h.id)) +
       pasLine(id, false, foe ? st : (unit ? unit.star : st));
   }
   // 전투 중 정보: 엔진 유닛의 지금 값 (체력·공격·방어·간격·보호막·에너지, 효과 레벨)
@@ -4391,7 +4394,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id, foe ? u.star : st).col + '">' + av(u.id, foe ? u.star : st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
       (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + grTag(u.id, foe ? u.star : st) + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
-      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultDescFull(h, U, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h)), ultNum(U, h)) + rankBars(U, u, h.id) +
+      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultTxt(h, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h), u.rk), ultNum(U, h)) + rankBars(U, u, h.id) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
       (h.passive && h.passive.kind !== 'none' && PS && u.pasLv ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
       (u.side === 'A' && u.slot != null ? padRow(padOf(S.team[u.slot])) : '') +
