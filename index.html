@@ -3617,7 +3617,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
         own = cur.filter(function(h){ return owns(h.id); }).length, all = cur.length,
         cell = function(h){ var o = owns(h.id); return '<button class="cdxc' + (o ? ' own' : ' unk') + (cdxSel === 'h:' + h.id ? ' sel' : '') + '" data-cdx="h:' + h.id + '" style="--el:' + ELC[h.el] + ';--gcol:' + HG(h.id).col + '"><span class="cdxp hic" style="--hg:' + HG(h.id).col + '">' + avO(h.id) + '</span><b>' + h.name + '</b>' + (h.alias ? '<i class="alias">' + h.alias + '</i>' : '') + (teamHasId(h.id) ? '<em>출전</em>' : '') + '</button>'; };
       var cq = qCss(100, 66); $('hlist').style.setProperty('--cdq', cq.css + 'px'); OUTLN = cq.k;
-      html = '<div class="cdxcount">영웅 ' + own + ' / ' + all + ' (사용 ' + cur.filter(inPool).length + ' · 사용 안 함 ' + cur.filter(function(h){ return !inPool(h); }).length + ')' + (filter !== 'all' ? ' · 걸린 ' + (top.length + low.length + off.length) + '명 (사용 ' + top.length + ' · 사용 안 함 ' + (low.length + off.length) + ')' : '') + '</div><div class="cdxgrid hg">' + top.map(cell).join('') + '</div>' +
+      html = '<div class="cdxcount">영웅 ' + own + ' / ' + all + ' (사용 ' + cur.filter(inPool).length + ' · 사용 안 함 ' + cur.filter(function(h){ return !inPool(h); }).length + ')' + (filter !== 'all' ? ' · 걸린 ' + (top.length + low.length + off.length) + '명 (사용 ' + top.length + ' · 사용 안 함 ' + (low.length + off.length) + ')' : '') + '</div>' + (top.length ? '<div class="cdxsec">사용 중인 영웅 <small>지금 게임에 나와요</small></div>' : '') + '<div class="cdxgrid hg">' + top.map(cell).join('') + '</div>' +
         (low.length ? '<div class="cdxsec">안 쓰는 영웅 <small>지금 게임에는 나오지 않아요</small></div><div class="cdxgrid hg">' + low.map(cell).join('') + '</div>' : '') +
         (off.length ? '<div class="cdxsec">사용 안 할 영웅 <small>오픈 빌드에는 나오지 않아요</small></div><div class="cdxgrid hg">' + off.map(cell).join('') + '</div>' : '');
       OUTLN = 0; /* 바로 되돌려야 함: 늦게 되돌리면 뒤이어 그리는 전장 아군이 도감 배율로 만들어져 깨짐 (2026-11-26) */
@@ -3715,9 +3715,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // ───── 편성 화면 ─────
   // 편성 전장의 그림 크기 = 전장 폭 × 108/480 (전투 캔버스와 같은 배율)
   // 캐릭터 크기 배율 (도구 화면에서 조절, 100% = 79 논리 px = 36px 그림 × 2.2)
-  function uScale(){ return (S.ui && S.ui.unitScale) || 0.9; } // 기본 캐릭터 크기 90% (2026-12-07 사용자: "90%로", 예전 110%: 2026-11-25 80%에서 110%로)
+  function uScale(){ return (S.ui && S.ui.unitScale) || 0.8; } // 기본 캐릭터 크기 80% (2026-12-07 사용자: 전투 화면 캐릭터 좀 작게 → 80%) 이전 90%: (2026-12-07 사용자: "90%로", 예전 110%: 2026-11-25 80%에서 110%로)
   (function(){ if (S && S.ui && !S.ui.kReset){ delete S.ui.unitPct; delete S.ui.unitK; S.ui.kReset = 1; } })(); /* 새 기본 크기: 한 번만 눌러 본 크기 설정을 지움 */
-  (function(){ if (S && S.ui){ if (S.ui.unitScale === 0.8 && !S.ui.us110) delete S.ui.unitScale; S.ui.us110 = 1; if (S.ui.unitScale === 1.1 && !S.ui.us90) delete S.ui.unitScale; S.ui.us90 = 1; } })(); /* 예전 기본값 1.1이 저장돼 있으면 한 번만 새 기본값 90%로 */ /* 예전 기본값 0.8이 저장돼 있으면 한 번만 새 기본값 110%로 */
+  (function(){ if (S && S.ui){ if (S.ui.unitScale === 0.8 && !S.ui.us110) delete S.ui.unitScale; S.ui.us110 = 1; if (S.ui.unitScale === 1.1 && !S.ui.us90) delete S.ui.unitScale; S.ui.us90 = 1; if (S.ui.unitScale === 0.9 && !S.ui.us80) delete S.ui.unitScale; S.ui.us80 = 1; } })(); /* 예전 기본값 1.1이 저장돼 있으면 한 번만 새 기본값 90%로 */ /* 예전 기본값 0.8이 저장돼 있으면 한 번만 새 기본값 110%로 */
   function drawDais(c, x, foot, w, pal){ // 윗면 가운데가 foot에 오는 타원형 단상
     pal = pal || { rim: '#e9c46a', top: '#4a4258', top2: '#5d5470', side: '#2a2533', hi: '#ffd98a' };
     var hw = w / 2, P = [.55, .8, .93, 1, 1, .93, .8, .55], rh = 2, top = foot - P.length; x = Math.round(x);
@@ -5801,7 +5801,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function renderUnitScale(){ var v = uScale(); $('usVal').textContent = Math.round(v * 100) + '%'; $('usDown').disabled = v <= .7; $('usUp').disabled = v >= 1.5; }
   $('usDown').addEventListener('click', function(){ setUnitScale(uScale() - .1); });
   $('usUp').addEventListener('click', function(){ setUnitScale(uScale() + .1); });
-  $('usReset').addEventListener('click', function(){ setUnitScale(.9); });
+  $('usReset').addEventListener('click', function(){ setUnitScale(.8); });
   // 도구: 플레이어 레벨만 바꿔요 (경험치를 그 레벨 시작값으로). 등급 확률은 읽기 전용
   function plMax(){ return D.player ? D.player.need.length + 1 : 1; }
   function setPlv(lv){ if (!D.player) return; lv = Math.max(1, Math.min(plMax(), lv)); var xp = 0; for (var i = 0; i < lv - 1; i++) xp += D.player.need[i]; S.xp = xp;
