@@ -215,3 +215,10 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   for(const id of D.recruit.pool) assert.ok(!/\{\w+\}/.test(D.heroes.find(h=>h.id===id).ult.desc),id+' 설명에 틀 글자 없음');
   console.log('ok ult desc');
 }
+// 2026-12-07 둘째 궁극기(ult2) 견본: 풀 영웅마다 있고, 칸 3개·설명 채움, 궁극기로 바꿔 끼워도 전투가 끝까지 돎
+{
+  for(const id of D.recruit.pool){ const h=D.heroes.find(x=>x.id===id), U=h.ult2; assert.ok(U&&U.name,id+' ult2'); assert.strictEqual(Object.keys(U.ranks).length,3,id+' ult2 칸 3개'); assert.ok(!/\{\w+\}/.test(U.desc),id+' ult2 설명');
+    for(const k in U.ranks) assert.ok(D.skills.rankLabels[k],id+' 칸 이름 '+k);
+    const o=h.ult; h.ult=U; try{ const b=E.createBattle(D,[{id,slot:0,level:1}],[{id:'knight',slot:0,level:1},{id:'wolf',slot:1,level:1}],{seed:3}); let g=0; while(!b.result&&g++<200000) b.step(); assert.ok(b.result,id+' ult2 전투 끝남'); } finally { h.ult=o; } }
+  console.log('ok ult2');
+}
