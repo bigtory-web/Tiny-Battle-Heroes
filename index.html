@@ -3400,6 +3400,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       if (S.offer && !rl.querySelector(".rbox").classList.contains("spin")) showOffer(S.offer);
       if (S.pending) setRoulPhase(); } // 고르기 칸 얼굴도 그림으로 다시
   }, 60); }
+  /* 개체마다 궁극기가 둘 중 하나(u.alt = 둘째 궁극기 ult2). 아이콘 그림은 아직 원래 것을 씀 (2026-12-08 기획 c6ff40b4) */
+  function VH(hh, alt){ if (!alt || !hh || !hh.ult2) return hh; var c = {}; for (var k in hh) c[k] = hh[k]; c.ult = E.heroUlt(hh, true); c.ultName = hh.ult2.name; c.alt = true; return c; }
   function ultName(h){ return h.ultName || (h.ult.kind === 'aoe' ? (AOEN[h.id] || '광역') : ULTN[h.ult.kind]); }
   // 궁극기 아이콘: img/p/ult_<영웅 id>.png (24px → 2배 48px). 없으면 종류별 이모지
   var ULTIMG = {}, ULTEMO = { taunt: '😠', teamShield: '🛡️', strike: '⚔️', multi: '🗡️', backstab: '🗡️', snipe: '🎯', aoe: '💥', chain: '⚡', healAll: '💚', haste: '🥁',
@@ -3544,7 +3546,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, 1800); }
   function myIds(){ return (S.units || []).map(function(u){ return u.id; }); } // 내 영웅 태그에 맞는 유물이 더 잘 나오게
   function teamSpec(){ return S.team.map(function(uid, slot){ var u = uid && U(uid); if (!u) return null; var ci = cellIdx(u.uid), sp = { id: u.id, level: lvOf(u.id), star: u.star, slot: ci >= 0 ? ci : slot, tuid: u.uid, mul: gmul(u.star, u.id) }, pp = (S.pos || {})[u.uid]; // slot = 선 칸 번호 (열·앞줄 판정)
-    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; }
+    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; sp.alt = bs.alt; }
     if (pp){ sp.x = pp.x; sp.y = pp.y; } return sp; }).filter(Boolean); }
   function pow(h, lv, mul){ var gr = 1 + D.growth.perLevel * (lv - 1), m = mul || {}; return Math.sqrt(h.hp * gr * (m.hp || 1) * h.atk * gr * (m.atk || 1) / h.interval); }
   function powerU(u){ return Math.round(pow(hero(u.id), lvOf(u.id), gmul(u.star, u.id))); }
@@ -3827,11 +3829,11 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   /* 티어가 오를 때 고르는 칸 카드 (2026-12-07 기획: 왼쪽 영웅, 오른쪽 카드 2장, 하나 고르면 그 칸이 오름) */
   function rkShow(){ var w = $('rkWin'); if (!w || !w.hidden || bt) return; var u = (S.units || []).filter(function(x){ return x.rkPend && x.rkPend.length; })[0]; if (!u){ return; }
     if (['roul', 'chestPop', 'mimicPop', 'mobLoot', 'bagOver', 'evWin', 'res', 'resPop', 'trWin'].some(function(id){ var x = $(id); return x && !x.hidden && x.getClientRects().length > 0; })){ clearTimeout(rkShow.t); rkShow.t = setTimeout(rkShow, 500); return; } /* 다른 팝업(보상 룰렛 등)이 닫힌 뒤에 */
-    var h = hero(u.id), p = u.rkPend[0], L = (D.skills || {}).rankLabels || {}, R = (h.ult || {}).ranks || {};
+    var h = VH(hero(u.id), u.alt), p = u.rkPend[0], L = (D.skills || {}).rankLabels || {}, R = (h.ult || {}).ranks || {};
     /* 왼쪽 = 서 있는 영웅, 오른쪽 = 선택지를 위아래로, 선택지마다 칸 3개 게이지가 어떻게 바뀌는지 (2026-12-07 사용자) */
     $('rkBody').innerHTML = '<div class="rkhero"><span class="rkstage"><span class="rkfig trfig">' + av(u.id, u.star) + '</span><span class="rkicon">' + skFrame(ultIconEl(h), HG(u.id, u.star).col) + '</span></span><b>' + h.name + (h.alias ? ' <i>' + h.alias + '</i>' : '') + '</b>' + grTag(u.id, u.star) + '</div><div class="rkcards"><div class="rkult">' + ultName(h) + '</div>' + p.map(function(c, ci){
       var rk2 = {}; for (var q2 in u.rk) rk2[q2] = u.rk[q2]; rk2[c.key] = (rk2[c.key] || 0) + c.n;
-      return '<button class="rkc" type="button" data-rk="' + ci + '">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, up = (u.rk && u.rk[k]) || 0, tot = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, n = k === c.key ? Math.min(c.n, tot - 1 - up) : 0, bar = '', d = E.rankValue(D, u.id, k, up + n) - E.rankValue(D, u.id, k, up);
+      return '<button class="rkc" type="button" data-rk="' + ci + '">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, up = (u.rk && u.rk[k]) || 0, tot = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, n = k === c.key ? Math.min(c.n, tot - 1 - up) : 0, bar = '', d = E.rankValue(D, u.id, k, up + n, u.alt) - E.rankValue(D, u.id, k, up, u.alt);
         for (var x = 0; x < tot; x++) bar += '<i' + (x <= up ? ' class="on"' : x <= up + n ? ' class="nw"' : '') + '></i>';
         d = lb.unit === '%' ? Math.round(d * 100) + '%' : Math.round(d * 100) / 100 + lb.unit;
         return '<span class="rkr' + (n ? ' rkup' : '') + '"><span>' + lb.name + '</span><span class="rkbar">' + bar + '</span><em>' + rkFmt(u, u.id, k, up) + (n ? ' <u>' + (d.charAt(0) === '-' ? '' : '+') + d + '</u>' : '') + '</em></span>'; }).join('') + '<span class="rkafter">' + ultDiff(ultTxt(h, ultK(h), u.rk), ultTxt(h, ultK(h), rk2)) + '</span></button>'; }).join('') + '</div>'; w.hidden = false; var rs = w.querySelector('.rkstage'); pedestal(rs, HG(u.id, u.star).col); rs.style.setProperty('--P', '1.5px'); }
@@ -4318,9 +4320,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return (PS.desc || '').replace('{v}', Math.round(v * 100)).replace('{n}', Math.round(v)); }
   var BOLT = '<svg class="mpbolt" viewBox="0 0 7 11" shape-rendering="crispEdges"><path fill="#ffd34d" stroke="#17141d" stroke-width="1" paint-order="stroke" d="M3 0h4L5 4h2L2 11l1-5H0z"/></svg>'; /* 마나(에너지) 번개 (2026-11-26 사용자) */
   function skRow(frame, name, lv, desc, num, numCls){ return '<div class="hi-ult hi-skrow">' + frame + '<div class="hi-skt"><div class="hi-skh"><b>' + name + '</b>' + (num ? '<i class="hi-num ' + (numCls || 'mp') + '">' + (!numCls && /^\d+$/.test(num) ? BOLT : '') + num + '</i>' : '') + '</div>' + (desc ? '<div class="hi-skd">' + desc + '</div>' : '') + '</div></div>'; }
-  function ultTxt(hh, k, rk){ return hh.ult && hh.ult.ranks && E.ultDesc ? E.ultDesc(D, hh.id, rk) : ultDescFull(hh, hh.ult, k); } /* 오른 칸 값으로 채운 설명 (2026-12-07 기획 E.ultDesc) */
+  function ultTxt(hh, k, rk, alt){ return hh.ult && hh.ult.ranks && E.ultDesc ? E.ultDesc(D, hh.id, rk, alt || hh.alt) : ultDescFull(hh, hh.ult, k); } /* 오른 칸 값으로 채운 설명 (2026-12-07 기획 E.ultDesc) */
   function ultDiff(a, b){ var old = a.match(/[0-9]+([.][0-9]+)?/g) || [], i = 0; return b.replace(/[0-9]+([.][0-9]+)?/g, function(n){ return n === old[i++] ? n : '<u>' + n + '</u>'; }); } /* 바뀐 숫자만 초록 */
-  function rkFmt(unit, hid, key, n){ var lb = ((D.skills || {}).rankLabels || {})[key] || { name: key, unit: '' }, v = E.rankValue(D, hid, key, n); return lb.unit === '%' ? Math.round(v * 100) + '%' : Math.round(v * 100) / 100 + lb.unit; }
+  function rkFmt(unit, hid, key, n){ var lb = ((D.skills || {}).rankLabels || {})[key] || { name: key, unit: '' }, v = E.rankValue(D, hid, key, n, unit && unit.alt); return lb.unit === '%' ? Math.round(v * 100) + '%' : Math.round(v * 100) / 100 + lb.unit; }
   function rankBars(U, unit, hid){ var R = U && U.ranks, L = (D.skills || {}).rankLabels || {}; if (!R) return ''; /* 궁극기 숫자 칸 그래프: 칸 수 = 최대까지 칸 + 1, 찬 칸 = 오른 칸 + 1 (2026-12-07 기획) */
     return '<div class="hi-rk">' + Object.keys(R).map(function(k){ var q = R[k], lb = L[k] || { name: k, unit: '' }, n = Math.round(Math.abs((q.max - q.base) / q.per)) + 1, up = (unit && unit.rk && unit.rk[k]) || 0, c = ''; for (var i = 0; i < n; i++) c += '<i' + (i <= up ? ' class="on"' : '') + '></i>'; return '<div class="hi-rkr"><span>' + lb.name + '</span><b>' + c + '</b><em>' + rkFmt(unit, hid, k, up) + '</em></div>'; }).join('') + '</div>'; }
   function ultK(hh){ return (((D.battle || {}).ultPower || {})[hh.job] || 1) * (hh.ultPow || 1); } /* 직업별 × 영웅별 궁극기 위력. 초월로 얹힌 스킬에는 엔진이 안 곱해서 안 씀 (2026-11-28) */
@@ -4334,7 +4336,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var PS = (D.passives || {})[P.kind] || { name: P.kind };
     if (!EL.pas) return ''; // 일반 등급은 스킬2가 없어요: 없는 효과는 보여 주지 않아요
     return skRow(skFrame(pasIcon(P.kind), HG(id).col), PS.name, EL.pas, short ? '' : pasDesc(id, EL.pas)); }
-  function trRows(unit){ var GE = D.gradeEffects || {}; return E.unitSkills(D, unit).map(function(s){ var sh = hero(s.from), U2 = sh.ult; if (!U2) return '';
+  function trRows(unit){ var GE = D.gradeEffects || {}; return E.unitSkills(D, unit).map(function(s){ var sh = s.main ? VH(hero(s.from), unit.alt) : hero(s.from), U2 = sh.ult; if (!U2) return '';
       return skRow(skFrame(ultIconEl(sh), HG(s.from).col), ultName(sh) + (s.main ? '' : ' <small class="trtag">초월</small>'), s.lv, (s.main ? ultTxt(sh, (1 + (GE.ultPer || 0) * (s.lv - 1)) * ultK(sh), unit.rk) : ultDescFull(sh, U2, 1 + (GE.ultPer || 0) * (s.lv - 1))), ultNum(U2, hero(unit.id))) + (s.main ? rankBars(U2, unit, s.from) : ''); }).join(''); }
   var NOHIT_ULT = { taunt: 1, teamShield: 1, healAll: 1, haste: 1, teamDefUp: 1, defUp: 1, healPctAll: 1, selfHeal: 1, chillEnergy: 1 }; // 적을 맞히지 않는 스킬: 가장 가까운 적(불·얼음·어둠)이나 자기(숲·빛)에 한 번
   function elSkillText(el, kind){ var F = (D.elementFx || {})[el]; if (!F) return ''; var nh = !!NOHIT_ULT[kind];
@@ -4373,7 +4375,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function grTag(id, st){ var g = HG(id, st); return '<span class="htag grade" style="--tc:' + g.col + '">' + g.name + '</span>'; }
   function infoHtml(id, lv, st, mul, foe, noStar, unit){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
-    var h = hero(id), hT = padAdd(h, unit && padOf(unit.uid));
+    var h = VH(hero(id), unit && unit.alt), hT = padAdd(h, unit && padOf(unit.uid));
     var gr = 1 + D.growth.perLevel * (lv - 1), mh = (mul && mul.hp) || 1, ma = (mul && mul.atk) || 1, U = h.ult, P = h.passive;
 
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
@@ -4395,7 +4397,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id, foe ? u.star : st).col + '">' + av(u.id, foe ? u.star : st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
       (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + grTag(u.id, foe ? u.star : st) + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
-      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultTxt(h, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h), u.rk), ultNum(U, h)) + rankBars(U, u, h.id) +
+      skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultTxt(h, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h), u.rk, u.alt), ultNum(U, h)) + rankBars(U, u, h.id) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
       (h.passive && h.passive.kind !== 'none' && PS && u.pasLv ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
       (u.side === 'A' && u.slot != null ? padRow(padOf(S.team[u.slot])) : '') +
