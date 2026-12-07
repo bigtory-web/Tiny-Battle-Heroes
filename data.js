@@ -864,7 +864,7 @@ IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.filter(function (id) { retu
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
 
 /* 2026-12-04 시험용 등장 유물: 화상·냉기 쪽만(서리 바람·불붙은 창끝·불화살촉·인간의 횃불·불씨·서리 손아귀). 보호막·표식·가속·속성 수 유물은 안 나옴(사용자: "지금 2개로만일단해볼까?" → "응 그렇게하자."). 되돌리려면 이 줄 삭제 */
-IDLE_DATA.skills.pool = ['frost', 'burnfront', 'burnarcher', 'burnhuman', 'kindle', 'rime'];
+IDLE_DATA.skills.pool = ['frost', 'kindle', 'rime']; /* 2026-12-07 아이콘이 이모지(임시)인 불붙은 창끝·불화살촉·인간의 횃불 뺌(사용자: "아이콘 임시로한 유물 일단 제거.해주고."). 되돌리려면 'burnfront', 'burnarcher', 'burnhuman' 다시 넣기 */
 
 /* 2026-12-07 등급 이름은 heroGrades 한 곳에서만 정해요. 글에는 {g1}~{g4}로 쓰면 여기서 그 이름으로 바뀌어요 (사용자: "맞춰서 수정되도록 규칙화해줘") */
 (function fillGrade(o) { for (var k in o) { if (typeof o[k] === 'string') o[k] = o[k].replace(/\{g([1-4])\}/g, function (m, n) { return IDLE_DATA.heroGrades[n].name; }); else if (o[k] && typeof o[k] === 'object') fillGrade(o[k]); } })(IDLE_DATA);
