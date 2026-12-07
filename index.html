@@ -4330,7 +4330,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function ultNum(U, hh){ if (!U) return ''; var t = U.trig; if (t) return t.kind === 'start' ? '전투 시작' : t.kind === 'struck' ? '맞기 ' + t.n + '번' : t.kind === 'hits' ? '평타 ' + t.n + '번' : ''; return String(hh.ultCost || ((D.battle || {}).energyCost || {})[hh.job] || (D.battle || {}).energyMax || 100); } /* 영웅별 ultCost가 먼저(2026-11-28) */ /* 직업별(2026-11-28 기사 90·서포터 130). 궁극기에 필요한 에너지 (발동형은 조건) */
   function skFrame(inner, col, cover, flash){ return '<span class="skf' + (flash ? ' flash' : '') + '" style="--gc:' + col + '">' + inner + (cover != null ? '<i class="ulcd" style="--k:' + Math.max(0, Math.min(1, cover)).toFixed(3) + '"></i>' : '') + '</span>'; }
   function pasIcon(kind){ return kind ? '<span class="pasc"><img class="pasi" src="img/p/pas_' + kind + '.png" alt="" onerror="this.outerHTML=&quot;<b class=pasx>✦</b>&quot;"></span>' : ''; }
-  function pasLine(id, short, star){ var h = hero(id), P = h.passive, PO = (D.gradeEffects || {}).passiveOn; /* star: 그 영웅의 성급 (모르면 잠긴 줄) */
+  function pasLine(id, short, star, dex){ var h = hero(id), P = h.passive, PO = (D.gradeEffects || {}).passiveOn; if (PO && PO.off && !dex) return ''; /* 각성 끔 = 도감에만 보임 (2026-12-08 사용자) */ /* star: 그 영웅의 성급 (모르면 잠긴 줄) */
     if (PO){ var PS0 = P && P.kind !== 'none' && (D.passives || {})[P.kind]; if (!PS0 || CG(id, 4) < PO.grade) return ''; var on = CG(id, star) >= PO.grade;
       var row = skRow(skFrame(pasIcon(P.kind), HG(id).col), PS0.name + ' <small class="trtag">각성</small>' + (on ? '' : ' <small class="pslock">' + GR(PO.grade).name + '</small>'), 1, short ? '' : pasDesc(id, 1)); return on ? row : row.replace('hi-skrow', 'hi-skrow pslocked'); }
     var EL = E.effectLevels(D, id); if (!P || !EL.pas) return ''; /* 패시브 레벨 0 = 전투에서 안 씀 → 안 보여요 */
@@ -4375,7 +4375,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function formDiff(unit){ if (bt || !unit || S.team.indexOf(unit.uid) < 0) return null; var sp = teamSpec().filter(function(t){ return t && t.tuid === unit.uid; })[0], w = sp && formBattle(), p = sp && formBattle(true); if (!w || !p) return null; var f = function(b){ var u = b.A.filter(function(a){ return a.slot === sp.slot; })[0]; return u && b.stats(u.uid); }, x = f(w), q = f(p); return x && q ? stDiff(x, q) : null; }
   function grTag(id, st){ var g = HG(id, st); return '<span class="htag grade" style="--tc:' + g.col + '">' + g.name + '</span>'; }
   var cdxSk = 1; /* 도감 스킬 탭: 1 궁극기, 2 둘째 궁극기, 3 각성. 없는 것은 회색 (2026-12-08 사용자) */
-  function cdxSkills(id, ultRow){ var h = hero(id), pas = pasLine(id, false, 1), has = [1, !!h.ult2, !!pas], n = has[cdxSk - 1] ? cdxSk : 1;
+  function cdxSkills(id, ultRow){ var h = hero(id), pas = pasLine(id, false, 1, true), has = [1, !!h.ult2, !!pas], n = has[cdxSk - 1] ? cdxSk : 1;
     return '<div class="cdxtabs sktabs">' + has.map(function(on, i){ return '<button type="button" data-sk="' + (i + 1) + '"' + (i + 1 === n ? ' class="on"' : '') + (on ? '' : ' disabled') + '>' + (i + 1) + '</button>'; }).join('') + '</div>' + (n === 3 ? pas : ultRow(VH(h, n === 2))); }
   function infoHtml(id, lv, st, mul, foe, noStar, unit){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
@@ -4404,7 +4404,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
       skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultTxt(h, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h), u.rk, u.alt), ultNum(U, h)) + rankBars(U, u, h.id) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
-      (h.passive && h.passive.kind !== 'none' && PS && u.pasLv ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
+      (h.passive && h.passive.kind !== 'none' && PS && u.pasLv && !(GE.passiveOn || {}).off ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
       (u.side === 'A' && u.slot != null ? padRow(padOf(S.team[u.slot])) : '') +
       '<div class="hi-hint">빈 곳을 누르면 닫혀요</div>';
   }
