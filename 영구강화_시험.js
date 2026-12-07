@@ -208,3 +208,10 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.strictEqual(E.rankValue(D,'candle','dmg',99),1.79,'최대에서 멈춤');
   console.log('ok rank cards');
 }
+{ /* 2026-12-07 칸 따라 바뀌는 설명 */
+  const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
+  assert.strictEqual(E.ultDesc(D,'candle',{targets:2,dmg:1}),'가까운 적 5명에게 공격력 99% 피해를 주고, 화상(총 공격력 40%)을 입힌다.');
+  assert.strictEqual(E.ultDesc(D,'candle'),D.heroes.find(h=>h.id==='candle').ult.desc);
+  for(const id of D.recruit.pool) assert.ok(!/\{\w+\}/.test(D.heroes.find(h=>h.id===id).ult.desc),id+' 설명에 틀 글자 없음');
+  console.log('ok ult desc');
+}
