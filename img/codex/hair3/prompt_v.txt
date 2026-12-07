@@ -1,0 +1,10 @@
+Two images are attached, game pixel art enlarged 8 times (every 8x8 block is one sprite pixel).
+Image 1 is the BASE: a bald bear-eared girl warrior. Image 2 is the same girl with her ORIGINAL hair: this is the hair FEELING to aim for.
+Use them as reference images for your image generation tool, generate ONE new image and save it as img/codex/hair3/v_src.png (save it even if the size differs slightly).
+Put new hair on image 1's head: SHORT FLUFFY CURLY hair, ending around chin height, like soft bear fur.
+- The curly feeling comes from the OUTLINE: 5 or 6 big rounded curl tufts bulging outward around the head, clearly bumpy silhouette.
+- Side hair on both sides curves like parentheses ( ) around the face and curls inward at the chin.
+- BANGS: exactly 3 big separate locks with pointed tips and clear notches between them, a little forehead skin visible in the notches; the lock tips reach down to different heights. NOT a straight bowl cut, no flat horizontal bang edge. Bangs never cover the eyes or brows.
+- VERY FEW inner lines: only short lines between the big clumps, no thin strand lines.
+Hair colouring: flat THREE colours only in big chunks: light #e07838 as one bold highlight band on the top going down to the right at about 30 degrees, middle #aa4b29 for most, dark #7c2e1a for undersides and the gaps between clumps. Inner boundaries use #7c2e1a; only the outer silhouette and the edge touching the face use very dark #4e1507. No gradients, no speckles.
+Keep the two round bear ears. All face skin is one single flat tone. Do NOT change the base: same head size and position, same face, eyes, brows, jaw, same green scarf, outfit, sword, stone shield, body, and the same pixel block size (do not enlarge the blocks). Hard square pixels, no anti-aliasing. Full body centered, 1024x1024 PNG, flat solid pure magenta background FF00FF, no text, no shadow. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
