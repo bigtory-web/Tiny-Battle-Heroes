@@ -1167,6 +1167,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 .cdxtabs{display:flex;gap:6px;margin-bottom:8px}
 .cdxtabs button{padding:6px 18px;border:0;background:#2a2533;color:#c9bfae;font:400 14px var(--display);box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #5d5470;cursor:pointer}
 .cdxtabs button.on{background:#ffd34d;color:#2a1d05}
+.sktabs{margin:0 0 -4px}.sktabs button{flex:1;padding:4px 0}.sktabs button:disabled{color:#6d6675;box-shadow:inset 0 0 0 2px #17141d,inset 0 0 0 3px #3d3848;cursor:default}
 .cdxcount{font:600 11px var(--body);color:#a99f90;margin:2px 0 6px}
 .cdxgrid{display:grid;grid-template-columns:repeat(auto-fill,78px);gap:6px}
 .cdxc{position:relative;width:78px;padding:5px 3px 4px;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;background:#2a2533;color:#f3e6c4;cursor:pointer;
@@ -3712,7 +3713,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   setTimeout(renderCloudBtns, 0);
   function cdxShopOn(){ return !(S.ui && S.ui.cdxShop === false); }
   /* 테스트용: 도감 -> 상점으로. 상점 영웅 칸 맨 앞을 그 영웅으로(원래 상점 가격), 구매는 평소처럼 (2026-11-25 기획 요청) */
-  $('cdxInfo').addEventListener('click', function(e){ var b = e.target.closest('[data-cdxshop]'); if (!b || b.disabled || bt || !cdxShopOn()) return; var id = b.dataset.cdxshop, G = E.heroGrade(D, id);
+  $('cdxInfo').addEventListener('click', function(e){ var t = e.target.closest('[data-sk]'); if (t){ cdxSk = +t.dataset.sk; renderCdxInfo(); return; } var b = e.target.closest('[data-cdxshop]'); if (!b || b.disabled || bt || !cdxShopOn()) return; var id = b.dataset.cdxshop, G = E.heroGrade(D, id);
     var price = Math.round(((D.shop && D.shop.heroPrice) || 110) * G * Math.pow((D.shop && D.shop.priceGrowth) || 1, S.stage || 0));
     if (!S.shop) restock(); S.shop.heroes = S.shop.heroes || []; S.shop.hsold = S.shop.hsold || []; S.shop.heroes[0] = { id: id, price: price }; S.shop.hsold = S.shop.hsold.filter(function(x){ return x !== 0; });
     shopSel = { t: 'hero', i: 0 }; save(); showTab('camp'); setShop(true); renderShop(); });
@@ -4373,6 +4374,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   /* 배치 중 영웅의 바뀔 값 (수정 칸·마신 물약) */
   function formDiff(unit){ if (bt || !unit || S.team.indexOf(unit.uid) < 0) return null; var sp = teamSpec().filter(function(t){ return t && t.tuid === unit.uid; })[0], w = sp && formBattle(), p = sp && formBattle(true); if (!w || !p) return null; var f = function(b){ var u = b.A.filter(function(a){ return a.slot === sp.slot; })[0]; return u && b.stats(u.uid); }, x = f(w), q = f(p); return x && q ? stDiff(x, q) : null; }
   function grTag(id, st){ var g = HG(id, st); return '<span class="htag grade" style="--tc:' + g.col + '">' + g.name + '</span>'; }
+  var cdxSk = 1; /* 도감 스킬 탭: 1 궁극기, 2 둘째 궁극기, 3 각성. 없는 것은 회색 (2026-12-08 사용자) */
+  function cdxSkills(id, ultRow){ var h = hero(id), pas = pasLine(id, false, 1), has = [1, !!h.ult2, !!pas], n = has[cdxSk - 1] ? cdxSk : 1;
+    return '<div class="cdxtabs sktabs">' + has.map(function(on, i){ return '<button type="button" data-sk="' + (i + 1) + '"' + (i + 1 === n ? ' class="on"' : '') + (on ? '' : ' disabled') + '>' + (i + 1) + '</button>'; }).join('') + '</div>' + (n === 3 ? pas : ultRow(VH(h, n === 2))); }
   function infoHtml(id, lv, st, mul, foe, noStar, unit){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
     var h = VH(hero(id), unit && unit.alt), hT = padAdd(h, unit && padOf(unit.uid));
@@ -4381,8 +4385,9 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
       '<div class="hi-tags">' + (h.mob ? '' : grTag(id, st)) + tagHtml(hT, true) + '</div></div></div>' +
       (function(){ var d = foe ? null : formDiff(unit), k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
-      (unit && E.unitSkills ? trRows(unit) : skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultTxt(h, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h), unit && unit.rk), ultNum(U, h)) + rankBars(U, unit, h.id)) +
-      pasLine(id, false, foe ? st : (unit ? unit.star : st));
+      (function(){ var ultRow = function(h){ return skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultTxt(h, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h), unit && unit.rk), ultNum(h.ult, h)) + rankBars(h.ult, unit || h, h.id); };
+        if (noStar) return cdxSkills(id, ultRow); /* noStar = 도감 */
+        return (unit && E.unitSkills ? trRows(unit) : ultRow(h)) + pasLine(id, false, foe ? st : (unit ? unit.star : st)); })();
   }
   // 전투 중 정보: 엔진 유닛의 지금 값 (체력·공격·방어·간격·보호막·에너지, 효과 레벨)
   // 보고 있는 유닛이 궁극기를 쓰면(u.stats.ults가 늘면) 0.45초 동안 번쩍여요
