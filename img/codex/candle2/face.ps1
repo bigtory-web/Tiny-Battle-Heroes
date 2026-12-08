@@ -1,5 +1,5 @@
 ﻿# Stamp the face approved on Bloom (bl_white.png), iris in her hair colour. -Dx/-Dy = left-eye position relative to Bloom.
-param([string]$In='candle2.png', [int]$Dx=-1, [int]$Dy=0, [string]$Out='candle_a_final.png')
+param([string]$In='candle2.png', [int]$Dx=-1, [int]$Dy=0, [string]$Out='candle_a_final.png', [switch]$FaceOnly)
 Add-Type -AssemblyName System.Drawing
 function Open-Bmp($p){$t=[Drawing.Bitmap]::FromFile($p);$b=New-Object Drawing.Bitmap $t;$t.Dispose();,$b}
 function Clr($h){[Drawing.ColorTranslator]::FromHtml($h)}
@@ -19,6 +19,7 @@ foreach($y in 38..45){foreach($x in 30..41){
 $lx=32+$Dx; $ly=40+$Dy
 $b.SetPixel($lx,$ly+3,$skin); $b.SetPixel($lx-1,$ly+3,$line); foreach($x in ($lx-2)..$lx){$b.SetPixel($x,$ly+4,$line)}
 foreach($y in $ly..($ly+2)){$b.SetPixel($lx-1,$y,$skin); $b.SetPixel($lx-2,$y,$line)}
+if($FaceOnly){$b.Save("$PSScriptRoot\$Out"); exit}
 # 1px outline in the head: turn the inner pixel of every 2x2 dark block into its neighbour colour
 function Dk($x,$y){$c=$b.GetPixel($x,$y); $c.A -and $c.R -lt 100 -and $c.G -lt 45}
 foreach($y in 8..($ly-3)){foreach($x in 4..58){
