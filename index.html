@@ -1394,7 +1394,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 .sklv{font-style:normal;color:#9fe07a;font-size:10px}
 .hinfo .hi-ult .skn{font-size:9px}
 .hinfo.btl{z-index:730}
-.hinfo.btl .hi-st4 span{white-space:nowrap;gap:4px} .hinfo .hi-st4 .std{font-style:normal;font-size:10px} .hinfo .hi-st4 b i.std.up{color:#7be07b} .hinfo .hi-st4 b i.std.dn{color:#ff7a6a}
+.hinfo.btl .hi-st4 span{white-space:nowrap;gap:4px} .hinfo .hi-st4 .std{font-style:normal;font-size:inherit} .hinfo .hi-st4 b i.std.up{color:#7be07b} .hinfo .hi-st4 b i.std.dn{color:#ff7a6a}
 .hinfo .hi-hp{color:#9fe07a} .hinfo .hi-dead{color:#ff8f7a}
 /* 종: 누를 때 검은 테두리 없이 (사용자 요청) — 포커스 테두리·터치 강조·안쪽 검은 줄 제거, 색 테두리만 남겨요 */
 #bellBtn .bnext{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:1px 5px;background:rgba(23,20,29,.72);color:#f3e6c4;font:600 10px/14px var(--body);letter-spacing:.02em}
@@ -4368,8 +4368,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   /* 늪·수정·물약으로 바뀐 능력치 표시 (2026-11-27 사용자: "수치 올라가면 파티 전투력과 상세 정보창에서도 변화를"): 오름 초록, 내림 빨강 */
   var RC_PX = [52, 100, 150, 210, 262, 314, 366];
   function rngCells(px){ var k = 0; RC_PX.forEach(function(r, i){ if (Math.abs(r - px) < Math.abs(RC_PX[k] - px)) k = i; }); return (k + 1) + '칸'; }
-  function stD(r){ var p = Math.round((r || 0) * 100); return p ? ' <i class="std ' + (p > 0 ? 'up' : 'dn') + '">(' + (p > 0 ? '+' : '') + p + '%)</i>' : ''; }
-  function st4(v, d){ d = d || {}; return '<div class="hi-st4"><span>체력<b>' + Math.round(v.hp).toLocaleString() + stD(d.hp) + '</b></span><span>공격<b>' + Math.round(v.atk) + stD(d.atk) + '</b></span><span>방어<b>' + Math.round(v.def) + stD(d.def) + '</b></span><span>공속<b>' + (+(1 / v.iv).toFixed(2)) + stD(d.aspd) + '</b></span><span>치명타<b>' + Math.round(100 * v.crit) + '%' + stD(d.crit) + '</b></span><span>사거리<b>' + (d.reach != null ? '<i class="std ' + (d.reach > 0 ? 'up' : 'dn') + '">' + v.range + '</i>' : v.range) + '</b></span></div>'; }
+  function stV(v, r, f){ var p = Math.round((r || 0) * 100); if (!p) return f(v); var b = v / (1 + r); return '<i class="std ' + (p > 0 ? 'up' : 'dn') + '" data-tipt="기본 ' + f(b) + '" data-tiptx="' + (p > 0 ? '증가 +' : '감소 -') + f(Math.abs(v - b)) + ' (' + (p > 0 ? '+' : '') + p + '%)">' + f(v) + '</i>'; } /* 바뀐 능력치는 값 자체를 색으로, 기본값·증가분은 호버 팁 (2026-12-08 사용자: "40%말고 458을 색상을 변경해줘. 그리고 호버팁으로 기본값 증가분") */
+  function st4(v, d){ d = d || {}; return '<div class="hi-st4"><span>체력<b>' + stV(v.hp, d.hp, function(x){ return Math.round(x).toLocaleString(); }) + '</b></span><span>공격<b>' + stV(v.atk, d.atk, Math.round) + '</b></span><span>방어<b>' + stV(v.def, d.def, Math.round) + '</b></span><span>공속<b>' + stV(1 / v.iv, d.aspd, function(x){ return +x.toFixed(2); }) + '</b></span><span>치명타<b>' + stV(v.crit, d.crit, function(x){ return Math.round(100 * x) + '%'; }) + '</b></span><span>사거리<b>' + (d.reach != null ? '<i class="std ' + (d.reach > 0 ? 'up' : 'dn') + '">' + v.range + '</i>' : v.range) + '</b></span></div>'; }
   /* x = 효과가 걸린 b.stats, q = 효과 없이 만든 전투의 값(방어·치명타·사거리 비교) */
   function stDiff(x, q){ var r = function(a, b){ return b ? a / b - 1 : 0; }; return { hp: r(x.maxHp, x.base.maxHp), atk: r(x.atk, x.base.atk), aspd: r(x.base.interval, x.interval), def: q ? r(x.def, q.def) : 0, crit: q ? r(x.crit, q.crit) : 0, reach: q && Math.abs(x.reach - q.reach) > 1 ? x.reach - q.reach : null }; }
   function formBattle(plain){ var st = noFight() || S.stage >= E.stageCount(D) ? null : E.stageTeam(D, S.stage, S.event, S.bell || 0, plv()); if (!st) return null; var o = { seed: 1, modules: S.modules, record: false, skills: S.skills, enemySkills: st.skills }; if (!plain){ o.potions = potSpec(); o.crystal = cryOpt(st); } try { return E.createBattle(D, teamSpec().map(padSpec), foeTeamAt(st.team), o); } catch (e) { return null; } }
