@@ -303,7 +303,7 @@
     function mkSkills(list, side) { return (list || []).map(function (s) {
       var def = skillById(data, s.id); return { def: def, side: side, lv: s.level || 1, mul: 1 + (SK.gradeUp ? SK.perGrade : SK.perLevel) * ((s.level || 1) - 1), timer: def.cd * SK.firstAt, fired: 0, src: s, kn: def.keep && s.keep ? Math.min(s.keep.n || 0, def.max) : 0 }; }); } /* 2026-12-09 유물 keep: 쌓인 횟수가 유물에 남아 판이 끝나도 이어짐(사용자: "현재것들 더강해질수잇게 빌드업되도록" → "판을 넘어 쌓기") */
     var skills = mkSkills(opts.skills, 'A'), enemySkills = mkSkills(opts.enemySkills, 'E'), allSkills = skills.concat(enemySkills);
-    allSkills.forEach(function (sk) { sk.stats = { dealt: 0, healed: 0, shield: 0, casts: 0 }; if (sk.kn) { var kT = sk.side === 'E' ? E : A, kok = tagMatch(sk.def.tag, kT); kT.filter(kok).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + sk.kn * sk.def.amount * sk.mul; }); } }); // 유물별 기록 (DPS 창 유물 판)
+    allSkills.forEach(function (sk) { sk.stats = { dealt: 0, healed: 0, shield: 0, casts: 0 }; if (sk.kn && sk.def.kind === 'stack') { var kT = sk.side === 'E' ? E : A, kok = tagMatch(sk.def.tag, kT); kT.filter(kok).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + sk.kn * sk.def.amount * sk.mul; }); } }); // 유물별 기록 (DPS 창 유물 판)
     var status = { A: { burn: 0, slow: 0, stun: 0 }, E: { burn: 0, slow: 0, stun: 0 } }; // 그 편이 상대에게 건 상태이상 횟수 (걸리기 시작한 순간만 세요)
     // shortcut: 유물 몫은 발동 순간의 체력·보호막 변화로 세요. 유물이 건 화상의 지속 피해는 빠져요. 필요해지면 피해 함수에 출처를 넘겨요
     function relicRun(sk) { var mine = sk.side === 'E' ? E : A, foe = sk.side === 'E' ? A : E, sum = function (L, k) { return L.reduce(function (s, x) { return s + Math.max(0, x[k] || 0); }, 0); };
@@ -380,13 +380,14 @@
       if (d.tag) { var ok = tagMatch(d.tag, T), nT = T.filter(ok).length;
         if (d.only) { T = T.filter(ok); if (!T.length) return; } // 조건 맞는 아군이 없으면 발동 안 해요
         if (d.per) m *= 1 + d.per * nT; }
+      var gm = d.keep && d.grow ? 1 + d.grow * sk.kn : 1; m *= gm; if (d.keep && d.grow && sk.kn < d.max) sk.kn++; /* 2026-12-09 grow: 쓸 때마다 효과가 grow씩 커지고 판을 넘어 남음 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */
       sk.fired++; if (rec) log.push({ t: t, kind: 'skill', id: d.id, side: sk.side }); relicNow = d.id;
       switch (d.kind) {
         case 'atkBuff': T.forEach(function (x) { x.buffT = d.dur; x.buffAmt = d.amount * m; }); break;
         case 'healPct': T.forEach(function (x) { var real = Math.min(x.maxHp * d.amount * m, x.maxHp - x.hp); x.hp += real; if (rec && real > 0) log.push({ relic: d.id, t: t, kind: 'heal', to: x.uid, amt: Math.round(real) }); }); break;
         case 'shieldPct': T.forEach(function (x) { addShield(x, x.maxHp * d.amount * m); }); break;
         case 'nuke': { var avg = T.reduce(function (s2, x) { return s2 + atkOf(x); }, 0) / T.length; F.forEach(function (x) { skillHurt(x, avg * d.amount * m); }); break; }
-        case 'slowAll': F.forEach(function (x) { addChill(x, d.dur); }); break; /* 유물 서리 바람: 냉기 d.dur초(amount는 안 씀) */
+        case 'slowAll': F.forEach(function (x) { addChill(x, d.dur * gm); }); break; /* 2026-12-09 grow는 냉기 시간으로 */ /* 유물 서리 바람: 냉기 d.dur초(amount는 안 씀) */
         case 'hasteAll': T.forEach(function (x) { x.haste = d.dur; x.hasteAmt = d.amount * m; }); break;
         case 'execute': { var top = Math.max.apply(null, T.map(atkOf)), low = F.reduce(function (a, b) { return b.hp < a.hp ? b : a; }); skillHurt(low, top * d.amount * m); break; }
         case 'energyAll': T.forEach(function (x) { x.energy = Math.min(x.enMax, x.energy + d.amount * m); }); break;

@@ -317,13 +317,13 @@ var IDLE_DATA = {
     // 스킬 등급 1~4: 일반·고급·희귀·전설. 아이콘 테두리 색으로 구분하고, 전설은 테두리에 빛이 돌아요
     grades: { 1: { name: '티어1', color: '#d9dde8' }, 2: { name: '티어2', color: '#5fcf6a' }, 3: { name: '티어3', color: '#4fa3ff' }, 4: { name: '티어4', color: '#ffb02e' } },
     list: [
-      { id: 'rally',   grade: 2, name: '응원가',   icon: '📯', cd: 9,  price: 150, kind: 'atkBuff', amount: 0.25, dur: 4,  desc: '{d}초 동안 아군 공격력이 {a}% 오른다.' },
-      { id: 'mend',    grade: 3, name: '치유의 비', icon: '🌧️', cd: 10, price: 160, kind: 'healPct', amount: 0.10,          desc: '아군 체력을 {a}% 회복한다.' },
-      { id: 'ward',    grade: 2, name: '수호막',   icon: '🛡️', cd: 12, price: 170, kind: 'shieldPct', amount: 0.12,        desc: '아군에게 최대 체력의 {a}%만큼 보호막을 씌운다.' },
-      { id: 'meteor',  grade: 4, name: '유성',     icon: '☄️', cd: 11, price: 200, kind: 'nuke', amount: 0.8,             desc: '적 전체에게 아군 평균 공격력의 {a}%만큼 피해를 준다.' },
-      { id: 'frost',   grade: 1, name: '서리 바람', icon: '🌬️', cd: 12, price: 140, kind: 'slowAll', amount: 0.3, dur: 3,  desc: '적 전체에 냉기 {d}초를 건다.' },
+      { id: 'rally', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 2, name: '응원가',   icon: '📯', cd: 9,  price: 150, kind: 'atkBuff', amount: 0.25, dur: 4,  desc: '{d}초 동안 아군 공격력이 {a}% 오른다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
+      { id: 'mend', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 3, name: '치유의 비', icon: '🌧️', cd: 10, price: 160, kind: 'healPct', amount: 0.10,          desc: '아군 체력을 {a}% 회복한다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
+      { id: 'ward', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 2, name: '수호막',   icon: '🛡️', cd: 12, price: 170, kind: 'shieldPct', amount: 0.12,        desc: '아군에게 최대 체력의 {a}%만큼 보호막을 씌운다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
+      { id: 'meteor', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 4, name: '유성',     icon: '☄️', cd: 11, price: 200, kind: 'nuke', amount: 0.8,             desc: '적 전체에게 아군 평균 공격력의 {a}%만큼 피해를 준다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
+      { id: 'frost', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 1, name: '서리 바람', icon: '🌬️', cd: 12, price: 140, kind: 'slowAll', amount: 0.3, dur: 3,  desc: '적 전체에 냉기 {d}초를 건다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
       { id: 'drums',   grade: 3, name: '전투 북',  icon: '🥁', cd: 11, price: 150, kind: 'hasteAll', amount: 0.25, dur: 4, desc: '{d}초 동안 아군 공격 속도가 {a}% 빨라진다.' },
-      { id: 'snipe',   grade: 1, name: '정조준',   icon: '🎯', cd: 7,  price: 130, kind: 'execute', amount: 1.6,          desc: '체력이 가장 낮은 적에게 아군 최고 공격력의 {a}%만큼 피해를 준다.' },
+      { id: 'snipe', keep: true, grow: 0.05, max: 20, /* 2026-12-09 쓸 때마다 효과 5%씩 영구히 커짐, 최대 20번(+100%, 불씨와 같은 끝값). 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 1, name: '정조준',   icon: '🎯', cd: 7,  price: 130, kind: 'execute', amount: 1.6,          desc: '체력이 가장 낮은 적에게 아군 최고 공격력의 {a}%만큼 피해를 준다. 쓸 때마다 효과가 5% 영구히 커진다(최대 {m}번).' },
       { id: 'charge',  grade: 4, name: '기운 충전', icon: '⚡', cd: 13, price: 180, kind: 'energyAll', amount: 30,         desc: '아군 궁극기 에너지를 {a} 채운다.' },
       { id: 'gust',    grade: 2, name: '돌풍',     icon: '🌪️', cd: 9,  price: 160, kind: 'knockback', amount: 70, dur: 0.8, desc: '적 전체를 뒤로 밀어내고 {d}초 동안 멈추게 한다.' },
       // ── 시너지 스킬: tag = 종족(race)·직업(job)·속성(el) 조건 ──
@@ -355,12 +355,12 @@ var IDLE_DATA = {
       // ── 별 유물(2026-11-23): 별 수로 세요(일반 ★3 = 3). 왕관은 전투 시작 때, 디딤돌은 ★1·★2 아군이 쓰러질 때 ──
       { id: 'starcrown', grade: 3, name: '별빛 왕관', icon: '👑', cd: 0, price: 180, kind: 'starCrown', trigger: 'line', amount: 0.02, desc: '[별] 아군 별 합계 1개마다 아군 전체 공격력이 {a}% 오른다.' },
       { id: 'steppingstone', grade: 2, name: '디딤돌', icon: '🪨', cd: 0, price: 150, kind: 'starStep', trigger: 'death', amount: 40, desc: '[별] ★1·★2 아군이 쓰러지면 같은 열에서 별이 가장 높은 아군의 궁극기 에너지가 {a} 찬다.' },
-      { id: 'fervor',  grade: 1, name: '전장의 열기', icon: '🔥', cd: 0, price: 120, kind: 'stack', trigger: 'attack', amount: 0.005, max: 30, desc: '아군이 평타를 칠 때마다 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'fervor', keep: true, /* 2026-12-09 판을 넘어 쌓임, 예전 amount 0.005·max 30. 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 1, name: '전장의 열기', icon: '🔥', cd: 0, price: 120, kind: 'stack', trigger: 'attack', amount: 0.005, max: 75, desc: '아군이 평타를 칠 때마다 아군 공격력이 {a}% 영구히 오른다. 최대 {m}번 쌓인다.' },
       { id: 'resolve', grade: 2, name: '인간의 기세', icon: '⚔️', cd: 0, price: 150, kind: 'stack', trigger: 'attack', tag: { race: 'human' }, amount: 0.025, /* 2026-11-26 종족 유물 +25%: 0.02 */ max: 15, desc: '[인간] 인간 아군이 평타를 칠 때마다 인간 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
       { id: 'kindle', keep: true, /* 2026-12-09 유물 keep: 쌓인 횟수가 유물에 남아 판이 끝나도 이어짐(사용자: "현재것들 더강해질수잇게 빌드업되도록" → "판을 넘어 쌓기") 불씨 먼저 1개(사용자 OK 뒤 나머지). amount·max는 임시, 예전 0.02·20 */  grade: 3, name: '불씨', icon: '🕯️', cd: 0, price: 180, kind: 'stack', trigger: 'burn', amount: 0.01, max: 100, desc: '화상 피해가 들어갈 때마다 아군 전체 공격력이 {a}% 영구히 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [불] 꼬리표 뺌, 누가 걸든 화상이면(사용자: "응, 그렇게 나눠") */
       { id: 'pulse',   grade: 3, name: '숲의 맥박', icon: '🌿', cd: 0, price: 180, kind: 'stack', trigger: 'haste', to: 'self', amount: 0.03, max: 12, desc: '아군이 가속을 얻을 때마다 그 아군 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
-      { id: 'rime',    grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', amount: 0.02, max: 15, desc: '냉기를 걸 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [얼음] 꼬리표 뺌(사용자: "일단은.. 얼음과 불만 먼저..") */
-      { id: 'grace',   grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', amount: 0.02, max: 15, desc: '보호막을 씌울 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' },
+      { id: 'rime', keep: true, /* 2026-12-09 판을 넘어 쌓임, 예전 amount 0.02·max 15. 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 3, name: '서리 손아귀', icon: '🧊', cd: 0, price: 180, kind: 'stack', trigger: 'chill', amount: 0.01, max: 75, desc: '냉기를 걸 때마다 아군 전체 공격력이 {a}% 영구히 오른다. 최대 {m}번 쌓인다.' }, /* 2026-12-04 속성은 "무엇"만: [얼음] 꼬리표 뺌(사용자: "일단은.. 얼음과 불만 먼저..") */
+      { id: 'grace', keep: true, /* 2026-12-09 판을 넘어 쌓임, 예전 amount 0.02·max 15. 숫자 임시 (사용자: "판을 넘어 쌓기" → 불씨 시험본에 "이대로, 나머지도") */ grade: 3, name: '빛의 축복', icon: '✨', cd: 0, price: 180, kind: 'stack', trigger: 'shield', amount: 0.01, max: 75, desc: '보호막을 씌울 때마다 아군 전체 공격력이 {a}% 영구히 오른다. 최대 {m}번 쌓인다.' },
       { id: 'dread',   grade: 4, name: '암흑의 공포', icon: '🌑', cd: 0, price: 210, kind: 'stack', trigger: 'mark', amount: 0.06, max: 10, desc: '적에게 표식을 남길 때마다 아군 전체 공격력이 {a}% 오른다. 최대 {m}번 쌓인다.' }
     ]
   },

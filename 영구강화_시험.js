@@ -274,4 +274,9 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const D9=require("./data.js"); const sk=[{id:'kindle',level:1}]; const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
   E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=100,'불씨 쌓임 저장 '+n1);
   const b=E.createBattle(D9,T,EN,{seed:2,skills:sk}); const a=D9.skills.list.find(s=>s.id==='kindle').amount; assert.ok(Math.abs(b.A[0].stkAtk-n1*a)<1e-9,'2판은 쌓인 만큼에서 시작');
-  const sk2=[{id:'rime',level:1}]; E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk2})); assert.ok(!sk2[0].keep,'keep 없는 유물은 안 남음'); console.log('ok 유물 쌓임 영구(불씨)'); }
+  const sk2=[{id:'pulse',level:1}]; /* 2026-12-09 서리 손아귀도 keep이 돼서 keep 없는 숲의 맥박으로 */ E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk2})); assert.ok(!sk2[0].keep,'keep 없는 유물은 안 남음'); console.log('ok 유물 쌓임 영구(불씨)'); }
+// 2026-12-09 쿨타임 유물 grow: 쓸 때마다 효과 5%씩, 판을 넘어 남음(최대 20번). 쌓임 유물 4개도 keep
+{ const DA=require("./data.js"); assert.ok(DA.skills.pool.every(id=>DA.skills.list.find(s=>s.id===id).keep),'풀 유물 10개 모두 keep');
+  const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
+  const sk=[{id:'meteor',level:1}]; E.applyKeep([],E.battle(DA,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=20,'유성 쓴 횟수 저장 '+n1);
+  const b=E.createBattle(DA,T,EN,{seed:2,skills:sk}); assert.strictEqual(b.A[0].stkAtk||0,0,'쿨타임 유물은 공격력을 직접 주지 않음'); console.log('ok 유물 grow'); }
