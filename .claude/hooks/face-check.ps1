@@ -4,7 +4,8 @@
 # Rules (user, 2026-12-06): right eye = mirror of left eye (same white height), right eye 1 row higher,
 #   skin under the right eye's outer white column counts 1,2,3 going left, and no column below the eyes goes deeper than 3 (chin row = right-eye bottom + 4).
 #   skin left of the left eye (outside, same rows) is 0..1 cell, never 2 or more.
-param([string[]]$Files)
+#   -Strict : also the 2026-12-08 sample rules (left skin on every eye row, eye gap 3-4, white-only sclera, left jaw, nothing dark stacked on the brow, 1px head outline)
+param([string[]]$Files, [switch]$Strict)
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ($Files) { $Files = @($Files | ForEach-Object { $_ -split "," }) }
@@ -44,7 +45,19 @@ function Check($b, $name) {
   if (($got -join ',') -ne '1,2,3') { $msgs += "skin under right eye (outer column inwards) is $($got -join '-'), must be 1-2-3" }
   $lx = $L.minX - 1; $ls = 0; while ($lx -ge 0 -and (IsSkin $b.GetPixel($lx, $L.maxY))) { $ls++; $lx-- }
   if ($ls -gt 1) { $msgs += "skin left of the left eye is $ls cells, max is 1" }
-  foreach ($x in ($L.maxX)..($xw - 3)) { $r = Run $x; if ($r -gt 3) { $msgs += "column x=$x has $r skin cells under the eye, chin must stop at 3 (1-2-3, not 1-2-3-$r)"; break } }
+  foreach ($x in ($L.maxX)..($xw - 3)) { $deep = Run $x; if ($deep -gt 3) { $msgs += "column x=$x has $deep skin cells under the eye, chin must stop at 3 (1-2-3, not 1-2-3-$deep)"; break } }
+  if ($Strict) {
+    function Dark($x, $y) { $c = $b.GetPixel($x, $y); $c.A -gt 200 -and $c.R -lt 100 -and $c.G -lt 45 }
+    foreach ($y in $L.minY..$L.maxY) { $x = $L.minX - 1; $k = 0; while (IsSkin $b.GetPixel($x, $y)) { $k++; $x-- }; if ($k -gt 1) { $msgs += "skin left of the left eye is $k cells on row $y, max is 1" } }
+    $gap = $R.minX - $L.maxX - 5
+    if ($gap -lt 3 -or $gap -gt 4) { $msgs += "gap between the irises is $gap, must be 3 (4 allowed)" }
+    foreach ($e in $L, $R) { $c = $b.GetPixel($e.minX, $e.minY - 1); if ($c.R -gt 150 -and $c.B -gt 150 -and -not (IsWhite $c)) { $msgs += "grey shade above the eye white at x=$($e.minX), white must be white only" } }
+    $x = $L.minX; $y = $L.maxY
+    if (-not ((IsSkin $b.GetPixel($x, $y + 1)) -and (Dark $x ($y + 2)) -and (Dark ($x - 1) ($y + 2)) -and (Dark ($x - 2) ($y + 2)))) { $msgs += "left jaw: under the left white must be 1 skin, then the jaw line, with 2 line cells to its left" }
+    if (@(0..2 | Where-Object { Dark ($L.minX + $_) ($L.minY - 2) }).Count -ge 2) { $msgs += "dark cells stacked on the left brow, brow must be one line" }
+    $thick = @(); foreach ($y in 14..($L.minY - 3)) { foreach ($x in 1..61) { if ((Dark $x $y) -and (Dark ($x + 1) $y) -and (Dark $x ($y + 1)) -and (Dark ($x + 1) ($y + 1))) { $thick += "($x,$y)" } } }
+    if ($thick) { $msgs += "outline is 2 cells thick at $($thick -join ' ')" }
+  }
   return ,$msgs
 }
 $bad = @()
