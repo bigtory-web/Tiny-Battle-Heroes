@@ -280,3 +280,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
   const sk=[{id:'meteor',level:1}]; E.applyKeep([],E.battle(DA,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=20,'유성 쓴 횟수 저장 '+n1);
   const b=E.createBattle(DA,T,EN,{seed:2,skills:sk}); assert.strictEqual(b.A[0].stkAtk||0,0,'쿨타임 유물은 공격력을 직접 주지 않음'); console.log('ok 유물 grow'); }
+// 2026-12-09 유물끼리 맞물림: 서리 바람→서리 손아귀, 수호막→빛의 축복, 유성(화상)→불씨 (사용자: "스킬이랑 유물조합조은지 안맞으면 효과바꿔")
+{ const T=['wolf','boar','song','gate','batling'].map((id,i)=>({id,slot:i,level:1,star:1}));
+  [['rime','frost'],['grace','ward'],['kindle','meteor']].forEach(function(p){ const n=function(ids){ return E.battle(D,T,T.map(x=>Object.assign({},x)),{seed:5,skills:ids.map(id=>({id:id,keep:{n:0}}))}).relics[0].keep.n; };
+    assert.ok(n(p)>n([p[0]])+5, p.join('+')+' 같이 들면 더 쌓임: '+n([p[0]])+' → '+n(p)); }); console.log('ok 유물끼리 맞물림'); }

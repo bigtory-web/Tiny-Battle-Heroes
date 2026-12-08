@@ -77,7 +77,7 @@
     function PP(u) { return u.winT > 0 && u.win && (!u.pas || u.win.kind === u._k) ? u.win : (u.pas || {}); } // 지금 켜진 효과의 값들
     function reviveU(src, d, pct) { d.alive = true; d.hp = d.maxHp * pct; d.shield = 0; d.burn = null; d.burns = []; d.stun = 0; if (rec) log.push({ t: t, kind: 'heal', from: src.uid, to: d.uid, amt: Math.round(d.hp) }); }
     var shSrc = null; // 지금 행동 중인 영웅: 그 사이에 생긴 보호막을 이 영웅이 준 것으로 세요 (DPS 창)
-    function addShield(x, amt) { if (!x.alive || amt <= 0) return; if (x.lineCare) amt *= 1 + x.lineCare; if (x.side === 'A' && opts.curse) amt *= 1 - opts.curse; x.shield += amt; if (rec) log.push({ t: t, kind: 'shield', from: shSrc ? shSrc.uid : undefined, to: x.uid, amt: Math.round(amt) }); /* 2026-11-26: 방패 숫자 연출용 */ if (shSrc && shSrc.stats) shSrc.stats.shield += amt; holders(x.side, 'shieldRally').forEach(function (l) { if ((l.rallyN || 0) < (PP(l).max || 10)) { l.rallyN = (l.rallyN || 0) + 1; l.stkAtk = (l.stkAtk || 0) + l.pv; } }); }
+    function addShield(x, amt) { if (!x.alive || amt <= 0) return; if (x.lineCare) amt *= 1 + x.lineCare; if (x.side === 'A' && opts.curse) amt *= 1 - opts.curse; x.shield += amt; trig('shield', x); /* 2026-12-09 빛의 축복: 아군 보호막이면 무엇이든 셈(예전엔 빛 속성 평타만 세서 한 번도 안 쌓임) */ if (rec) log.push({ t: t, kind: 'shield', from: shSrc ? shSrc.uid : undefined, to: x.uid, amt: Math.round(amt) }); /* 2026-11-26: 방패 숫자 연출용 */ if (shSrc && shSrc.stats) shSrc.stats.shield += amt; holders(x.side, 'shieldRally').forEach(function (l) { if ((l.rallyN || 0) < (PP(l).max || 10)) { l.rallyN = (l.rallyN || 0) + 1; l.stkAtk = (l.stkAtk || 0) + l.pv; } }); }
     function trigFill(L, kind) { L.forEach(function (x) { if (x.alive && x.trig && x.trig.kind === kind) { x.energy = Math.min(x.enMax, x.energy + x.enMax / (x.trig.n || 1)); if (x.trig.now && x.energy >= x.enMax && !x.noUlt && !opts.statsOnly) { x.energy = 0; var pm1 = magic; ultimate(x); magic = pm1; } } }); } /* 2026-12-08 now: 공격을 기다리지 않고 바로 터짐(러시 버프가 평타 한 번을 잡아먹어 손해였음) */ /* 2026-12-08 발동 조건 */ function gainEnergy(x, n) { if (x.alive && !(x.trig && x.trig.kind !== 'start')) /* 2026-12-08 발동 조건 영웅은 조건으로만 에너지 */ x.energy = Math.min(x.enMax, x.energy + n * (x.enMul || 1)); } // enMul: 번개 수정
     function lifestealHeal(u, amt) { if (amt <= 0) return; heal(u, u, amt); holders(u.side, 'lifestealEnergy').forEach(function (d) { gainEnergy(d, d.pv); }); }
     // 쓰러짐 처리(모든 피해가 여기로): 버팀·환생·부활을 먼저 보고, 진짜 쓰러지면 처치·아군 쓰러짐 특성
@@ -351,7 +351,7 @@
       if (el === 'fire') addBurn(tg, u, 'el', F.dur);
       else if (el === 'forest') { u.fst = Math.min(F.max, (u.fst || 0) + 1); u.fstT = F.dur; trig('haste', u); holders(u.side, 'forestHeal').forEach(function (d) { heal(d, u, u.maxHp * d.pv); }); }
       else if (el === 'water' && tg.alive) addChill(tg, F.dur, u);
-      else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { addShield(lo, dmg * F.shield); trig('shield', u); } } /* 2026-12-04 빛 = 보호막(예전 회복) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔") */
+      else if (el === 'light' && dmg > 0) { var lo = alive(team(u.side)).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0]; if (lo) { addShield(lo, dmg * F.shield); } } /* 2026-12-04 빛 = 보호막(예전 회복) (사용자: "빛은 보호막으로 하고 어둠은 표식 좋네" · "응, 바꿔") */
       else if (el === 'dark' && tg.alive) { tg.markT = Math.max(tg.markT || 0, F.dur); tg.markV = Math.max(tg.markV || 0, F.mark); if (rec) log.push({ t: t, kind: 'fx', fx: 'mark', uid: tg.uid }); trig('mark', u); } } /* 2026-12-04 어둠 = 표식(예전 기절) */
     function elemTick(x) { // 매 프레임: 화상 피해(1초마다), 숲 가속·얼음 둔화 시간
       if (x.burn) { var bb = x.burn; bb.tick -= B.dt;
@@ -386,8 +386,8 @@
         case 'atkBuff': T.forEach(function (x) { x.buffT = d.dur; x.buffAmt = d.amount * m; }); break;
         case 'healPct': T.forEach(function (x) { var real = Math.min(x.maxHp * d.amount * m, x.maxHp - x.hp); x.hp += real; if (rec && real > 0) log.push({ relic: d.id, t: t, kind: 'heal', to: x.uid, amt: Math.round(real) }); }); break;
         case 'shieldPct': T.forEach(function (x) { addShield(x, x.maxHp * d.amount * m); }); break;
-        case 'nuke': { var avg = T.reduce(function (s2, x) { return s2 + atkOf(x); }, 0) / T.length; F.forEach(function (x) { skillHurt(x, avg * d.amount * m); }); break; }
-        case 'slowAll': F.forEach(function (x) { addChill(x, d.dur * gm); }); break; /* 2026-12-09 grow는 냉기 시간으로 */ /* 유물 서리 바람: 냉기 d.dur초(amount는 안 씀) */
+        case 'nuke': { var avg = T.reduce(function (s2, x) { return s2 + atkOf(x); }, 0) / T.length; F.forEach(function (x) { skillHurt(x, avg * d.amount * m); if (d.burn) addBurn(x, T[0], 'relic', (EFX.fire || {}).dur || 4, false, d.burn * m); }); break; } /* 2026-12-09 유성 화상: 불씨·키츠와 맞물리게 */
+        case 'slowAll': F.forEach(function (x) { addChill(x, d.dur * gm, T[0]); }); break; /* 2026-12-09 아군이 건 냉기로 셈: 서리 손아귀·로빈과 맞물리게 */ /* 2026-12-09 grow는 냉기 시간으로 */ /* 유물 서리 바람: 냉기 d.dur초(amount는 안 씀) */
         case 'hasteAll': T.forEach(function (x) { x.haste = d.dur; x.hasteAmt = d.amount * m; }); break;
         case 'execute': { var top = Math.max.apply(null, T.map(atkOf)), low = F.reduce(function (a, b) { return b.hp < a.hp ? b : a; }); skillHurt(low, top * d.amount * m); break; }
         case 'energyAll': T.forEach(function (x) { x.energy = Math.min(x.enMax, x.energy + d.amount * m); }); break;
