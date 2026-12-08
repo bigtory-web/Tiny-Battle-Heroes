@@ -268,3 +268,5 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 
 // 2026-12-09 체력 조건·아군 쓰러짐 발동 없음(사용자: "적체력이나 아군체력 이하일때 발동은 빼" · "블룸도 쓰러지면 사망이야")
 { const D7=require("./data.js"); D7.recruit.pool.forEach(id=>{ const t=(D7.heroes.find(h=>h.id===id).ult.trig||{}).kind; assert.ok(t!=="lowHp"&&t!=="allyDeath",id+" 발동 조건 "+t); }); console.log("ok 한 번뿐인 발동 없음"); }
+// 2026-12-09 유물 풀 10개(사용자: "이 10개로"), 모두 그림 아이콘 있음
+{ const D8=require("./data.js"); assert.strictEqual(E.skillPool(D8).length,10); D8.skills.pool.forEach(id=>assert.ok(require("fs").existsSync(__dirname+"/img/p/skill_"+id+".png"),id+" 아이콘")); console.log("ok 유물 풀 10개"); }
