@@ -1,5 +1,5 @@
 ﻿# Stamp the face approved on Bloom (bl_white.png), iris in her hair colour. -Dx/-Dy = left-eye position relative to Bloom.
-param([string]$In='candle2.png', [int]$Dx=-1, [int]$Dy=0)
+param([string]$In='candle2.png', [int]$Dx=-1, [int]$Dy=0, [string]$Out='candle_a_final.png')
 Add-Type -AssemblyName System.Drawing
 function Open-Bmp($p){$t=[Drawing.Bitmap]::FromFile($p);$b=New-Object Drawing.Bitmap $t;$t.Dispose();,$b}
 function Clr($h){[Drawing.ColorTranslator]::FromHtml($h)}
@@ -32,7 +32,7 @@ foreach($y in 8..($ly-3)){foreach($x in 4..58){
 }}
 # hair meets the brow directly: no dark cells stacked on the left brow
 foreach($x in $lx..($lx+2)){ if(Dk $x ($ly-2)){$b.SetPixel($x,$ly-2,(Clr '#c9632c'))} }
-$b.Save("$PSScriptRoot\candle_a_final.png")
+$b.Save("$PSScriptRoot\$Out")
 $orig=Open-Bmp (Resolve-Path "$PSScriptRoot\..\..\p\candle.png").Path
 $z=New-Object Drawing.Bitmap (3*520+32),560; $g=[Drawing.Graphics]::FromImage($z); $g.Clear([Drawing.Color]::FromArgb(110,110,120)); $g.InterpolationMode='NearestNeighbor'; $g.PixelOffsetMode='Half'
 $font=New-Object Drawing.Font 'Malgun Gothic',18

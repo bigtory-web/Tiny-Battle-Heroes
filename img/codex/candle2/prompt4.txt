@@ -1,0 +1,12 @@
+Image 1 is a 64x64 pixel-art game character (shown x8). Its design is good but it looks thin and small. Image 2 is an older drawing of the same character: use it ONLY as a reference for how full and voluminous the silhouette should feel.
+
+Redraw image 1 much more voluminous, keeping its design, colors, face and clean shading:
+- Whole sprite about 46 pixels wide and from row 14 down to the bottom row (64x64 grid). Clearly fuller than image 1.
+- Big fluffy long curly hair: at eye height 8-10 pixels of hair left of the face and 6-7 pixels right of it, flowing down past the shoulders in big curls.
+- Bigger wizard hat with a wide brim (still not covering the eyes), bigger candle and flame.
+- Wider bell-shaped robe with puffy sleeves. Bigger candle staff.
+- The face and eyes keep the same size and stay at about the same place.
+- Hair 3 tones, small highlight upper right; hat and robe 2 tones per material; large clean shapes, no scattered dots. Dark brown outline exactly 1 pixel.
+
+Output one image, solid magenta FF00FF background, crisp pixel art on an 8x8 block grid (512x512), no anti-aliasing, feet on the bottom row. Save it as candle4_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
