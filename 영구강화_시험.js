@@ -41,7 +41,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const I1=E.chapterInfo(D,1), I2=E.chapterInfo(D,3); assert.strictEqual(I1.bell.length,3); assert.strictEqual(I1.feats.length,0);
   assert.ok(I2.feats[0].desc.includes("5초마다 공격력 1%")); assert.strictEqual(I2.bell[2].name,"늪지대"); assert.ok(I2.events[0].note.includes("70%")); console.log("ok · 장 정보"); }
 // 2026-11-30 영웅 풀 = 만든 65명 전부, 특별 출현 없음, 등급 22·17·14·12
-{ const cnt=[0,0,0,0]; D.heroes.forEach(h=>cnt[h.grade-1]++); assert.deepStrictEqual(cnt,[28,8,29,0]); /* 2026-12-07 풀 30명을 직업마다 티어3 2명·나머지 티어1로 */ /* 2026-12-07 티어4 시작 12명 → 티어3 (예전 [22,17,14,12]) */ assert.strictEqual(D.recruit.pool.length, 13) /* 2026-12-07 18 → 13 (티어1 5명 더 뺌) */; assert.strictEqual(D.recruit.openBuild.length, 30); /* 2026-12-07 테스트 제외 12명 */ assert.ok(D.recruit.pool.every(id=>D.heroes.some(x=>x.id===id)) && D.recruit.pool.indexOf("coral") < 0); /* 2026-12-07 풀 = 오픈 빌드 30명(사용 안 할 35명 뺌, 예전 42). 예전 2026-12-04 빛·어둠 뺀 풀 */
+{ const cnt=[0,0,0,0]; D.heroes.forEach(h=>cnt[h.grade-1]++); assert.deepStrictEqual(cnt,[34,8,23,0]); /* 2026-12-09 풀 13명 모두 티어1 시작(예전 [28,8,29,0]) */ assert.ok(D.recruit.pool.every(id=>D.heroes.find(x=>x.id===id).grade===1),"풀은 모두 티어1 시작"); /* 2026-12-07 풀 30명을 직업마다 티어3 2명·나머지 티어1로 */ /* 2026-12-07 티어4 시작 12명 → 티어3 (예전 [22,17,14,12]) */ assert.strictEqual(D.recruit.pool.length, 13) /* 2026-12-07 18 → 13 (티어1 5명 더 뺌) */; assert.strictEqual(D.recruit.openBuild.length, 30); /* 2026-12-07 테스트 제외 12명 */ assert.ok(D.recruit.pool.every(id=>D.heroes.some(x=>x.id===id)) && D.recruit.pool.indexOf("coral") < 0); /* 2026-12-07 풀 = 오픈 빌드 30명(사용 안 할 35명 뺌, 예전 42). 예전 2026-12-04 빛·어둠 뺀 풀 */
   for(const c of [1,2,3]) assert.strictEqual(E.chapterInfo(D,c).featured.length,0);
   const seen=new Set(); for(const c of [1,2,3]){ const C=E.chapterData(D,c); for(let lv=1;lv<=10;lv++) for(let st=0;st<10;st++) E.stageTeam(C,st,null,0,lv).team.forEach(u=>seen.add(u.id)); }
   assert.ok(["bear","boar","sprout","candle","ranger","batling"].some(id=>seen.has(id)),"풀 영웅이 적으로 나옴"); assert.ok([...seen].every(id=>D.recruit.pool.includes(id)||D.heroes.find(h=>h.id===id).mob),"테스트 제외·사용 안 함 영웅은 적으로 안 나옴"); /* 2026-12-07 풀 18명 */
@@ -175,14 +175,14 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.ok(Math.abs(b2.E[0].chill - 3) < 0.1, "1초에 1씩 줄어듦 " + b2.E[0].chill); console.log("ok · 냉기 초 쌓임", mx.toFixed(1)); }
 // 2026-12-07 티어4 칸 = 가장 높은 시작 등급(티어3)을 합성된 상태로: 적 팀·정예 (사용자: "티어 34합쳐 티어 3으로" · 적도 "같은 규칙" · 정예 "네, 붙여요")
 { const D3 = JSON.parse(JSON.stringify(D)); D3.bell.tiers = [['elite']]; let merged = 0, elite = 0;
-  for (let n = 0; n < 20; n++) { const t = E.stageTeam(D, n, null, 0, 10); t.team.forEach(u => { if ((u.star || 1) > 1) { merged++; assert.strictEqual(E.heroGrade(D, u.id), 3); } });
+  for (let n = 0; n < 20; n++) { const t = E.stageTeam(D, n, null, 0, 10); t.team.forEach(u => { if ((u.star || 1) > 1) { merged++; assert.strictEqual(E.heroGrade(D, u.id), 1); /* 2026-12-09 모두 티어1 시작이라 합성된 티어1 (예전 3) */ } });
     if (E.bellFx(D3, n, 1, 10).indexOf('elite') >= 0) { const t3 = E.stageTeam(D3, n, null, 1, 10), u = t3.team[t3.team.length - 1], top = Math.max(...t3.team.slice(0, -1).map(x => E.heroGrade(D3, x.id) + (x.star || 1) - 1)); if (top >= 3) { elite++; assert.strictEqual(E.heroGrade(D3, u.id) + (u.star || 1) - 1, 4, '정예 = 한 등급 위(티어4 = 티어3 합성)'); } } }
   assert.ok(merged > 0 && elite > 0); console.log('ok · 티어4 칸 = 티어3 합성(적 ' + merged + '명, 정예 ' + elite + '번)'); }
 // 2026-12-07 플레이어가 받는 곳도 티어4 칸 = 티어3 합성(상점·상인·모닥불·룰렛·전리품·합류): 합성 단계(star)를 같이 넘기고 gainUnit이 받음
 { assert.deepStrictEqual(E.lootParse('h:shadow:2'), { type: 'h', id: 'shadow', star: 2 }); assert.deepStrictEqual(E.lootParse('h:shadow'), { type: 'h', id: 'shadow' });
   const u = []; E.gainUnit(D, u, 'shadow', 2); E.gainUnit(D, u, 'shadow', 1); assert.deepStrictEqual(u.map(x => x.star), [2, 1], '티어3 시작 + 합성 1번 = 티어4, 더는 합성 안 됨');
   const mk = s => { let x = s; return () => (x = (x * 9301 + 49297) % 233280) / 233280; }; let camp = 0, merch = 0, groll = 0, loot = 0;
-  for (let n = 0; n < 20; n++) { const r = mk(n + 1), cs = [], ids = E.rollCampfire(D, r, 10, n, cs); cs.forEach((s, i) => { if (s > 1) { camp++; assert.strictEqual(E.heroGrade(D, ids[i]), 3); } });
+  for (let n = 0; n < 20; n++) { const r = mk(n + 1), cs = [], ids = E.rollCampfire(D, r, 10, n, cs); cs.forEach((s, i) => { if (s > 1) { camp++; assert.strictEqual(E.heroGrade(D, ids[i]), 1); /* 2026-12-09 모두 티어1 시작 (예전 3) */ } });
     E.rollMerchant(D, n, r, 10, []).forEach(it => { if (it.star > 1) merch++; }); E.rollGroll(D, n, r, 10, []).forEach(k => { if (E.lootParse(k).star > 1) groll++; });
     E.lootPool(D, E.stageTeam(D, n, null, 0, 10), r, 10).forEach(k => { if (E.lootParse(k).star > 1) loot++; }); }
   assert.ok(camp && merch && groll && loot); console.log('ok · 받는 곳 티어3 합성(모닥불 ' + camp + ' · 상인 ' + merch + ' · 룰렛 ' + groll + ' · 전리품 ' + loot + ')'); }
@@ -203,7 +203,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const us=[]; E.gainUnit(D,us,'candle',1); assert.ok(!us[0].rk||!Object.keys(us[0].rk).length,'티어1 시작은 칸 없음');
   const u=E.gainUnit(D,us,'candle',1).unit; assert.strictEqual(u.star,2); assert.strictEqual(u.rkPend.length,1); assert.strictEqual(u.rkPend[0].length,2);
   const c=E.rankPick(D,u,1); assert.strictEqual(u.rk[c.key],c.n); assert.ok(!u.rkPend,'고르면 대기 카드 없음');
-  const t3=[]; E.gainUnit(D,t3,'knight',1); assert.ok(Object.keys(t3[0].rk||{}).length>=1,'티어3 시작은 칸이 올라가 있음');
+  const t3=[]; E.gainUnit(D,t3,'knight',1); assert.ok(!t3[0].rk||!Object.keys(t3[0].rk).length,'안셀름도 티어1 시작이라 칸 없음'); /* 2026-12-09 모두 티어1 시작 (예전: 티어3 시작은 칸이 올라가 있음) */
   const h=D.heroes.find(x=>x.id==='candle'), U=E.rankedUlt(D,h,{targets:2,dmg:5}); assert.strictEqual(U.targets,5); assert.ok(Math.abs(U.mul/h.ult.mul-1.79/0.79)<1e-9); assert.strictEqual(h.ult.targets,3,'원본은 그대로');
   assert.strictEqual(E.rankedUlt(D,D.heroes.find(x=>x.id==='bear'),{trigger:5}).trig.n,5);
   assert.strictEqual(E.rankValue(D,'candle','dmg',99),1.79,'최대에서 멈춤');
