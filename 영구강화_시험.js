@@ -246,7 +246,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 2026-12-08 새 발동 조건·스킬 12명: 실제 전투에서 다 터지는지, 조건 영웅은 다른 에너지를 안 받는지
 { const D4=require("./data.js"); const T=[['bear','candle','fox','valkyrie','song'],['knight','gate','boar','ranger','sprout'],['wolf','thunderbird','batling','fox','song']], EN=['knight','wolf','gate','candle','song'], SL=[0,1,3,6,4], cnt={};
   for(let s=1;s<=10;s++) for(const t of T){ const b=E.createBattle(D4,t.map((id,i)=>({id,slot:SL[i],level:1})),EN.map((id,i)=>({id,slot:SL[i],level:1})),{seed:s}); while(!b.result&&b.time<90) b.step();
-    b.A.forEach(u=>{ cnt[u.id]=(cnt[u.id]||0)+u.stats.ults; if(u.id==='valkyrie') assert.ok(u.stats.ults<=b.E.length,'레이븐: 적마다 한 번까지(바드 에너지 안 받음) '+u.stats.ults); }); }
+    b.A.forEach(u=>{ cnt[u.id]=(cnt[u.id]||0)+u.stats.ults; /* 2026-12-09 레이븐 적마다 한 번 시험 뺌(게이지로 바뀜) */ }); }
   ['bear','candle','fox','valkyrie','song','knight','gate','boar','ranger','sprout','wolf','thunderbird','batling'].forEach(id=>assert.ok(cnt[id]>0,id+' 궁극기가 한 번은 터짐'));
   const k=D4.heroes.find(h=>h.id==='knight').ult; assert.strictEqual(k.trig.kind,'enemyUlt'); assert.ok(!k.win,'안셀름 피해 감소 뺌');
   assert.ok(/^적이 궁극기를 [0-9]+번/.test(E.ultDesc(D4,'knight',null,false))); assert.ok(/^화상 걸린 적을/.test(E.ultDesc(D4,'fox',null,false)));
@@ -265,3 +265,6 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const r1=E.applyKeep(units,E.battle(D6,sp(),EN,{seed:1})); const k1=units[0].keep; assert.ok(k1&&k1.n>0&&k1.atk>0,'1판 쌓임 저장');
   const b=E.createBattle(D6,sp(),EN,{seed:2}); assert.ok(Math.abs(b.A[0].stkAtk-k1.atk)<1e-9,'2판은 쌓인 값에서 시작'); while(!b.result&&b.time<90) b.step();
   assert.ok(b.A[0].keepN>=k1.n && b.A[0].keepN<=D6.heroes.find(h=>h.id==='boar').ult.max,'최대치까지만'); assert.ok(r1.units[0].tuid===7); console.log('ok 러시 쌓임 영구'); }
+
+// 2026-12-09 체력 조건·아군 쓰러짐 발동 없음(사용자: "적체력이나 아군체력 이하일때 발동은 빼" · "블룸도 쓰러지면 사망이야")
+{ const D7=require("./data.js"); D7.recruit.pool.forEach(id=>{ const t=(D7.heroes.find(h=>h.id===id).ult.trig||{}).kind; assert.ok(t!=="lowHp"&&t!=="allyDeath",id+" 발동 조건 "+t); }); console.log("ok 한 번뿐인 발동 없음"); }
