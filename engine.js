@@ -985,7 +985,7 @@
     var ks = Object.keys(R).filter(function (k) { return rankLeft(R, k, rk[k]) > 0; });
     for (var i = ks.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = ks[i]; ks[i] = ks[j]; ks[j] = t; }
     return ks.slice(0, C.n || 2).map(function (k) { return { key: k, n: Math.min(rankLeft(R, k, rk[k]), rnd() < (C.two || 0) ? 2 : 1) }; }); }
-  function rankApply(data, u, c) { var h = heroById(data, u.id), R = h && heroUlt(h, u.alt) && heroUlt(h, u.alt).ranks; if (!R || !c || !R[c.key]) return; u.rk = u.rk || {}; u.rk[c.key] = (u.rk[c.key] || 0) + Math.min(c.n, rankLeft(R, c.key, u.rk[c.key])); }
+  function rankApply(data, u, c) { var h = heroById(data, u.id), R = h && heroUlt(h, u.alt) && heroUlt(h, u.alt).ranks; if (!R || !c || !R[c.key]) return; u.rk = u.rk || {}; u.rk[c.key] = (u.rk[c.key] || 0) + Math.min(c.n, rankLeft(R, c.key, u.rk[c.key])); (u.rkLog = u.rkLog || []).push(c.key); /* 2026-12-08 고른 순서(아이콘 네모용) */ }
   function rankPick(data, u, i) { var p = u.rkPend && u.rkPend[0]; if (!p) return null; var c = p[Math.max(0, Math.min(p.length - 1, i || 0))]; rankApply(data, u, c); u.rkPend.shift(); if (!u.rkPend.length) delete u.rkPend; return c; }
   function rankSeed(u, extra) { var s = (u.uid || 1) * 7919 + (u.star || 1) * 131 + (extra || 0); String(u.id).split('').forEach(function (ch) { s = s * 31 + ch.charCodeAt(0) | 0; }); return Math.abs(s) || 1; }
   // 고르지 않고 오르는 칸(티어3 시작·합성된 채로 받은 영웅·적): 카드 1장을 무작위로 times번
@@ -1006,7 +1006,7 @@
   // b를 a에 겹쳐 합성: a 성급 = 둘 중 높은 성급 +1, b는 사라져요. 반환: 합쳐진 a (안 되면 null)
   function mergeUnits(data, units, aUid, bUid) {
     var a = units.filter(function (u) { return u.uid === aUid; })[0], b = units.filter(function (u) { return u.uid === bUid; })[0];
-    if (!canMerge(data, a, b)) return null; if ((b.star || 1) > (a.star || 1)) { if (b.rk) a.rk = b.rk; a.alt = b.alt; } /* 2026-12-07 높은 단계 쪽 궁극기·칸 */ a.rkPend = (a.rkPend || []).concat(b.rkPend || []); a.star = Math.max(a.star || 1, b.star || 1) + 1; var rc = rankCards(data, a, makeRng(rankSeed(a))); if (rc.length) a.rkPend.push(rc); if (!a.rkPend.length) delete a.rkPend; /* 2026-12-07 티어 오를 때 칸 카드 */
+    if (!canMerge(data, a, b)) return null; if ((b.star || 1) > (a.star || 1)) { if (b.rk) { a.rk = b.rk; a.rkLog = b.rkLog; } a.alt = b.alt; } /* 2026-12-07 높은 단계 쪽 궁극기·칸 */ a.rkPend = (a.rkPend || []).concat(b.rkPend || []); a.star = Math.max(a.star || 1, b.star || 1) + 1; var rc = rankCards(data, a, makeRng(rankSeed(a))); if (rc.length) a.rkPend.push(rc); if (!a.rkPend.length) delete a.rkPend; /* 2026-12-07 티어 오를 때 칸 카드 */
     if (b.tr) { a.tr = a.tr || {}; var TRm = data.transcend || {}; Object.keys(b.tr).forEach(function (k) { // 초월 스킬 합치기: 같은 스킬은 높은 레벨, 새 스킬은 칸이 남을 때만
       if (a.tr[k] != null || k === a.id) a.tr[k] = Math.max(a.tr[k] || 0, b.tr[k]); else if (1 + Object.keys(a.tr).filter(function (q) { return q !== a.id; }).length < (TRm.maxSkills || 3)) a.tr[k] = b.tr[k]; }); }
     units.splice(units.indexOf(b), 1); return a; }
