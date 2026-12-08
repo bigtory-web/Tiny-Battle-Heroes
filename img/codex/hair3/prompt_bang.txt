@@ -1,0 +1,12 @@
+Image 1 is a 64x64 pixel-art game character (shown x8): a sprout spirit boy with permed, curly golden hair.
+Image 2 is another character from the same game, only a reference for soft curly hair.
+
+Redraw ONLY the bangs (the hair on the forehead, above the eyebrows). The current bangs look like two sharp tents "^^" and they damage the shape of the eyes.
+- Soft permed bangs: 2 or 3 rounded, wavy curls that sweep sideways and curl at the tips, like S and C shapes. Smooth rounded bottom edge. No sharp triangles, no "^" shapes, no straight horizontal edge.
+- The bangs stay above the eyebrows. One small curl may hang between the two eyes. They never cover or touch the shape of the eyes.
+- Eyebrows are clean 1-pixel dark lines, and the eyes are exactly as in image 1 (3 rows tall, the left eye 1 pixel lower than the right).
+- Same 3 hair colors. Dark brown line only where hair meets the face, 1 pixel thick.
+Do not change anything else: same outline of the head, side hair, sprout, face, body.
+
+Output one image, same framing as image 1, solid magenta FF00FF background, crisp pixel art, no anti-aliasing. Save it as bl_bang_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
