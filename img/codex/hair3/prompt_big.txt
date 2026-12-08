@@ -1,0 +1,12 @@
+Image 1 is a 64x64 pixel-art game character (shown x8): a sprout spirit boy with permed golden hair.
+The problem: the curls inside the hair are tiny (2-3 pixels) and their borders are unreadable, it looks like blotches.
+
+Redraw ONLY the shading inside the hair as FEW BIG CURLS:
+- 7 or 8 large curls, each 5 to 7 pixels wide, clearly separated, like a chunky loose perm.
+- Every curl is shaded the same way: light yellow on its top (only the curls facing the light), golden mid on its body, and ONE crescent-shaped orange-brown shade line along its bottom. That crescent is the border to the next curl.
+- Exactly 3 hair colors: #fcd668, #f0b446, #b96a25. No small dots, no single scattered pixels, no extra lines.
+- Light comes from the upper right (1 o'clock): upper-right curls get the highlight, lower-left curls are darker.
+Keep exactly the same head outline, bangs shape, side hair shape, sprout, face, eyes, eyebrows, body and size.
+
+Output one image, same framing as image 1, solid magenta FF00FF background, crisp pixel art, no anti-aliasing. Save it as bl_big_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
