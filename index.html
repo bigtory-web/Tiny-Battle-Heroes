@@ -2624,6 +2624,7 @@ html[data-font="galmuri"]{--display:'GalmuriB',sans-serif;--body:'Galmuri',sans-
 /* 룰렛: 캐릭터 발밑 돌 받침 (3단 픽셀) */
 #roul:not(.chestpop) .rbox .rstage .rpic:not(.loot){position:relative;z-index:2}
 .merchnpc .cfslot{display:flex;align-items:flex-end;justify-content:center}
+.shopnpc .snimg{display:block;flex:none;height:calc(var(--u,72px) * 36 / 64);aspect-ratio:1;background:url(img/p/merchant.png) 0 0/100% 100% no-repeat;image-rendering:pixelated;transform:scaleX(-1);cursor:pointer;pointer-events:auto}.shopnpc .snimg:hover{filter:brightness(1.15)}.shopnpc.snin .snimg{animation:snIn .5s steps(5) both}@keyframes snIn{from{opacity:0;translate:0 8px}} /* 2026-12-08 상점 NPC */
 .merchnpc .mnimg{display:block;flex:none;height:100%;aspect-ratio:1;background:url(img/p/ev_trader_anim.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;transform:scaleX(-1);animation:trader 2s steps(8,jump-none) infinite}
 @keyframes trader{to{background-position:100% 0}}
 /* 상점: 상품 칸 80, 유물 아이콘도 영웅처럼 틀 (2026-11-26 사용자) */
@@ -3868,7 +3869,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       (S.padPend && !bt ? hexCells().A.map(function(c){ var k = ckey(c); return '<button class="padtgt" type="button" data-padcell="' + k + '" style="' + cellStyle(k) + ';background-image:url(' + padURL(S.padPend) + ')"></button>'; }).join('') : '');
     padNew = '';
     $('field').innerHTML = '' + tilesHtml + padsHtml + [0, 1, 2, 3, 4].map(function(i){ return at('A', i, slotHtml(i), S.team[i]); }).join('') +
-      (scrollPend ? '' : isLvPick() ? lvPickHtml() : isAltar() ? altarHtml() : isFork() ? forkHtml() : isCamp() ? campHtml() : isFairy() ? fairyHtml() : isOddEven() ? oddEvenHtml() : isGroll() ? grollHtml() : isDais() ? daisHtml() : isMerch() ? merchHtml() : isSwampShop() ? (isCryShop() ? cryShopHtml() : swampHtml()) : bySlot.map(function(u, i){ return u && FP[i] ? at('E', i, foeHtml(u), u.id, u.star) : ''; }).join(''));
+      (scrollPend ? (resting() ? shopNpcHtml() : '') : isLvPick() ? lvPickHtml() : isAltar() ? altarHtml() : isFork() ? forkHtml() : isCamp() ? campHtml() : isFairy() ? fairyHtml() : isOddEven() ? oddEvenHtml() : isGroll() ? grollHtml() : isDais() ? daisHtml() : isMerch() ? merchHtml() : isSwampShop() ? (isCryShop() ? cryShopHtml() : swampHtml()) : bySlot.map(function(u, i){ return u && FP[i] ? at('E', i, foeHtml(u), u.id, u.star) : ''; }).join(''));
     $('arena').classList.toggle('camping', noFight()); $('arena').classList.toggle('altaring', isAltar() && !isLvPick()); // 종·적 스킬·전리품 미리보기를 숨기고 말풍선 버튼을 보여요
     var list = bagUnits().slice().sort(function(a, b){ return (CG(b.id, b.star) - CG(a.id, a.star)) || ((b.star || 1) - (a.star || 1)) || (powerU(b) - powerU(a)); });
     var BM = bagMax();
@@ -3878,6 +3879,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var used = usedCost(), c = cap();
     var over = false; /* 출전 코스트 제도는 없어요. 출전 제한은 전장 칸 수(PK().field)뿐 */ $('fightBtn').disabled = done || teamSpec().length === 0 || !!S.pending || !!S.offer || !!S.padPend || over; $('fightBtn').textContent = '전투 시작'; $('fightBtn').title = '전투 시작 (Space)'; /* 늘 원래 글자, 못 누르면 회색만 (예전: 캠페인 완료·발판 깔기·전리품을 먼저 정해 주세요·백팩에서 버릴 것을 골라 주세요) */
     if (noFight()){ $('fightBtn').disabled = !!S.offer || !!S.pending || (isOddEven() && oeBusy) || altBusy || (isCamp() && !S.units.length); $('fightBtn').innerHTML = '<img class="exi" src="img/p/ui_exit.png" alt="떠나기">'; $('fightBtn').title = '떠나기'; } if ($('fightBtn').disabled && !done && (!!S.offer || !!S.pending || !!S.padPend || (isOddEven() && oeBusy) || altBusy || !$('roul').hidden)) /* 진행 중이어도 글자 그대로 회색 (2026-11-24) */ $('fightBtn').classList.toggle('busyhide', $('fightBtn').disabled && $('fightBtn').textContent.trim() === '진행 중'); /* 진행 중이면 숨김 */ updEvActs(); /* 영웅이 하나도 없는 첫 모닥불은 먼저 말 걸기 */ /* 이벤트 판: 전투 시작은 꺼 두고 말 걸기·떠나기는 오른쪽 위 버튼으로 */
+    if (resting()){ $('fightBtn').disabled = !!S.offer || !!S.pending || !!S.padPend; $('fightBtn').textContent = '다음'; $('fightBtn').title = '다음 (Space)'; $('fightBtn').classList.remove('busyhide'); }
     $('fightBtn').style.visibility = isFork() || isLvPick() ? 'hidden' : '';
     renderPending(); renderHud();
   }
@@ -4541,7 +4543,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function evActed(){ var ev = S.event || {}; if (isAltar()) return (ev.trCount || 0) > 0; if (isGroll()) return grollUsed() > 0; if (isMerch()){ var wo = S.evOffer; return !!(wo && ((wo.bought && wo.bought.length) || wo.rerolls)); } if (isCamp() || isFairy()) return !!S.offerGot || !!S.offerDecided; if (isDais()) return !!S.event.dsDone; if (isSwampShop()) return !!(S.event.potBought || S.event.crystalBought || (S.evOffer && (S.evOffer.swamp || S.evOffer.crystal) && S.evOffer.rerolls)); return false; } /* 홀짝은 굴리면 바로 떠나요 */
   function evLeaveSync(){ var w = $('lvWarn'); if (!w){ w = document.createElement('i'); w.id = 'lvWarn'; w.className = 'lvwarn'; w.textContent = TAP2.leave; $('fightBtn').parentNode.appendChild(w); } if (leaveArm && leaveArm !== evKey()) leaveArm = ''; w.hidden = !leaveArm || !$('arena').classList.contains('evstage'); var fb = $('fightBtn'); fb.classList.toggle('busyhide', fb.disabled && fb.textContent.trim() === '진행 중'); }
   $('fightBtn').addEventListener('click', function(e){ if ($('arena').classList.contains('evstage') && !this.disabled && !evActed() && leaveArm !== evKey()){ e.stopImmediatePropagation(); leaveArm = evKey(); evLeaveSync(); } }, true);
-  $('fightBtn').addEventListener('click', function(){ if (isLvPick() || isFork()) return; leaveArm = ''; if (isAltar()) finishAltar(); else if (isGroll()) finishGroll(); else if (isDais()) finishDais(); else if (isOddEven()){ if (!oeBusy) finishOddEven(); } else if (isFairy() || isCamp()) finishCamp(); else if (isMerch()) leaveMerch(); else if (isSwampShop()) leaveMerch(); else if (bagCount() > bagMax() || S.skills.length > PK().skillSlots) showOver(); else startBattle(); });
+  $('fightBtn').addEventListener('click', function(){ if (resting()){ restPend = false; stageScroll(); return; } if (isLvPick() || isFork()) return; leaveArm = ''; if (isAltar()) finishAltar(); else if (isGroll()) finishGroll(); else if (isDais()) finishDais(); else if (isOddEven()){ if (!oeBusy) finishOddEven(); } else if (isFairy() || isCamp()) finishCamp(); else if (isMerch()) leaveMerch(); else if (isSwampShop()) leaveMerch(); else if (bagCount() > bagMax() || S.skills.length > PK().skillSlots) showOver(); else startBattle(); });
   function showOver(){ var b = bagCount() > bagMax(), r = S.skills.length > PK().skillSlots, o = $('bagOver');
     o.querySelector('b').textContent = b && r ? '백팩과 유물 칸이 넘쳤어요' : b ? '백팩이 넘쳤어요' : '유물 칸이 넘쳤어요';
     o.querySelector('.gost').textContent = (b && r ? '영웅과 유물' : b ? '영웅' : '유물') + '을 팔아야 전투를 시작할 수 있어요.'; o.hidden = false; } /* 백팩이 넘치면 전투 대신 확인 창 */
@@ -5752,7 +5754,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (r.win && !chestDone){ $('res').hidden = true; var gFrom = goldStart, gTo = S.gold;
       goldCount(gFrom, gTo);
       if (curStage === E.stageCount(D) - 1){ setTimeout(function(){ closeBattle(); renderAll(); }, skipNow ? 0 : 650); return; } /* 최종: 행진은 모험 완료 장면이 이어받음 */
-      scrollPend = true; winAfter = function(){ stageScroll(); };
+      scrollPend = true; winAfter = curEv ? function(){ stageScroll(); } : function(){ restPend = S.stage; restNew = true; renderAll(); }; /* 보통 전투만 쉬는 화면 */
       if (skipNow){ closeBattle(); setTimeout(function(){ if (S.offer) startRoulette(offerIds, S.offer); else { showEvWin(); tryWinAfter(); } }, 200); return; }
       setTimeout(function(){ closeBattle(); if (S.offer) startRoulette(offerIds, S.offer); else { showEvWin(); tryWinAfter(); } }, 650); return; }
     if (S.offer) setTimeout(function(){ startRoulette(offerIds, S.offer); }, 350);
@@ -5763,7 +5765,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var winAfter = null;
   function tryWinAfter(){ if (!winAfter || S.offer || S.pending || S.evOffer || !$('roul').hidden || !$('evWin').hidden) return; var f2 = winAfter; winAfter = null; setTimeout(f2, 150); }
   // 다음 스테이지: 우리 편은 왼쪽 밖에서 걸어 들어와 자리를 잡고, 적은 오른쪽에서 슬쩍 나타나요
-  var scrollPend = false, newHeroUid = null;
+  var scrollPend = false, newHeroUid = null, restPend = false, restNew = false; /* 2026-12-08 보통 전투를 이기면 다음 판 전에 상점 NPC + [다음] (사용자: "전투 끝나면 상점 NPC 나오도록", "다음으로 눌러야 다음스테이지로 이동") */
+  function resting(){ return !bt && restPend !== false && restPend === S.stage; }
   function evGo(){ restock(); scrollPend = true; renderAll(); stageScroll(); } // 이벤트 판을 끝내고 다음 판으로
   // 다음 스테이지로: 아군은 그 자리에 선 채로, 배경이 한 화면 흘러가고 새 적이 오른쪽에서 들어와요. 새로 얻은 영웅만 짧게 등장
   /* 행진 한 번(0.7초): 배경이 한 화면 흐르고 아군이 달림 + 바람 줄. 돌려주는 함수로 끝냄. 스테이지 행진·모험 완료가 같이 씀 */
@@ -6176,7 +6179,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function nextEvent(fresh){ return E.rollEvent ? E.rollEvent(D, S.stage, Math.random, plv(), fresh ? { team: myIds(), noFork: (S.lvPicks || 0) > 0 && !!D.player.levelPick } : { battleOnly: true, team: myIds() }) : null; } // 레벨업 선택지가 있는 판은 갈림길 없이 1개 // 이벤트 스테이지를 들른 뒤·다시 도전할 때는 전투 이벤트만
   /* ── 늪지 상인·물약 (2장, 2026-11-26) ── */
   function isCryShop(){ return !!S.event && S.event.kind === 'crystalShop'; }
-  function isSwampShop(){ /* 늪지 상인·수정 상인 = 싸우지 않는 상점 판 */ return !bt && !!S.event && (S.event.kind === 'swampShop' || S.event.kind === 'crystalShop') && S.stage < E.stageCount(D); }
+  function isSwampShop(){ /* 늪지 상인·수정 상인 = 싸우지 않는 상점 판 */ return !bt && !resting() && !!S.event && (S.event.kind === 'swampShop' || S.event.kind === 'crystalShop') && S.stage < E.stageCount(D); }
   function swampHtml(){ var fx = 506, fy = 184; return '<div class="unit cfh swampnpc" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="mnimg frog" role="img" aria-label="늪지 상인"></i></div></div>'; } /* 그림은 이미지 세션 확정 전 */
   function cryShopHtml(){ return swampHtml().replace('swampnpc', 'swampnpc crynpc').replace('mnimg frog', 'mnimg').replace('늪지 상인', '수정 상인'); } /* 두더지 광부 = 늪지 상인과 같은 틀 */
   function openSwampShop(){ if (!isSwampShop() || S.offer || S.pending) return;
@@ -6233,21 +6236,23 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     setTimeout(function(){ var ar = $('arena'), a = ar.getBoundingClientRect(), k = a.width / (ar.offsetWidth || 1) || 1; (d.uid ? [d.uid] : T).forEach(function(uid){ var u = document.querySelector('#field .unit[data-uid="' + uid + '"]'); if (!u) return; var r = u.getBoundingClientRect(), p = document.createElement('div'); p.className = 'relpop'; p.style.left = ((r.left + r.width / 2 - a.left) / k) + 'px'; p.style.top = ((r.top - a.top) / k) + 'px'; p.innerHTML = '<i class="rp on">' + potImg(P.id) + '</i>'; ar.appendChild(p); setTimeout(function(){ p.remove(); }, 1300); }); }, 30); }
   function potSpec(){ var TS = teamSpec(); return (S.drunk || []).map(function(d){ var sp = d.uid && TS.filter(function(x){ return x.tuid === d.uid; })[0]; return sp ? { id: d.id, slot: sp.slot } : { id: d.id }; }); }
   $('hinfo').addEventListener('click', function(e){ var b = e.target.closest('[data-potdrink]'); if (b && !b.disabled) potDrink(+b.dataset.potdrink); });
-  function isMerch(){ return !bt && !!S.event && S.event.kind === 'merchant' && !!E.merchantNoBattle && E.merchantNoBattle(D) && S.stage < E.stageCount(D); }
-  function isFairy(){ return !bt && !!S.event && S.event.kind === 'fairy' && !!S.event.ids && S.stage < E.stageCount(D); }
+  function isMerch(){ return !bt && !resting() && !!S.event && S.event.kind === 'merchant' && !!E.merchantNoBattle && E.merchantNoBattle(D) && S.stage < E.stageCount(D); }
+  function isFairy(){ return !bt && !resting() && !!S.event && S.event.kind === 'fairy' && !!S.event.ids && S.stage < E.stageCount(D); }
   function fairyHtml(){ var fx = 506, fy = 184; return '<div class="unit cfh fairy" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot">' + campImg('ev_fairy', '🧚', 'fairyimg') + '</div></div>'; }
+  function shopNpcHtml(){ var fx = 506, fy = 184, nw = restNew; restNew = false; return '<div class="unit shopnpc' + (nw ? ' snin' : '') + '" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="snimg" role="button" tabindex="0" data-shopnpc="1" data-tipt="상점" aria-label="상점"></i></div></div>'; } /* 2026-12-08 상점 NPC(임시 그림: 예전 상인 merchant.png), 누르면 상점 버튼과 같이 상점 열기 */
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-shopnpc]')){ var b = document.querySelector('[data-go="shop"]'); if (b) b.click(); } });
   function merchHtml(){ var fx = 506, fy = 184; return '<div class="unit cfh merchnpc" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="mnimg" role="img" aria-label="방랑상인"></i></div></div>'; }
   function startFairy(){ if (!isFairy() || S.offer || S.pending) return;
     offerIds = S.offerIds = S.event.ids.map(function(id){ return 's:' + id; }); S.offerBonus = {}; S.offer = offerIds[E.lootPick(D, offerIds, plv(), Math.random, S.stage)]; S.offerPlv = null;
     S.offerMode = 'fairy'; S.offerRerolls = 0; S.offerGone = []; S.offerDecided = false; S.offerLast = ''; S.offerLog = []; save(); renderAll(); startRoulette(offerIds, S.offer); }
-  function isOddEven(){ return !bt && !!S.event && S.event.kind === 'oddeven' && S.stage < E.stageCount(D); }
+  function isOddEven(){ return !bt && !resting() && !!S.event && S.event.kind === 'oddeven' && S.stage < E.stageCount(D); }
   var oeBusy = false;
   function oeMax(){ return (D.events.oddeven || {}).maxBets || 1; }
   function oeK(){ var b = S.oeBets; return b && b.st === S.stage && isOddEven() ? b.k : 0; }
   function oeAddBet(){ if (!isOddEven() || oeBusy || !E.oddEvenBet) return; var k = oeK(), bet = E.oddEvenBet(D, S.stage); if (k >= oeMax() || S.gold < bet) return;
     S.gold -= bet; S.oeBets = { st: S.stage, k: k + 1 }; save(); oeCoins(document.querySelector('#hud .goldit'), document.querySelector('#field .oegob'), 4); renderAll(); }
   /* 돈고블린 룰렛(groll, 홀짝 대신, 2026-11-26 사용자): 돈 넣기 → 룰렛 → 받기/포기. 리셋 없음, 횟수는 레벨별 */
-  function isGroll(){ return !bt && !!S.event && S.event.kind === 'groll' && !!E.rollGroll && S.stage < E.stageCount(D); }
+  function isGroll(){ return !bt && !resting() && !!S.event && S.event.kind === 'groll' && !!E.rollGroll && S.stage < E.stageCount(D); }
   function grollUsed(){ var u = S.grollN; return u && u.st === S.stage ? u.n : 0; }
   /* 팝업 안에서 돌리기 (2026-11-26 사용자): "룰렛하기"는 팝업만 열고, 팝업의 "돌리기 N G"로 돌림. 받기/포기 뒤에도 같은 팝업에서 다시 */
   var grOpen = false;
@@ -6268,7 +6273,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     
     $('roul').querySelector('.rbox').classList.remove('gwait'); S.gold -= cost; S.grollN = { st: S.stage, n: n + 1 }; S.offer = c[E.lootPick(D, c, plv(), Math.random, S.stage)]; offerIds = S.offerIds = c.slice(); S.offerPlv = null; S.offerMode = 'groll'; S.offerRerolls = 0; S.offerGone = []; S.offerDecided = false; S.offerLast = ''; S.offerLog = []; save(); oeCoins(document.querySelector('#hud .goldit'), document.querySelector('#field .oegob'), 4); renderAll(); startRoulette(offerIds, S.offer); }
   /* 단상 판 (2026-11-26 사용자): 칸도 종류도 룰렛. 불빛이 우리 칸을 돌다 멈춤 → 받기 또는 다시 돌리기(무료) */
-  function isDais(){ return !bt && !!S.event && S.event.kind === 'dais' && !!E.rollDais && S.stage < E.stageCount(D); }
+  function isDais(){ return !bt && !resting() && !!S.event && S.event.kind === 'dais' && !!E.rollDais && S.stage < E.stageCount(D); }
   function daisAt(k){ var q = k.split(','); return 'left:' + (100 * zx(q[0]) / W) + '%;top:' + (100 * (zy(+q[1]) + OFF + FOOT) / H) + '%'; }
   var daisFx = false;
   function daisKey(i){ return ckey(hexCells().A[i]); }
@@ -6340,7 +6345,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var LV1_POS = [506, 184]; // 적 중반열 가운데 칸
   function lvKind(){ return E.levelPickKind ? E.levelPickKind(D, plv() - (S.lvPicks || 0) + 1, S.units, S.skills) : null; } // 이번 픽의 레벨 값으로 종류
   function isLvPick(){ while ((S.lvPicks || 0) > 0 && !bt && D.player && D.player.levelPick && lvKind() == null) S.lvPicks--; // 후보가 없는 레벨은 건너뛰어요
-    return !bt && (S.lvPicks || 0) > 0 && !!(D.player && D.player.levelPick) && !S.offer && !S.pending && !S.mobPend && !S.mimicPend && !S.evOffer && S.stage < E.stageCount(D); }
+    return !bt && !resting() && (S.lvPicks || 0) > 0 && !!(D.player && D.player.levelPick) && !S.offer && !S.pending && !S.mobPend && !S.mimicPend && !S.evOffer && S.stage < E.stageCount(D); }
   function lvCands(kind){ if (kind === 'skill') return S.units.filter(function(u){ return !hero(u.id).mob && E.unitSkills && E.unitSkills(D, u)[0].lv < ((D.transcend || {}).maxLv || 5); }).map(function(u){ return u.uid; });
     if (kind === 'hero') return S.units.filter(function(u){ return !hero(u.id).mob; }).map(function(u){ return 'h:' + u.id; }).filter(function(x, i, a){ return a.indexOf(x) === i; });
     return (S.skills || []).filter(function(s){ return !skMaxed(s.id); }).map(function(s){ return 's:' + s.id; }); }
@@ -6363,7 +6368,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var u = U(k); if (!u) return; el = document.querySelector('#field .slot.on[data-uid="' + k + '"]') || document.querySelector('#roster .chip[data-uid="' + k + '"]'); if (!el) return;
     var host = el.closest('.unit') || el; host.insertAdjacentHTML('beforeend', '<i class="tgic trpop lvsk">' + ultIcon(hero(u.id), 24) + '<i class="upmk"></i></i>'); upWord(u.uid, 24);
     setTimeout(function(){ host.querySelectorAll('.lvsk').forEach(function(x){ x.remove(); }); }, 950); }
-  function isFork(){ return !bt && !!S.event && S.event.kind === 'fork' && !!S.event.options && S.stage < E.stageCount(D); }
+  function isFork(){ return !bt && !resting() && !!S.event && S.event.kind === 'fork' && !!S.event.options && S.stage < E.stageCount(D); }
   var FORK_POS = [[430, 184], [582, 184]]; // 적 전방열·후반열 가운데 칸
   function forkRep(ev){ var k = ev.kind;
     if (k === 'fairy') return campImg('ev_fairy', '🧚', 'fairyimg');
@@ -6391,7 +6396,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return o ? '<i class="fkpv">' + o + '</i>' : ''; }
   document.addEventListener('click', function(e){ var b = e.target.closest('#field [data-fork]'); if (!b || !isFork()) return; var ev = S.event.options[+b.dataset.fork]; if (!ev) return;
     hideTip(); S.event = ev; save(); renderAll(); });
-  function isAltar(){ return !bt && !!S.event && S.event.kind === 'altar' && S.stage < E.stageCount(D); }
+  function isAltar(){ return !bt && !resting() && !!S.event && S.event.kind === 'altar' && S.stage < E.stageCount(D); }
   function trOpen(){ var at = (D.transcend || {}).at; return !at || (!bt && !!S.event && S.event.kind === at); } // 초월은 초월 제단 화면에서만 (at이 비면 아무 때나)
   var altA = null, altM = null, altBusy = false, TRPOP = true; /* TRPOP: 초월은 팝업에서 */
   var ALTCELL = {}; /* 초월 자리: 받을 영웅 = 적 전방열 가운데(0번), 흐름·버튼 = 중반열 가운데(3번), 재료 = 후반열 가운데(6번) */
@@ -6498,7 +6503,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function leaveMerch(){ S.evOffer = null; setShop(false); finishMerch(); }
   function finishMerch(){ S.event = nextEvent(false); S.bell = 0; S.bellGold = 0; save(); evGo(); }
   // 원래 값(줄 그어 보여 줌): 스킬은 상점 값, 영웅은 heroPrice 식
-  function isCamp(){ return !bt && !!S.event && S.event.kind === 'campfire' && !!S.event.ids && S.stage < E.stageCount(D); }
+  function isCamp(){ return !bt && !resting() && !!S.event && S.event.kind === 'campfire' && !!S.event.ids && S.stage < E.stageCount(D); }
   var CFIMG = {}; ['ev_campfire', 'ui_talk', 'ev_fairy'].forEach(function(k){ var im = new Image(); im.onload = function(){ CFIMG[k] = true; if (S) renderForm(); }; im.src = 'img/p/' + k + '.png'; });
   function campImg(k, emo, cls){ return CFIMG[k] ? '<img class="' + cls + '" src="img/p/' + k + '.png" alt="">' : '<span class="' + cls + ' emo">' + emo + '</span>'; }
   var CF_POS = [[448, 184, 1], [535, 150, 0], [535, 218, 0], [477, 150, 1], [564, 184, 0], [477, 218, 1]]; /* 둘레를 모닥불 쪽으로 당김(가로 76%, 세로 85%) */ /* 2026-11-26 사용자: 처음 3명은 적 칸 4·2·8번, 그 뒤 1·6·7번. 말풍선은 2번 칸(두 번째) */ /* 2026-11-23 앉는 순서: 둘레 한 바퀴(1 왼위·2 오른위·3 오른·4 오른아래·5 왼아래·6 왼) 중 1·3·5 먼저, 그다음 2·4·6 */ // 모닥불 칸(506,184) 둘레 6칸 = 적 2·5·0·6·1·4번 (x, 발밑 y, 오른쪽 보기)
@@ -6539,7 +6544,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var BELLIMG = {}; [1, 2, 3].forEach(function(n){ var im = new Image(); im.onload = function(){ BELLIMG[n] = true; renderBell(); }; im.src = 'img/p/ui_foe' + n + '.png'; });
   /* 이벤트 판 분위기: 배경 그림은 그대로, 색·빛·앞 효과만 덮음. 편성·전투 둘 다 (2026-11-26 사용자) */
   var AMB = { altar: [7, 0, 100, 45, 100], campfire: [6, 0, 100, 40, 100], mimic: [0], dais: [6, 4, 96, 3, 34], fairy: [6, 0, 100, 0, 40], groll: [15, 2, 98, 82, 100], merchant: [5, 3, 97, 20, 95], swampShop: [5, 6, 94, 56, 90], crystalShop: [12, 3, 97, 18, 92] }; /* [알갱이 수, 가로 최소·최대 %, 세로 최소·최대 %] */
-  function ambSync(){ var el = $('amb'), ev = bt ? curEv : S.event, k = ev && (bt || (S.stage < E.stageCount(D) && !isLvPick())) && AMB[ev.kind] ? ev.kind : ''; if (!el || (el.dataset.k || '') === k) return; el.dataset.k = k; var a = AMB[k], o = '';
+  function ambSync(){ var el = $('amb'), ev = bt ? curEv : resting() ? null : S.event, k = ev && (bt || (S.stage < E.stageCount(D) && !isLvPick())) && AMB[ev.kind] ? ev.kind : ''; if (!el || (el.dataset.k || '') === k) return; el.dataset.k = k; var a = AMB[k], o = '';
     for (var i = 0; a && i < a[0]; i++){ var du = (4 + Math.random() * 4).toFixed(2),  x = k === 'groll' ? a[1] + Math.random() * (a[2] - a[1]) : a[1] + (a[2] - a[1]) * (i + .2 + Math.random() * .6) / a[0] /* 가로로 한 칸씩 나눠 안 겹치게 */; o += '<s' + (k === 'groll' ? ' class="g' + (i % 2 ? 2 : 0) + '" data-c="' + (i % 2 ? '♣' : '7') + '"' : k === 'merchant' ? ' class="d" data-c="%"' : k === 'swampShop' ? ' class="bub"' : k === 'crystalShop' ? ' class="gem g' + (i % 3) + '"' : ' class="tw' + [' m', '', ' l'][i % 3] + '"') + ' style="left:' + x.toFixed(1) + '%;top:' + (a[3] + Math.random() * (a[4] - a[3])).toFixed(1) + '%' + (k === 'groll' ? ';animation-duration:' + du + 's;animation-delay:' + (-Math.random() * du).toFixed(2) + 's' : ';animation-delay:-' + (i * 2.4 / a[0]).toFixed(2) + 's') + '"></s>'; }
     if (k === 'dais'){ o += '<b></b>'; [[24, 26, 0, 30], [37, 34, -17, 22], [46, 30, -26, 40]].forEach(function(w){ o += '<i style="top:' + w[0] + '%;animation-duration:' + w[1] + 's;animation-delay:' + w[2] + 's;width:' + w[3] + 'px"></i>'; }); } /* 털뭉치 3개: 판(아래 절반) 위 하늘에서만 */
     el.innerHTML = o; }
