@@ -55,6 +55,7 @@ function Check($b, $name) {
     $x = $L.minX; $y = $L.maxY
     if (-not ((IsSkin $b.GetPixel($x, $y + 1)) -and (Dark $x ($y + 2)) -and (Dark ($x - 1) ($y + 2)) -and (Dark ($x - 2) ($y + 2)))) { $msgs += "left jaw: under the left white must be 1 skin, then the jaw line, with 2 line cells to its left" }
     if (@(0..2 | Where-Object { Dark ($L.minX + $_) ($L.minY - 2) }).Count -ge 2) { $msgs += "dark cells stacked on the left brow, brow must be one line" }
+    if (@(-2..0 | Where-Object { Dark ($R.minX + $_) ($R.minY - 2) }).Count -ge 2) { $msgs += "dark cells stacked on the right brow, brow must be one line" }
     $thick = @(); foreach ($y in 14..($L.minY - 3)) { foreach ($x in 1..61) { if ((Dark $x $y) -and (Dark ($x + 1) $y) -and (Dark $x ($y + 1)) -and (Dark ($x + 1) ($y + 1))) { $thick += "($x,$y)" } } }
     if ($thick) { $msgs += "outline is 2 cells thick at $($thick -join ' ')" }
   }
