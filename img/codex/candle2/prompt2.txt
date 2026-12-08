@@ -1,0 +1,16 @@
+Design a NEW 64x64 pixel-art game character (output x8). Image 1 is a finished character from the same game: copy its STYLE only (chibi proportions, face and eyes, clean flat shading, 1-pixel dark brown outline, viewed slightly from above, facing a little to the right, size on the canvas). Do not draw that character. Image 2 is only a reference for curls inside hair.
+
+The new character: "Candela", an apprentice fire mage girl.
+- Concept to keep: red wizard hat with gold trim and a lit candle on it, long wavy auburn hair, red-and-gold robe with a flame pattern at the hem, a golden candle staff with lit candles.
+- Make a fresh design of these elements: new hat shape, new hair silhouette, new robe cut, new staff shape. Young apprentice, a bit oversized hat.
+
+Rules:
+- Both eyes 3 pixels tall, 1 white column + 2 iris columns, the left-of-picture eye 1 pixel lower, 3 pixels of skin between the irises, eyebrows 1 pixel thick, no mouth, one skin tone. Iris colors follow the auburn hair.
+- Hair: 3 tones, readable curly locks, side hair wraps the face, bangs in soft rounded locks, no straight edge, no "^^" shapes. Left of the left eye at most 1 skin pixel.
+- Light from the upper right, small highlight only.
+- Clothes and hat: 2 tones per material. Gold and candles may use 3.
+- Dark brown outline exactly 1 pixel.
+- Hair color must be clearly different from the hat and robe red (lighter, orange-brown). The staff must stand out from the body.
+
+Output one image, solid magenta FF00FF background, crisp pixel art on an 8x8 block grid (512x512), no anti-aliasing, feet on the bottom row. Save it as candle2_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
