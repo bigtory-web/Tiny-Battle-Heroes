@@ -862,7 +862,7 @@ html,body{overflow:hidden;background:#0b0c14}
 .sfaces .sfa .av{width:100%;height:100%;font-size:16px;line-height:24px;text-align:center}
 .sfaces .sfa .av.pic{background-size:cover;background-position:50% 50%}
 .tip .synn{position:static;display:inline-block;margin-right:5px;vertical-align:1px} .synn.z{color:#a99f90!important;box-shadow:0 0 0 2px #4a4358!important}
-.skc .stkn:empty{display:none} .skc .stkn.max{color:#fff;background:#b8452f}
+.relkp{margin-top:4px;font-size:12px;color:#c9bfd6} .relkp b{color:#ffd34d;font-weight:400} /* 2026-12-09 유물 쌓인 횟수 */ .skc .stkn:empty{display:none} .skc .stkn.max{color:#fff;background:#b8452f}
 /* 오른쪽 버튼 줄: 전장 위쪽 끝과 같은 높이에서 시작해 전장 아래쪽 끝까지 (JS가 맞춰요) */
 .camp3 > .btncol{align-self:flex-start}
 .cdb{float:right;margin-left:8px;padding:0 5px;font:400 11px/16px var(--display);color:#f3e6c4;background:#17141d;box-shadow:inset 0 0 0 1px #5d5470;white-space:nowrap;letter-spacing:0}
@@ -4497,7 +4497,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var relSel = null, relSellArm = null; /* 유물 상세 창: { id, lv, side } */
   function relInfoHtml(){ var r = relSel, d = E.skillById(D, r.id), gg = skG(r.id, r.lv), mine = r.side === 'A' && !bt && S.skills.filter(function(x){ return x.id === r.id; })[0];
     var sp = mine ? E.skillSellPrice(D, mine, S.stage) : 0, arm = mine && relSellArm === r.id;
-    return '<div class="hi-rel"><div class="hi-top"><span class="hi-av hic" style="--hg:' + gg.col + '">' + skIconHtml(d) + '</span><div><b>' + d.name + '</b></div></div>' + skRow(skFrame(skIconHtml(d), gg.col), d.name, r.lv, skillDesc(d, r.lv) + synLine(d, r.side) + (r.side === 'E' ? '' : synFaces(d)), cdBox(d).replace(/<[^>]+>/g, ''), 'cd') + '</div>' +
+    return '<div class="hi-rel"><div class="hi-top"><span class="hi-av hic" style="--hg:' + gg.col + '">' + skIconHtml(d) + '</span><div><b>' + d.name + '</b></div></div>' + skRow(skFrame(skIconHtml(d), gg.col), d.name, r.lv, skillDesc(d, r.lv) + relKpLine(d, r.side) + synLine(d, r.side) + (r.side === 'E' ? '' : synFaces(d)), cdBox(d).replace(/<[^>]+>/g, ''), 'cd') + '</div>' +
       '<button class="hi-x" data-hix="1" type="button" title="닫기">✕</button>' + (mine ? '<div class="hi-btns">' + sellHtml(sp, arm, 'data-rel="sell"') + '</div>' : ''); }
   function showRelInfo(side){ if (!relSel) return; showInfo(relInfoHtml(), side || ($('hinfo').className.replace('hinfo', '').trim() || 'right')); }
   document.addEventListener('click', function(e){ var c = e.target.closest('#skA .skc, #skE .skc'); if (!c || c.classList.contains('empty')) return;
@@ -5521,9 +5521,12 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // 그 스킬 주인 편의 전장 영웅 (synInfo와 같은 기준)
   function synTeam(side){ var ids = side === 'E' ? (S.stage < E.stageCount(D) ? E.stageTeam(D, S.stage, S.event, S.bell || 0, bt ? curPlv : plv()).team.map(function(u){ return u.id; }) : []) : (bt ? bt.A.filter(function(u){ return u.alive; }).map(function(u){ return u.id; }) : teamIds());
     return side === 'E' ? ids.map(hero) : allyHeroes(); }
+  /* 2026-12-09 유물 keep: 판을 넘어 쌓인 횟수(사용자: "판을 넘어 쌓기" → "이대로, 나머지도"). 전투 중 = 전투의 유물 칸 kn, 밖 = S.skills의 keep.n */
+  function relKn(id, side){ var d = E.skillById(D, id); if (!d || !d.keep || side === 'E') return null; if (bt){ var k = (bt.skills || []).filter(function(q){ return q.def.id === id; })[0]; return k ? k.kn || 0 : 0; } var m = (S.skills || []).filter(function(q){ return q.id === id; })[0]; return m && m.keep ? m.keep.n || 0 : 0; }
+  function relKpLine(d, side){ var n = relKn(d.id, side); if (n == null) return ''; return '<div class="relkp">' + (d.grow ? '쓴 횟수 <b>' + n + ' / ' + d.max + '</b> · 효과 <b>+' + Math.round(d.grow * n * 100) + '%</b>' : '쌓임 <b>' + n + ' / ' + d.max + '</b>') + '</div>'; }
   function skCell(x, side){ var d = E.skillById(D, x.id);
     var sy = synInfo(d, side); return '<button class="skc ' + side + gCls(x.id, x.lv) + (sy && sy.off ? ' synoff' : '') + '"' + gAttr(x.id, x.lv) + ' data-tipsk="' + x.id + '" data-tiplv="' + x.lv + '" data-tipside="' + side + '" data-k="' + side + ':' + x.id + '">' +
-      (SKIMG[x.id] ? '<img class="rimg" data-smb="1" src="' + relicSrc(x.id, x.lv) + '" alt="">' /* 상점과 같은 원 틀 그림 */ : '<span class="emo">' + d.icon + '</span>') + synN(d, side) + '<i class="cd"></i></button>'; }
+      (SKIMG[x.id] ? '<img class="rimg" data-smb="1" src="' + relicSrc(x.id, x.lv) + '" alt="">' /* 상점과 같은 원 틀 그림 */ : '<span class="emo">' + d.icon + '</span>') + synN(d, side) + '<i class="cd"></i>' + (function(){ var n = bt ? null : relKn(x.id, side); return n ? '<i class="stkn' + (n >= d.max ? ' max' : '') + '">' + n + '</i>' : ''; })() + '</button>'; }
   function updSkillBars(){
     var L = skList(), key = (RRING.naturalWidth && RGLOW.naturalWidth ? 'r' : '') + 'n' + PK().skillSlots + (bt ? 'b' + bt.A.filter(function(u){ return u.alive; }).length : 'f' + S.team.join()) + JSON.stringify([L.A.map(function(x){ return x.id + x.lv; }), L.E.map(function(x){ return x.id + x.lv; })]);
     if (key !== skKey){ skKey = key; var emp = ''; for (var ei = (S.skills || []).length; ei < (PK().skillSlots || 0); ei++) emp += '<i class="skc A empty"><span>+</span></i>'; var SS = PK().skillSlots || 0, SN = L.A.length; $('skA').innerHTML = L.A.map(function(x, xi){ var c = skCell(x, 'A'); return xi >= SS ? c.replace('class="skc ', 'class="skc over ') : c; }).join('') + emp + ''; /* 넘쳤을 때만 빨간 칸 수 */ $('skE').innerHTML = L.E.map(function(x){ return skCell(x, 'E'); }).join(''); renderLootPrev(); fitSkRows(); }
@@ -5531,7 +5534,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (!bt) return;
     [['skA', L.A], ['skE', L.E]].forEach(function(p){ var els = $(p[0]).children;
       p[1].forEach(function(x, i){ var el = els[i]; if (!el || !x.k) return;
-        if (!x.k.def.cd){ el.querySelector('.cd').style.height = '0%'; var n = 0; (p[0] === 'skA' ? bt.A : bt.E).forEach(function(u){ n = Math.max(n, (u.stk || {})[x.k.def.id] || 0); });
+        var kp = x.k.def.keep && p[0] === 'skA'; if (kp && x.k.def.cd){ var sk2 = el.querySelector('.stkn'); if (!sk2){ el.insertAdjacentHTML('beforeend', '<i class="stkn"></i>'); sk2 = el.querySelector('.stkn'); } sk2.textContent = x.k.kn || ''; sk2.classList.toggle('max', (x.k.kn || 0) >= x.k.def.max); }
+        if (!x.k.def.cd){ el.querySelector('.cd').style.height = '0%'; var n = 0; (p[0] === 'skA' ? bt.A : bt.E).forEach(function(u){ n = Math.max(n, (u.stk || {})[x.k.def.id] || 0); }); if (kp) n = x.k.kn || 0;
           var sn = el.querySelector('.stkn'); if (!sn){ el.insertAdjacentHTML('beforeend', '<i class="stkn"></i>'); sn = el.querySelector('.stkn'); } sn.textContent = n ? n : ''; sn.classList.toggle('max', n >= x.k.def.max); return; }
         el.querySelector('.cd').style.height = Math.max(0, Math.min(1, x.k.timer / x.k.def.cd)) * 100 + '%'; }); });
   }
@@ -5558,7 +5562,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       t0.innerHTML = '<b class="tipn">' + (el.dataset.tipt || '덤') + '</b><div>' + el.dataset.tiptx + '</div>'; t0.className = 'tip' + (el.id === 'bellBtn' ? ' bellpop' : ''); if (el.dataset.tipg) t0.style.setProperty('--sg', GR(+el.dataset.tipg).col); else t0.style.removeProperty('--sg'); t0.hidden = false; tipEl = el; placeTip(t0, el); return; }
     var d = E.skillById(D, el.dataset.tipsk), lv = +el.dataset.tiplv || 1, side = el.dataset.tipside, t = $('tip');
     var gg = skG(d.id, lv); t.style.setProperty('--sg', gg.col);
-    t.innerHTML = '<b class="tipn">' + synN(d, side === 'E' ? 'E' : 'A') + d.name + cdBox(d) + '</b><div>' + skillDesc(d, lv) + '</div>' + synLine(d, side === 'E' ? 'E' : 'A') + (side === 'E' ? '' : synFaces(d));
+    t.innerHTML = '<b class="tipn">' + synN(d, side === 'E' ? 'E' : 'A') + d.name + cdBox(d) + '</b><div>' + skillDesc(d, lv) + '</div>' + relKpLine(d, side === 'E' ? 'E' : 'A') + synLine(d, side === 'E' ? 'E' : 'A') + (side === 'E' ? '' : synFaces(d));
     t.className = 'tip' + (side === 'E' ? ' e' : ''); t.hidden = false; setSkTgt(el); synHl(d, side === 'E' ? 'E' : 'A');
     placeTip(t, el); tipEl = el;
   }
@@ -6012,8 +6016,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     x.drawImage(RRING, 0, 0, 216, 216); x.drawImage(g, 0, 0); x.imageSmoothingEnabled = false; x.drawImage(ic, 36, 36, 144, 144); try { return RC[k] = c.toDataURL(); } catch (e) { return 'img/p/skill_' + id + '.png'; } }
 
   // ───── 상점 탭 ─────
-  function skVal(d, lv){ var a = d.amount * (1 + (D.skills.perGrade != null ? D.skills.perGrade : D.skills.perLevel) * ((lv || 1) - 1)); return d.kind === 'energyAll' || d.kind === 'lineEnergy' || d.kind === 'lineHide' || d.kind === 'lineDef' || d.kind === 'starStep' ? Math.round(a) : Math.round(a * 100); } // 숫자 그대로(에너지·초·방어)
-  function skillDesc(d, lv, from){ var v = skVal(d, lv), dv = from && from < lv ? v - skVal(d, from) : 0;
+  function skVal(d, lv){ var a = d.amount * (1 + (D.skills.perGrade != null ? D.skills.perGrade : D.skills.perLevel) * ((lv || 1) - 1)); return d.kind === 'energyAll' || d.kind === 'lineEnergy' || d.kind === 'lineHide' || d.kind === 'lineDef' || d.kind === 'starStep' ? Math.round(a) : Math.abs(a) < 0.01 ? Math.round(a * 10000) / 100 : Math.round(a * 1000) / 10; /* 2026-12-09 1% 아래는 소수 두 자리(전장의 열기 0.05%), 그 위는 한 자리 */ } // 숫자 그대로(에너지·초·방어)
+  function skillDesc(d, lv, from){ var v = skVal(d, lv), dv = from && from < lv ? Math.round((v - skVal(d, from)) * 100) / 100 : 0;
     return d.desc.replace(/{a}(%?)/g, function(_, p){ return v + p + (dv ? '(+' + dv + p + ')' : ''); }).replace('{d}', d.dur).replace(/{m}/g, d.max); }
   function cdBox(d){ if (/^star/.test(d.kind || '')) return '<span class="cdb trg" title="' + (d.trigger === 'death' ? '별이 낮은 아군이 쓰러질 때마다 걸려요' : '전투 시작 때 아군 별 수로 걸려요') + '">별</span>'; /* 별 유물 */ if (d.trigger === 'line') return '<span class="cdb trg" title="전투 시작 때 그 열에 걸려요">열</span>'; return d.cd ? '<span class="cdb" title="쿨타임">' + d.cd + '초</span>' : '<span class="cdb trg" title="쿨타임 없이 조건마다 쌓여요">연계</span>'; } // 이름 줄 오른쪽 끝
   var sellArm = null; // 판매: 한 번 누르면 확인, 한 번 더 누르면 판매
