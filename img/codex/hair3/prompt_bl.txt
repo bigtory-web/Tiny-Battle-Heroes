@@ -1,0 +1,14 @@
+Image 1 is a 64x64 pixel-art game character (shown x8): a small sprout spirit boy with golden blond hair and a sprout on top.
+Image 2 is another character from the same game. Use image 2 ONLY as a reference for HOW THE INSIDE OF THE HAIR is drawn: the hair is built from many separate curly, pointed locks; each outer spike continues inward as its own lock, with hooked / comma-shaped clump shapes and small light patches on the top of individual locks.
+
+Redraw ONLY the hair of image 1:
+- Same overall hair outline, size and volume as image 1 (spiky, permed, tousled). Keep the sprout.
+- The inside must look just as curly and spiky as the outline: curved C-shaped locks overlapping each other. NO smooth flat areas, NO single straight diagonal highlight stripe, NO parallel straight lines.
+- Exactly 3 hair colors (light yellow, golden mid, orange shade) in clear chunky shapes. Light comes from the upper left.
+- Outer silhouette and the hair-face border use the dark brown outline. Lines between locks use the orange shade, not dark brown.
+- Left side hair (left of the face): one or two big simple locks reaching down to the chin. Very few lines there. No small outlined bits, no skin-colored specks.
+- Bangs split into clear locks, not a bowl cut.
+Do not change the face, eyes, eyebrows, body, clothes, pose or size at all.
+
+Output one image, same framing as image 1, solid magenta FF00FF background, crisp pixel art, no anti-aliasing. Save it as bl_codex_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
