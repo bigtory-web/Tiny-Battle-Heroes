@@ -252,3 +252,10 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.ok(/^적이 궁극기를 [0-9]+번/.test(E.ultDesc(D4,'knight',null,false))); assert.ok(/^화상 걸린 적을/.test(E.ultDesc(D4,'fox',null,false)));
   { const v=D4.heroes.find(h=>h.id==='valkyrie').ult.ranks.dmg; assert.ok(E.ultDesc(D4,'valkyrie',{dmg:2},false).includes('공격력 '+Math.round((v.base+2*v.per)*100)+'%로'),'칸 오르면 설명도'); }
   console.log('ok 새 스킬 12명'); }
+// 2026-12-08 스킬 다듬기: 러시는 적이 쓰러지면 자신만 공격력, 녹스·멜로디는 공속 쌓임, 록시·안셀름·블룸은 최대 체력 기반
+{ const D5=require("./data.js"); const T=['boar','batling','song','bear','knight'], EN=['piper','piper','piper','piper','piper'], SL=[0,1,3,6,4]; let boarAtk=0, other=0, spd=0;
+  for(let s=1;s<=5;s++){ const b=E.createBattle(D5,T.map((id,i)=>({id,slot:SL[i],level:10})),EN.map((id,i)=>({id,slot:SL[i],level:1})),{seed:s}); while(!b.result&&b.time<90) b.step();
+    b.A.forEach(u=>{ if(u.id==='boar') boarAtk=Math.max(boarAtk,u.stkAtk||0); else other=Math.max(other,u.stkAtk||0); if(u.id!=='boar') spd=Math.max(spd,u.stkSpd||0); }); }
+  assert.ok(boarAtk>0,'러시 공격력 쌓임'); assert.strictEqual(other,0,'러시 버프는 자신만'); assert.ok(spd>0,'공속 쌓임');
+  ['bear','knight','sprout'].forEach(id=>assert.strictEqual(D5.heroes.find(h=>h.id===id).ult.base,'hp',id+' 체력 기반'));
+  assert.ok(E.ultDesc(D5,'bear',null,false).includes('최대 체력')); console.log('ok 스킬 다듬기'); }
