@@ -1,0 +1,9 @@
+Image 1 is a 64x64 pixel-art game character (shown x8). Image 2 is only a reference for curls inside hair.
+
+Redraw image 1 with these two fixes and keep everything else (same hat shape, staff, pose, size, position, face, eyes):
+1. Hair: clearer curls. Readable C-shaped locks inside, as curly as the outline. Exactly 3 tones (dark, mid, light orange-brown), small highlight only on the upper right. Side hair wraps the face. Bangs in 2-3 soft rounded locks, not a flat block.
+2. Robe: much cleaner. Large simple shapes, exactly 2 tones of red plus 2 tones of gold. One simple flame-shaped gold band at the hem. No scattered single pixels, no dotted noise, fewer dark lines inside.
+Dark brown outline exactly 1 pixel.
+
+Output one image, solid magenta FF00FF background, crisp pixel art on an 8x8 block grid (512x512), no anti-aliasing, same framing as image 1. Save it as candle3_src.png in the current folder; save it even if the size differs slightly.
+Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated image. Do not modify or create any other file.
