@@ -2083,7 +2083,7 @@ body:has(#roul:not([hidden])) .rsc{animation:none!important}
 /* 상점 제목 띠 (상점·방랑상점 같은 모양) */
 .shopPop .spHead{margin:-10px -12px 0;padding:6px 12px;gap:6px;background:#2a2533;box-shadow:0 2px 0 #17141d!important}
 .shopPop .spHead #shopReroll{right:12px;top:50%;transform:translateY(-50%)}
-.shopPop .spHead .sptic{width:24px;height:24px;flex:none;background:url(img/p/ui_shop.png) center/24px 24px no-repeat;image-rendering:pixelated}
+.shopPop .spHead .sptic{width:24px;height:24px;flex:none;background:url(img/p/ui_shopkeeper.png) center/24px 24px no-repeat;image-rendering:pixelated} /* 2026-12-09 일반 상점 제목 = 너구리 상점 주인 얼굴(사용자: "클리어 사점 아이콘 너구리로해주고") */
 #tab-shop.wander .spHead .sptic{background:url(img/p/ev_trader.png) -28px -20px/63px 63px no-repeat} #tab-shop.wander.cryshop .spHead .sptic{background:url(img/p/ui_cryshop.png) center/24px 24px no-repeat} #tab-shop.wander.swamp .spHead .sptic{background:url(img/p/ui_swampshop.png) center/24px 24px no-repeat} /* 새 상인 얼굴(원본 1배로 잘라 씀) */
 .tbar .tpw,.tbar.e .tpw{top:100%!important;left:0!important;right:auto!important;padding:2px 7px 3px;background:rgba(23,20,29,.8);box-shadow:inset 0 0 0 2px #17141d;margin-top:-2px}
 .tbar .tpw,.tbar.e .tpw{position:absolute!important;top:50%!important;left:12px!important;right:auto!important;transform:translateY(-50%);z-index:3;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;font:400 13px/1 var(--display);color:#ffd34d;text-shadow:-1px 0 #17141d,1px 0 #17141d,0 -1px #17141d,0 1px #17141d,1px 1px #17141d,-1px 1px #17141d;pointer-events:none}
@@ -3600,7 +3600,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function renderFilters(){
     function btn(v, t, col){ return '<button data-f="' + v + '"' + (col ? ' style="--tc:' + col + '"' : '') + ((v === 'all' ? !filter.length : filter.indexOf(v) >= 0) ? ' class="on"' : '') + '>' + t + '</button>'; }
     function row(kind, map, col){ return '<div class="frow">' + Object.keys(map || {}).map(function(k){ return btn(kind + ':' + k, map[k], typeof col === 'function' ? col(k) : col); }).join('') + '</div>'; }
-    var html = '<div class="frow">' + btn('all', '전체') + (cdxTab === 'hero' ? btn('use:in', '사용 중') + btn('use:test', '테스트 제외') + btn('use:out', '사용 안 함') : btn('own', '보유')) + '</div>'; /* 영웅 도감: 보유 버튼 대신 사용 중·사용 안 함, 기본은 사용 중 (2026-12-07 사용자) */
+    var html = '<div class="frow">' + btn('all', '전체') + (cdxTab === 'hero' ? btn('use:in', '사용 중') + btn('use:test', '테스트 제외') + btn('use:out', '사용 안 함') : btn('use:in', '사용 중') + btn('use:out', '사용 안 함')) + '</div>'; /* 2026-12-09 스킬(유물) 도감도 영웅처럼 사용 중·사용 안 함(사용자: "유물도 나오는거 안나오는거 구분해줘 영웅처럼") */ /* 영웅 도감: 보유 버튼 대신 사용 중·사용 안 함, 기본은 사용 중 (2026-12-07 사용자) */
     if (cdxTab === 'event' || cdxTab === 'mob' || cdxTab === 'lv') html = '';
     else if (cdxTab === 'hero') html += row('job', D.jobs, TAGC.job) + '<div class="frow">' + row('race', Object.keys(D.races || {}).reduce(function(o, k){ if (k !== 'monster') o[k] = D.races[k]; return o; }, {}), TAGC.race).replace(/^<div class="frow">|<\/div>$/g, '') + row('el', D.elements.names, function(k){ return ELC[k]; }).replace(/^<div class="frow">|<\/div>$/g, '') + '</div>'; /* 속성 필터는 종족 옆 (2026-11-25 사용자) */
     if (cdxTab === 'hero'){ var HGs = D.heroGrades || {}; html = html.replace('</div>', function(){ return Object.keys(HGs).map(function(k){ return btn('g:' + k, HGs[k].name, HGs[k].color); }).join('') + '</div>'; }); } /* 등급 필터는 전체·보유 옆 (2026-11-30 사용자: "도감에서 등급 필터버튼도") */
@@ -3609,9 +3609,10 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     document.querySelectorAll('#cdxTabs [data-ct]').forEach(function(x){ x.classList.toggle('on', x.dataset.ct === cdxTab); });
   }
   $('filters').addEventListener('click', function(e){ var b = e.target.closest('[data-f]'); if (!b) return; var v = b.dataset.f, k = v.split(':')[0]; if (v === 'all') filter = []; else if (filter.indexOf(v) >= 0) filter = filter.filter(function(x){ return x !== v; }); else filter = filter.filter(function(x){ return x.split(':')[0] !== k; }).concat(v); renderFilters(); renderHeroes(); });
-  $('cdxTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-ct]'); if (!b) return; cdxTab = b.dataset.ct; filter = cdxTab === 'hero' ? ['use:in'] : []; cdxSel = null; renderFilters(); renderHeroes(); });
+  $('cdxTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-ct]'); if (!b) return; cdxTab = b.dataset.ct; filter = cdxTab === 'hero' || cdxTab === 'skill' ? ['use:in'] : []; cdxSel = null; renderFilters(); renderHeroes(); });
   function heroPass(h){ return filter.every(function(f){ var p = f.split(':'); if (p[0] === 'use') return p[1] === 'in' ? inPool(h) : p[1] === 'test' ? !inPool(h) && inOpen(h) : !inOpen(h); return p[0] === 'g' ? E.heroGrade(D, h.id) === +p[1] : h[p[0]] === p[1]; }); }
-  function skillPass(d){ return filter.every(function(f){ if (f === 'own') return S.skills.some(function(x){ return x.id === d.id; }); var p = f.split(':'); return p[0] === 'g' && String(d.grade || 1) === p[1]; }); }
+  function skInPool(d){ return E.skillPool(D).some(function(x){ return x.id === d.id; }); }
+  function skillPass(d){ return filter.every(function(f){ var p = f.split(':'); if (p[0] === 'use') return p[1] === 'in' ? skInPool(d) : !skInPool(d); return p[0] === 'g' && String(d.grade || 1) === p[1]; }); }
   // 이벤트 아이콘: 배너와 같은 그림 (없으면 이모지)
   function evIcon(k){ if (k === 'crystalShop') return '<img class="evi" src="img/p/ui_cryshop.png" alt="">'; if (k === 'swampShop') return '<img class="evi" src="img/p/ui_swampshop.png" alt="">'; if (k === 'altar') return '<img class="evi" src="img/p/ui_transcend.png" alt="">'; if (k === 'mimic') return '<img class="evi mimicevi" src="img/p/mimic.png" alt="">'; var key = k === 'campfire' ? 'ev_campfire_i' : k === 'fairy' ? 'ev_fairy_i' : k === 'oddeven' || k === 'groll' ? 'ev_goblin' : 'ev_' + k; return EVIMG[key] ? '<img class="evi" src="img/p/' + key + '.png" alt="">' : ({ dais: '⬢', campfire: '🔥', fairy: '🧚', merchant: '🧳', chest: '🧰', altar: '✦', mobs: '👾', goblin: '💰', merc: '📜' })[k] || '❔'; }
   function renderHeroes(){
@@ -3640,8 +3641,11 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       OUTLN = 0; /* 바로 되돌려야 함: 늦게 되돌리면 뒤이어 그리는 전장 아군이 도감 배율로 만들어져 깨짐 (2026-11-26) */
     } else {
       var sl = D.skills.list.filter(skillPass), ownS = D.skills.list.filter(function(d){ return S.skills.some(function(x){ return x.id === d.id; }); }).length;
-      html = '<div class="cdxcount">스킬 ' + ownS + ' / ' + D.skills.list.length + '</div><div class="cdxgrid">' + sl.map(function(d){ var o = S.skills.some(function(x){ return x.id === d.id; }), g = skG(d.id, myLv(d.id));
-        return '<button class="cdxc sk' + (o ? ' own' : '') + (cdxSel === 's:' + d.id ? ' sel' : '') + '" data-cdx="s:' + d.id + '" style="--el:' + g.col + '"><span class="cdxp ic">' + skIcon(d) + '</span><b>' + d.name + '</b>' + (o ? '<em>보유</em>' : '') + (d.tag ? '<i class="syd"></i>' : '') + '</button>'; }).join('') + '</div>';
+      var skIn = sl.filter(skInPool), skOut = sl.filter(function(d){ return !skInPool(d); }), nIn = D.skills.list.filter(skInPool).length, fl = filter.filter(function(f){ return f.indexOf('use:') === 0; })[0], skCell = function(d){ var o = S.skills.some(function(x){ return x.id === d.id; }), g = skG(d.id, myLv(d.id));
+        return '<button class="cdxc sk' + (o ? ' own' : '') + (cdxSel === 's:' + d.id ? ' sel' : '') + '" data-cdx="s:' + d.id + '" style="--el:' + g.col + '"><span class="cdxp ic">' + skIcon(d) + '</span><b>' + d.name + '</b>' + (o ? '<em>보유</em>' : '') + (d.tag ? '<i class="syd"></i>' : '') + '</button>'; };
+      html = '<div class="cdxcount">스킬 ' + ownS + ' / ' + D.skills.list.length + ' (' + [['in', '사용 ' + nIn], ['out', '사용 안 함 ' + (D.skills.list.length - nIn)]].filter(function(x){ return !fl || fl === 'use:' + x[0]; }).map(function(x){ return x[1]; }).join(' · ') + ')' + (filter.length ? ' · 걸린 ' + sl.length + '개' : '') + '</div>' +
+        (skIn.length ? '<div class="cdxsec">사용 중인 스킬 <small>지금 게임에 나와요</small></div><div class="cdxgrid">' + skIn.map(skCell).join('') + '</div>' : '') +
+        (skOut.length ? '<div class="cdxsec">사용 안 하는 스킬 <small>지금 게임에는 나오지 않아요</small></div><div class="cdxgrid">' + skOut.map(skCell).join('') + '</div>' : '');
     }
     $('hlist').innerHTML = html; renderCdxInfo();
     $('heroDot').hidden = true;
