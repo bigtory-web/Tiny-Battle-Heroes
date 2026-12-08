@@ -1,6 +1,6 @@
 // 영구 강화 엔진 자체 시험(2026-11-27). 실행: node 영구강화_시험.js
 const assert=require("assert");const D=require((process.argv[2]||".")+"/data.js"),E=require((process.argv[2]||".")+"/engine.js");
-const PASOFF=D.gradeEffects.passiveOn.off; D.gradeEffects.passiveOn.off=false; /* 2026-12-08 각성은 인게임에서 꺼 뒀지만, 패시브 동작 시험은 켠 채로(맨 끝 "각성 끔" 시험만 원래 값) */
+D.heroes.forEach(h=>{if(h.ult2)h.ult2.off=false}); /* 2026-12-08 ult2 시험은 켠 채로, 맨 끝 "ult2 끔" 시험 */ const PASOFF=D.gradeEffects.passiveOn.off; D.gradeEffects.passiveOn.off=false; /* 2026-12-08 각성은 인게임에서 꺼 뒀지만, 패시브 동작 시험은 켠 채로(맨 끝 "각성 끔" 시험만 원래 값) */
 // 다 찍은 상태
 const full={medals:0,nodes:{}}; D.meta.lines.forEach(L=>L.nodes.forEach(N=>full.nodes[N.id]=N.cost.length));
 const M=E.metaData(D,full);
@@ -238,3 +238,4 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 }
 // 2026-12-08 각성(패시브) 끔: 티어4여도 인게임에서 안 켜짐
 { D.gradeEffects.passiveOn.off=PASOFF; assert.strictEqual(PASOFF,true,'data에서 꺼 둠'); const h=D.heroes.find(h=>!h.mob&&h.passive); const b=E.createBattle(D,[{id:h.id,slot:0,level:1,star:4}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.ok(!b.A[0].pas && !b.A[0].pasLv,'각성 꺼짐'); console.log('ok 각성 끔'); }
+{ delete require.cache[require.resolve("./data.js")]; const D2=require("./data.js"); const r=D2.heroes.find(h=>h.id==='ranger'); assert.ok(r.ult2.off,'data에서 꺼 둠'); const b=E.createBattle(D2,[{id:'ranger',slot:0,level:1,alt:true}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b.A[0].h.ult.kind,'pierce','alt여도 첫째 궁극기'); assert.strictEqual(E.ultDesc(D2,'ranger',null,true),E.ultDesc(D2,'ranger',null,false)); console.log('ok ult2 끔'); }

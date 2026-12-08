@@ -999,7 +999,7 @@
   function ultDesc(data, id, rk, alt) { var h = heroById(data, id), U = heroUlt(h, alt); if (!U) return ''; if (!U.descT || !U.ranks) return U.desc || ''; var fmt = data.rankFmt || function (k, v) { return String(v); };
     return U.descT.replace(/\{(\w+)\}/g, function (m, k) { return U.ranks[k] ? fmt(k, rankValue(data, id, k, (rk || {})[k] || 0, alt)) : m; }); }
   // 2026-12-07 둘째 궁극기(사용자: "무작위로 해봐"): 개체마다 alt면 ult2. 새 개체가 생길 때 반반 무작위(uid·id 시드라 같은 개체는 늘 같음)
-  function heroUlt(h, alt) { return h ? (alt && h.ult2 ? h.ult2 : h.ult) : null; }
+  function heroUlt(h, alt) { return h ? (alt && h.ult2 && !h.ult2.off ? h.ult2 : h.ult) : null; } /* 2026-12-08 ult2.off면 alt여도 첫째 궁극기 */
   function newUnit(units, id, star) { var uid = units.reduce(function (m, u) { return Math.max(m, u.uid || 0); }, 0) + 1, u = { uid: uid, id: id, star: star || 1 }; u.alt = Math.random() < 0.5; /* 반반 무작위. shortcut: 확률은 여기와 makeUnit(적) 두 곳, 정해지면 data로 */ units.push(u); return u; }
   function canMerge(data, a, b) { var M = data.recruit.merge || {}, mx = M.byGrade ? (M.maxStar || 4) - heroGrade(data, a && a.id) + 1 : M.maxStar || data.recruit.maxStar || 3; /* 2026-12-05 등급 합성: 전설까지 남은 단계 */
     return !!(a && b && a.uid !== b.uid && a.id === b.id && Math.max(a.star || 1, b.star || 1) < mx); } // 성급이 달라도 돼요: 2성 + 1성 = 3성 (2026-11-18)

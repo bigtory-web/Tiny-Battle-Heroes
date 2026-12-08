@@ -886,4 +886,7 @@ IDLE_DATA.skills.pool = ['frost', 'kindle', 'rime']; /* 2026-12-07 아이콘이 
 /* 2026-12-07 등급 이름은 heroGrades 한 곳에서만 정해요. 글에는 {g1}~{g4}로 쓰면 여기서 그 이름으로 바뀌어요 (사용자: "맞춰서 수정되도록 규칙화해줘") */
 (function fillGrade(o) { for (var k in o) { if (typeof o[k] === 'string') o[k] = o[k].replace(/\{g([1-4])\}/g, function (m, n) { return IDLE_DATA.heroGrades[n].name; }); else if (o[k] && typeof o[k] === 'object') fillGrade(o[k]); } })(IDLE_DATA);
 
+/* 2026-12-08 둘째 궁극기(ult2) 끔: 인게임은 첫째 궁극기만, 도감엔 남김(사용자: "스킬은 일단 1번재만 나오게만 하기"). 되돌리려면 이 줄 지우기 */
+IDLE_DATA.heroes.forEach(function (h) { if (h.ult2) h.ult2.off = true; });
+
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
