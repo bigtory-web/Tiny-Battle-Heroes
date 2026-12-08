@@ -1,0 +1,16 @@
+Look at:
+- img/codex/shopkeeper/raccoon2_src.png : our raccoon shopkeeper, version B. KEEP this character: same colors, same body shape, same ringed tail, same dark-red apron with pocket, same cream shirt, same coin pouch, same size and pixel style, facing to the RIGHT.
+- img/codex/shopkeeper/raccoon_src.png : version A. Take ONLY its eye mask from here: one long, wide black band that runs straight across both eyes from the far cheek to the near cheek, like long wraparound sunglasses. The eyes sit inside this band.
+- img/p/ev_cryshop.png : style reference (our crystal merchant mole).
+
+Change only these things from version B:
+1. The eye mask becomes the long sunglasses-like black band of version A (both eyes still visible inside it, with a small light highlight).
+2. It does NOT hold the abacus anymore. The small wooden abacus (two rows of round golden beads) is tucked into the apron string at its waist, on the hip, clearly visible.
+3. Both front paws rest on its hips (hands-on-hips pose), confident shopkeeper look, smug little smile.
+
+The whole character about 50 art pixels wide and 54 art pixels tall, every art pixel the same size, thick dark brown outline, 3-tone shading, feet at the bottom.
+
+Generate ONE new image with your image generation tool and save it as img/codex/shopkeeper/raccoon3_src.png (if the size differs a little from 1024x1024, save it anyway).
+Large crisp square pixels, no anti-aliasing, no gradients, no ground shadow, no glow outside the outline.
+[Format] Plain solid #FF00FF magenta background, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
