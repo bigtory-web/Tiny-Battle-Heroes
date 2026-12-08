@@ -3550,7 +3550,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, 1800); }
   function myIds(){ return (S.units || []).map(function(u){ return u.id; }); } // 내 영웅 태그에 맞는 유물이 더 잘 나오게
   function teamSpec(){ return S.team.map(function(uid, slot){ var u = uid && U(uid); if (!u) return null; var ci = cellIdx(u.uid), sp = { id: u.id, level: lvOf(u.id), star: u.star, slot: ci >= 0 ? ci : slot, tuid: u.uid, mul: gmul(u.star, u.id) }, pp = (S.pos || {})[u.uid]; // slot = 선 칸 번호 (열·앞줄 판정)
-    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; sp.alt = bs.alt; }
+    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; sp.alt = bs.alt; sp.keep = bs.keep; }
     if (pp){ sp.x = pp.x; sp.y = pp.y; } return sp; }).filter(Boolean); }
   function pow(h, lv, mul){ var gr = 1 + D.growth.perLevel * (lv - 1), m = mul || {}; return Math.sqrt(h.hp * gr * (m.hp || 1) * h.atk * gr * (m.atk || 1) / h.interval); }
   function powerU(u){ return Math.round(pow(hero(u.id), lvOf(u.id), gmul(u.star, u.id))); }
@@ -5696,7 +5696,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (!bt) return;
     $('skipBtn').disabled = true; stripFx(); uxs = []; renderDps(); S.drunk = []; /* 마신 물약은 그 전투까지 */
     var r = bt.finish(), st = E.stageTeam(D, curStage, curEv, curBell, curPlv), html = '', reward = 0, gain = ''; if (S.runStats){ S.runStats.battles++; if (r.win) S.runStats.wins++; S.runStats.kills += r.units.filter(function(x){ return x.side === 'E' && !x.alive && !x.escaped; }).length; bt.A.forEach(function(u){ var s = u.stats; if (!s || !E.heroById(D, u.id)) return; var t = S.runStats.by[u.id] || (S.runStats.by[u.id] = { dealt: 0, taken: 0, healed: 0, ults: 0 }); for (var k in t) t[k] += s[k] || 0; }); /* MVP 집계: 합성으로 사라진 영웅도 남음 */ }
-    save(); // 경험치는 처치할 때마다 이미 더했어요
+    if (E.applyKeep) E.applyKeep(S.units, r); /* 2026-12-09 러시 공격력 쌓임이 판이 끝나도 남게(keep) */ save(); // 경험치는 처치할 때마다 이미 더했어요
     var chestDone = !!(curEv && curEv.kind === 'chest' && E.chestReward), advanced = false;
     if (curEv && curEv.kind === 'mimic' && E.mobLoot){ var ml = [].concat.apply([], E.mobLoot(st, r.units) || []).filter(Boolean), died = bt.log.filter(function(e){ return e.kind === 'die'; }).map(function(e){ return e.uid; }), mk = bt.E.filter(function(x){ return !x.alive && !x.escaped; }).sort(function(a, b){ return died.indexOf(a.uid) - died.indexOf(b.uid); }).map(function(x){ return x.id === 'mimic' && x.slot % 2 ? 'mimic:g2' : x.id; }), miss = bt.E.filter(function(x){ return x.alive || x.escaped; }).map(function(x){ return x.id === 'mimic' && x.slot % 2 ? 'mimic:g2' : x.id; }); /* 잡은 순서대로 + 못 잡은 것, 색은 전장에서 본 그대로 */
       if (curStage === S.stage) S.mimicPend = { m: mk, miss: miss, loot: ml };
