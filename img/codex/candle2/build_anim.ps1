@@ -21,12 +21,18 @@ foreach($f in 0..3){
     $c=$still.GetPixel($x,$sy); if($c.A){$sheet.SetPixel($f*64+$x,$y,$c)} }}
 }
 # attack 5-8: raise, thrust, hold, pull back
-$f=4; foreach($m in @(@(0,-3),@(6,0),@(5,0),@(2,0))){
+$f=4; foreach($m in @(@(0,-3),@(4,0),@(4,0),@(2,0))){
   $dx=$m[0]; $dy=$m[1]
   Put $f $body 0 0
-  if($dx){ foreach($i in 0..$dx){ $x=43+$i   # sleeve stretched out to the hand
-    $sheet.SetPixel($f*64+$x,47,$line); $sheet.SetPixel($f*64+$x,48,(Clr '#fae0bb')); $sheet.SetPixel($f*64+$x,49,(Clr '#fae0bb')); $sheet.SetPixel($f*64+$x,50,(Clr '#fae0bb')); $sheet.SetPixel($f*64+$x,51,(Clr '#ddb592')); $sheet.SetPixel($f*64+$x,52,$line) } }
+  if($dx){   # bell sleeve out to a gold cuff, so the hand reads as a separate hand
+    foreach($i in 0..$dx){ $x=$f*64+43+$i; $low=$(if($i -ge $dx-1){53}else{52})
+      foreach($y in 48..($low-1)){ $sheet.SetPixel($x,$y,(Clr $(if($y -ge $low-2){'#ddb592'}else{'#fae0bb'}))) }
+      $sheet.SetPixel($x,47,$line); $sheet.SetPixel($x,$low,$line) }
+    foreach($y in 48..52){ $sheet.SetPixel($f*64+43+$dx,$y,(Clr '#fcad22')) } }
   Put $f $staff $dx $dy
+  if($dx){   # a round fist closed over the pole, one finger line
+    $r=0; foreach($row in '.LLL.','LSSSL','LSTTL','LSSSL','.LLL.'){
+      foreach($i in 0..4){ $k=[string]$row[$i]; if($k -ne '.'){ $sheet.SetPixel($f*64+44+$dx+$i,48+$r,(Clr @{L='#570e0e';S='#fdd2a6';T='#e09566'}[$k])) } }; $r++ } }
   $f++
 }
 $sheet.Save("$PSScriptRoot\candle_anim.png")
