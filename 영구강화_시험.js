@@ -259,3 +259,9 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.ok(boarAtk>0,'러시 공격력 쌓임'); assert.strictEqual(other,0,'러시 버프는 자신만'); assert.ok(spd>0,'공속 쌓임');
   ['bear','knight','sprout'].forEach(id=>assert.strictEqual(D5.heroes.find(h=>h.id===id).ult.base,'hp',id+' 체력 기반'));
   assert.ok(E.ultDesc(D5,'bear',null,false).includes('최대 체력')); console.log('ok 스킬 다듬기'); }
+// 2026-12-09 러시 쌓임은 판이 끝나도 남음(keep): 1판 결과를 applyKeep으로 영웅에 넣고 2판은 그 값에서 시작
+{ const D6=require("./data.js"); const units=[{uid:7,id:'boar',star:1}]; const sp=()=>[{id:'boar',slot:0,level:10,uid:7,keep:E.unitBattleSpec(D6,units[0]).keep}].concat(['batling','song','bear'].map((id,i)=>({id,slot:[1,3,6][i],level:10})));
+  const EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
+  const r1=E.applyKeep(units,E.battle(D6,sp(),EN,{seed:1})); const k1=units[0].keep; assert.ok(k1&&k1.n>0&&k1.atk>0,'1판 쌓임 저장');
+  const b=E.createBattle(D6,sp(),EN,{seed:2}); assert.ok(Math.abs(b.A[0].stkAtk-k1.atk)<1e-9,'2판은 쌓인 값에서 시작'); while(!b.result&&b.time<90) b.step();
+  assert.ok(b.A[0].keepN>=k1.n && b.A[0].keepN<=D6.heroes.find(h=>h.id==='boar').ult.max,'최대치까지만'); assert.ok(r1.units[0].tuid===7); console.log('ok 러시 쌓임 영구'); }
