@@ -270,3 +270,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const D7=require("./data.js"); D7.recruit.pool.forEach(id=>{ const t=(D7.heroes.find(h=>h.id===id).ult.trig||{}).kind; assert.ok(t!=="lowHp"&&t!=="allyDeath",id+" 발동 조건 "+t); }); console.log("ok 한 번뿐인 발동 없음"); }
 // 2026-12-09 유물 풀 10개(사용자: "이 10개로"), 모두 그림 아이콘 있음
 { const D8=require("./data.js"); assert.strictEqual(E.skillPool(D8).length,10); D8.skills.pool.forEach(id=>assert.ok(require("fs").existsSync(__dirname+"/img/p/skill_"+id+".png"),id+" 아이콘")); console.log("ok 유물 풀 10개"); }
+// 2026-12-09 유물 keep(불씨 먼저): 쌓인 횟수가 유물 칸에 남고, 다음 판은 그만큼 공격력에서 시작
+{ const D9=require("./data.js"); const sk=[{id:'kindle',level:1}]; const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
+  E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=100,'불씨 쌓임 저장 '+n1);
+  const b=E.createBattle(D9,T,EN,{seed:2,skills:sk}); const a=D9.skills.list.find(s=>s.id==='kindle').amount; assert.ok(Math.abs(b.A[0].stkAtk-n1*a)<1e-9,'2판은 쌓인 만큼에서 시작');
+  const sk2=[{id:'rime',level:1}]; E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk2})); assert.ok(!sk2[0].keep,'keep 없는 유물은 안 남음'); console.log('ok 유물 쌓임 영구(불씨)'); }

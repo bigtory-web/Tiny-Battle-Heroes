@@ -301,9 +301,9 @@
     // ───── 팀 스킬: opts.skills = 아군(A), opts.enemySkills = 적(E). [{ id, level }]. 스킬마다 자기 쿨타임으로 자동 발동 ─────
     var SK = data.skills;
     function mkSkills(list, side) { return (list || []).map(function (s) {
-      var def = skillById(data, s.id); return { def: def, side: side, lv: s.level || 1, mul: 1 + (SK.gradeUp ? SK.perGrade : SK.perLevel) * ((s.level || 1) - 1), timer: def.cd * SK.firstAt, fired: 0 }; }); }
+      var def = skillById(data, s.id); return { def: def, side: side, lv: s.level || 1, mul: 1 + (SK.gradeUp ? SK.perGrade : SK.perLevel) * ((s.level || 1) - 1), timer: def.cd * SK.firstAt, fired: 0, src: s, kn: def.keep && s.keep ? Math.min(s.keep.n || 0, def.max) : 0 }; }); } /* 2026-12-09 유물 keep: 쌓인 횟수가 유물에 남아 판이 끝나도 이어짐(사용자: "현재것들 더강해질수잇게 빌드업되도록" → "판을 넘어 쌓기") */
     var skills = mkSkills(opts.skills, 'A'), enemySkills = mkSkills(opts.enemySkills, 'E'), allSkills = skills.concat(enemySkills);
-    allSkills.forEach(function (sk) { sk.stats = { dealt: 0, healed: 0, shield: 0, casts: 0 }; }); // 유물별 기록 (DPS 창 유물 판)
+    allSkills.forEach(function (sk) { sk.stats = { dealt: 0, healed: 0, shield: 0, casts: 0 }; if (sk.kn) { var kT = sk.side === 'E' ? E : A, kok = tagMatch(sk.def.tag, kT); kT.filter(kok).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + sk.kn * sk.def.amount * sk.mul; }); } }); // 유물별 기록 (DPS 창 유물 판)
     var status = { A: { burn: 0, slow: 0, stun: 0 }, E: { burn: 0, slow: 0, stun: 0 } }; // 그 편이 상대에게 건 상태이상 횟수 (걸리기 시작한 순간만 세요)
     // shortcut: 유물 몫은 발동 순간의 체력·보호막 변화로 세요. 유물이 건 화상의 지속 피해는 빠져요. 필요해지면 피해 함수에 출처를 넘겨요
     function relicRun(sk) { var mine = sk.side === 'E' ? E : A, foe = sk.side === 'E' ? A : E, sum = function (L, k) { return L.reduce(function (s, x) { return s + Math.max(0, x[k] || 0); }, 0); };
@@ -338,6 +338,7 @@
     // trigger: 'attack'(평타) | 'burn'(화상 피해) | 'haste'(숲 가속) | 'heal'(빛 회복) | 'chill'(얼음 둔화) | 'stun'(어둠 기절). to: 'self'(일으킨 영웅) | 'tag'(조건 맞는 아군 모두)
     function trig(kind, u) { for (var i = 0; i < allSkills.length; i++) { var sk = allSkills[i], d = sk.def; if (d.trigger !== kind || sk.side !== u.side) continue;
         var T = alive(team(u.side)), ok = tagMatch(d.tag, T); if (!ok(u)) continue;
+        if (d.keep) { if (sk.kn >= d.max) continue; sk.kn++; (d.to === 'self' ? [u] : T.filter(ok)).forEach(function (x) { x.stkAtk = (x.stkAtk || 0) + d.amount * sk.mul; if (rec) log.push({ t: t, kind: 'relicStack', id: d.id, uid: x.uid, n: sk.kn, max: d.max }); }); sk.fired++; continue; } /* 2026-12-09 유물 keep: 쌓인 횟수가 유물에 남아 판이 끝나도 이어짐(사용자: "현재것들 더강해질수잇게 빌드업되도록" → "판을 넘어 쌓기") */
         (d.to === 'self' ? [u] : T.filter(ok)).forEach(function (x) { x.stk = x.stk || {}; if ((x.stk[d.id] || 0) >= d.max) return; x.stk[d.id] = (x.stk[d.id] || 0) + 1; x.stkAtk = (x.stkAtk || 0) + d.amount * sk.mul; if (rec) log.push({ t: t, kind: 'relicStack', id: d.id, uid: x.uid, n: x.stk[d.id], max: d.max }); }); // 2026-11-27 연계 유물이 쌓일 때(화면 이펙트용)
         sk.fired++; } }
     // ───── 속성 고유 효과(data.elementFx): 그 속성 영웅의 평타가 맞으면 늘 생겨요 ─────
@@ -570,7 +571,7 @@
     return { result: result, win: result === 'win', time: Math.round(t * 10) / 10, hpLeft: hpLeft, enemyLeft: enemyLeft,
       units: A.concat(E).map(function (x) { return { side: x.side, id: x.id, name: x.name, slot: x.slot, level: x.level, alive: x.alive, ultLv: x.ultLv, pasLv: x.pasLv, escaped: !!x.escaped, tuid: x.tuid, keep: x.keepN ? { n: x.keepN, atk: x.keepAtk || 0 } : null, mob: x.h.mob || null, merc: !!x.merc, boss: !!x.boss,
         maxHp: Math.round(x.maxHp), hp: Math.round(Math.max(0, x.hp)), /* 2026-11-24: 위로금 피해 비율(dmgFrac)이 읽어요 */ dealt: Math.round(x.stats.dealt), taken: Math.round(x.stats.taken), healed: Math.round(x.stats.healed), ults: x.stats.ults, shield: Math.round(x.stats.shield) }; }),
-      relics: allSkills.map(function (sk) { return { side: sk.side, id: sk.def.id, dealt: Math.round(sk.stats.dealt), healed: Math.round(sk.stats.healed), shield: Math.round(sk.stats.shield), casts: sk.stats.casts }; }), status: status,
+      relics: allSkills.map(function (sk) { return { side: sk.side, id: sk.def.id, keep: sk.def.keep ? { n: sk.kn } : null, src: sk.src, dealt: Math.round(sk.stats.dealt), healed: Math.round(sk.stats.healed), shield: Math.round(sk.stats.shield), casts: sk.stats.casts }; }), status: status,
       log: rec ? log : null };
     }
     var self = { A: A, E: E, skills: skills, enemySkills: enemySkills, status: status, potions: potionLog, /* 2026-11-26: 마신 물약이 걸린 영웅(화면 표시용) */ stats: function (uid) { var u = A.concat(E).filter(function (x) { return x.uid === uid; })[0]; if (!u) return null; var a = atkOf(u), b = u.b0 || { hp: u.maxHp, atk: u.atk, iv: u.interval };
@@ -1033,7 +1034,7 @@
     var s = unitSkills(data, a).filter(function (x) { return x.from === m.id; })[0]; return { unit: a, kind: kind, from: m.id, lv: s.lv }; }
   // 전투용: roster 항목에 넣을 { ultLv, extra }
   function unitBattleSpec(data, u) { var sk = unitSkills(data, u); return { ultLv: sk[0].lv, extra: sk.slice(1).map(function (s) { return { from: s.from, lv: s.lv }; }), rk: u.rk, alt: !!u.alt, keep: u.keep || null }; }
-  function applyKeep(units, res) { (res.units || []).forEach(function (r) { if (r.side !== 'A' || !r.keep) return; var u = units.filter(function (x) { return x.uid === r.tuid; })[0]; if (u) u.keep = r.keep; }); return res; } /* 2026-12-09 keep: 쌓인 공격력이 판이 끝나도 남음(러시) (사용자: "적이 몇명이나잇다고 저래? 저렇게하려면 영구로 해야됨") */
+  function applyKeep(units, res) { (res.units || []).forEach(function (r) { if (r.side !== 'A' || !r.keep) return; var u = units.filter(function (x) { return x.uid === r.tuid; })[0]; if (u) u.keep = r.keep; }); (res.relics || []).forEach(function (r) { if (r.side === 'A' && r.keep && r.src) r.src.keep = r.keep; }); return res; } /* 2026-12-09 keep: 쌓인 공격력이 판이 끝나도 남음(러시) (사용자: "적이 몇명이나잇다고 저래? 저렇게하려면 영구로 해야됨") */
   // 영웅 얻기(화면·봇 공용): 새 개체를 넣고, recruit.merge.auto면 같은 영웅·같은 성급과 바로 합쳐요.
   // 이미 있던 개체가 남아요(전장 자리 유지). 반환: { unit: 최종으로 남은 개체, merged: 합성 횟수 }
   function gainUnit(data, units, id, star) { /* star = 합성 단계로 받기(2026-12-07, 없으면 1) */
