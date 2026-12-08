@@ -1,0 +1,13 @@
+Look at:
+- img/p/ev_cryshop.png : our crystal merchant (a mole), a small chibi pixel-art character used on the battlefield. THIS is the style reference.
+- img/p/ev_swampshop.png : our swamp merchant (a frog), same style.
+
+Draw a NEW character for the same game in exactly the same pixel-art style: same pixel size (about a 52x52 pixel-art sprite on a 64x64 grid), thick dark brown outline, muted warm colors, 3-tone shading, big head and small body, seen slightly from above, facing to the RIGHT.
+Keep it clearly different from the mole and the frog: different colors (no green, no yellow miner helmet), no big backpack.
+
+The character: a RACCOON SHOPKEEPER of a village general store. A real standing raccoon creature, plump and friendly: grey-brown fur, the classic black eye mask around both eyes, white muzzle and white eyebrow marks, round ears, a thick ringed tail (dark and light grey bands) curling out behind it. It wears a simple dark-red shopkeeper apron with a small pocket over a cream shirt, sleeves rolled up. In its front paws it holds a wooden abacus (soroban) up in front of its chest, as if counting a price, with a smug little smile. A small coin pouch hangs at its belt. Feet at the bottom.
+
+Generate ONE new image with your image generation tool and save it as img/codex/shopkeeper/raccoon_src.png (if the size differs a little from 1024x1024, save it anyway).
+Large crisp square pixels, no anti-aliasing, no gradients, no ground shadow, no glow outside the outline.
+[Format] Plain solid #FF00FF magenta background, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
