@@ -2624,7 +2624,7 @@ html[data-font="galmuri"]{--display:'GalmuriB',sans-serif;--body:'Galmuri',sans-
 /* 룰렛: 캐릭터 발밑 돌 받침 (3단 픽셀) */
 #roul:not(.chestpop) .rbox .rstage .rpic:not(.loot){position:relative;z-index:2}
 .merchnpc .cfslot{display:flex;align-items:flex-end;justify-content:center}
-.shopnpc .snimg{display:block;flex:none;height:100%;aspect-ratio:1;background:url(img/p/ev_shopkeeper_anim.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;transform:scaleX(-1);animation:trader 2s steps(8,jump-none) infinite;cursor:pointer;pointer-events:auto}.shopnpc .snimg:hover{filter:brightness(1.15)}.shopnpc.snin .snimg{animation:snIn .5s steps(5) both,trader 2s steps(8,jump-none) infinite}@keyframes snIn{from{opacity:0;translate:0 8px}} /* 2026-12-08 상점 NPC */
+.shopnpc .snimg{display:block;flex:none;height:100%;aspect-ratio:1;background:url(img/p/ev_shopkeeper_anim.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;transform:scaleX(-1);animation:trader 2s steps(8,jump-none) infinite}.shopnpc.snin .snimg{animation:snIn .5s steps(5) both,trader 2s steps(8,jump-none) infinite}@keyframes snIn{from{opacity:0;translate:0 8px}} /* 2026-12-08 상점 NPC */
 .merchnpc .mnimg{display:block;flex:none;height:100%;aspect-ratio:1;background:url(img/p/ev_trader_anim.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;transform:scaleX(-1);animation:trader 2s steps(8,jump-none) infinite}
 @keyframes trader{to{background-position:100% 0}}
 /* 상점: 상품 칸 80, 유물 아이콘도 영웅처럼 틀 (2026-11-26 사용자) */
@@ -6240,8 +6240,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function isMerch(){ return !bt && !resting() && !!S.event && S.event.kind === 'merchant' && !!E.merchantNoBattle && E.merchantNoBattle(D) && S.stage < E.stageCount(D); }
   function isFairy(){ return !bt && !resting() && !!S.event && S.event.kind === 'fairy' && !!S.event.ids && S.stage < E.stageCount(D); }
   function fairyHtml(){ var fx = 506, fy = 184; return '<div class="unit cfh fairy" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot">' + campImg('ev_fairy', '🧚', 'fairyimg') + '</div></div>'; }
-  function shopNpcHtml(){ var fx = 506, fy = 184, nw = restNew; restNew = false; return '<div class="unit shopnpc' + (nw ? ' snin' : '') + '" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="snimg" role="button" tabindex="0" data-shopnpc="1" data-tipt="상점" aria-label="상점"></i></div></div>'; } /* 2026-12-08 상점 NPC(너구리 상점 주인 ev_shopkeeper_anim.png), 누르면 상점 버튼과 같이 상점 열기 */
-  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-shopnpc]')){ var b = document.querySelector('[data-go="shop"]'); if (b) b.click(); } });
+  function shopNpcHtml(){ var fx = 506, fy = 184, nw = restNew; restNew = false; return '<div class="unit shopnpc' + (nw ? ' snin' : '') + '" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="snimg"></i></div></div>'; } /* 2026-12-08 상점 NPC(너구리 상점 주인 ev_shopkeeper_anim.png). 상점은 [말 걸기]로(2026-12-09 누르기 뺌, 사용자: "네, 빼 줘") */
   function merchHtml(){ var fx = 506, fy = 184; return '<div class="unit cfh merchnpc" style="left:' + (100 * zx(fx) / W) + '%;top:' + (100 * (zy(fy) + OFF + FOOT) / H) + '%;z-index:' + fy + '"><div class="cfslot"><i class="mnimg" role="img" aria-label="방랑상인"></i></div></div>'; }
   function startFairy(){ if (!isFairy() || S.offer || S.pending) return;
     offerIds = S.offerIds = S.event.ids.map(function(id){ return 's:' + id; }); S.offerBonus = {}; S.offer = offerIds[E.lootPick(D, offerIds, plv(), Math.random, S.stage)]; S.offerPlv = null;
