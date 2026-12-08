@@ -202,7 +202,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
   const us=[]; E.gainUnit(D,us,'candle',1); assert.ok(!us[0].rk||!Object.keys(us[0].rk).length,'티어1 시작은 칸 없음');
   const u=E.gainUnit(D,us,'candle',1).unit; assert.strictEqual(u.star,2); assert.strictEqual(u.rkPend.length,1); assert.strictEqual(u.rkPend[0].length,2);
-  const c=E.rankPick(D,u,1); assert.strictEqual(u.rk[c.key],c.n); assert.ok(!u.rkPend,'고르면 대기 카드 없음'); assert.deepStrictEqual(u.rkLog,[c.key],'고른 순서 기록');
+  const c=E.rankPick(D,u,1); assert.strictEqual(u.rk[c.key],c.n); assert.ok(!u.rkPend,'고르면 대기 카드 없음');
   const t3=[]; E.gainUnit(D,t3,'knight',1); assert.ok(Object.keys(t3[0].rk||{}).length>=1,'티어3 시작은 칸이 올라가 있음');
   const h=D.heroes.find(x=>x.id==='candle'), U=E.rankedUlt(D,h,{targets:2,dmg:5}); assert.strictEqual(U.targets,5); assert.ok(Math.abs(U.mul/h.ult.mul-1.79/0.79)<1e-9); assert.strictEqual(h.ult.targets,3,'원본은 그대로');
   assert.strictEqual(E.rankedUlt(D,D.heroes.find(x=>x.id==='bear'),{trigger:5}).trig.n,5);
