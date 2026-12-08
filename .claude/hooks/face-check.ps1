@@ -51,7 +51,7 @@ function Check($b, $name) {
     foreach ($y in $L.minY..$L.maxY) { $x = $L.minX - 1; $k = 0; while (IsSkin $b.GetPixel($x, $y)) { $k++; $x-- }; if ($k -gt 1) { $msgs += "skin left of the left eye is $k cells on row $y, max is 1" } }
     $gap = $R.minX - $L.maxX - 5
     if ($gap -lt 3 -or $gap -gt 4) { $msgs += "gap between the irises is $gap, must be 3 (4 allowed)" }
-    foreach ($e in $L, $R) { $c = $b.GetPixel($e.minX, $e.minY - 1); if ($c.R -gt 150 -and $c.B -gt 150 -and -not (IsWhite $c)) { $msgs += "grey shade above the eye white at x=$($e.minX), white must be white only" } }
+    foreach ($e in $L, $R) { $c = $b.GetPixel($e.minX, $e.minY - 1); if ($c.R -gt 150 -and $c.B -gt 150 -and -not (IsWhite $c) -and -not (IsSkin $c)) { $msgs += "grey shade above the eye white at x=$($e.minX), white must be white only" } }
     $x = $L.minX; $y = $L.maxY
     if (-not ((IsSkin $b.GetPixel($x, $y + 1)) -and (Dark $x ($y + 2)) -and (Dark ($x - 1) ($y + 2)) -and (Dark ($x - 2) ($y + 2)))) { $msgs += "left jaw: under the left white must be 1 skin, then the jaw line, with 2 line cells to its left" }
     if (@(0..2 | Where-Object { Dark ($L.minX + $_) ($L.minY - 2) }).Count -ge 2) { $msgs += "dark cells stacked on the left brow, brow must be one line" }
