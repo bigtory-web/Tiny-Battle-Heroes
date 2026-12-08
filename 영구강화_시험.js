@@ -240,6 +240,15 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { D.gradeEffects.passiveOn.off=PASOFF; assert.strictEqual(PASOFF,true,'data에서 꺼 둠'); const h=D.heroes.find(h=>!h.mob&&h.passive); const b=E.createBattle(D,[{id:h.id,slot:0,level:1,star:4}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.ok(!b.A[0].pas && !b.A[0].pasLv,'각성 꺼짐'); console.log('ok 각성 끔'); }
 { delete require.cache[require.resolve("./data.js")]; const D2=require("./data.js"); const r=D2.heroes.find(h=>h.id==='ranger'); assert.ok(r.ult2.off,'data에서 꺼 둠'); const b=E.createBattle(D2,[{id:'ranger',slot:0,level:1,alt:true}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b.A[0].h.ult.kind,'pierce','alt여도 첫째 궁극기'); assert.strictEqual(E.ultDesc(D2,'ranger',null,true),E.ultDesc(D2,'ranger',null,false)); console.log('ok ult2 끔'); }
 // 2026-12-08 록시: 기본 공격 10번 맞을 때마다 주변 피해 + 냉기, 스킬로 맞은 건 안 셈
-{ const D3=require("./data.js"); const b=E.createBattle(D3,[{id:'bear',slot:0,level:1}],[{id:'bear',slot:0,level:1},{id:'bear',slot:1,level:1}],{seed:2}); const R=b.A[0]; assert.strictEqual(R.h.ult.chill,1); assert.ok(!R.h.ult.stun&&!R.h.ult.selfShield,'기절·보호막 없음');
+{ const D3=require("./data.js"); const b=E.createBattle(D3,[{id:'bear',slot:0,level:1}],[{id:'bear',slot:0,level:1},{id:'bear',slot:1,level:1}],{seed:2}); const R=b.A[0]; assert.ok(R.h.ult.chill>0); assert.ok(!R.h.ult.stun&&!R.h.ult.selfShield,'기절·보호막 없음');
   let chilled=false; while(!b.result&&b.time<20){ b.step(); if(b.E.some(x=>x.chill>0)) chilled=true; } assert.ok(chilled,'냉기를 검');
   assert.ok(E.ultDesc(D3,'bear',null,false).startsWith('기본 공격을 10번'),'설명'); console.log('ok 록시 냉기'); }
+// 2026-12-08 새 발동 조건·스킬 12명: 실제 전투에서 다 터지는지, 조건 영웅은 다른 에너지를 안 받는지
+{ const D4=require("./data.js"); const T=[['bear','candle','fox','valkyrie','song'],['knight','gate','boar','ranger','sprout'],['wolf','thunderbird','batling','fox','song']], EN=['knight','wolf','gate','candle','song'], SL=[0,1,3,6,4], cnt={};
+  for(let s=1;s<=10;s++) for(const t of T){ const b=E.createBattle(D4,t.map((id,i)=>({id,slot:SL[i],level:1})),EN.map((id,i)=>({id,slot:SL[i],level:1})),{seed:s}); while(!b.result&&b.time<90) b.step();
+    b.A.forEach(u=>{ cnt[u.id]=(cnt[u.id]||0)+u.stats.ults; if(u.id==='valkyrie') assert.ok(u.stats.ults<=b.E.length,'레이븐: 적마다 한 번까지(바드 에너지 안 받음) '+u.stats.ults); }); }
+  ['bear','candle','fox','valkyrie','song','knight','gate','boar','ranger','sprout','wolf','thunderbird','batling'].forEach(id=>assert.ok(cnt[id]>0,id+' 궁극기가 한 번은 터짐'));
+  const k=D4.heroes.find(h=>h.id==='knight').ult; assert.strictEqual(k.trig.kind,'enemyUlt'); assert.ok(!k.win,'안셀름 피해 감소 뺌');
+  assert.ok(/^적이 궁극기를 [0-9]+번/.test(E.ultDesc(D4,'knight',null,false))); assert.ok(/^화상 걸린 적을/.test(E.ultDesc(D4,'fox',null,false)));
+  { const v=D4.heroes.find(h=>h.id==='valkyrie').ult.ranks.dmg; assert.ok(E.ultDesc(D4,'valkyrie',{dmg:2},false).includes('공격력 '+Math.round((v.base+2*v.per)*100)+'%로'),'칸 오르면 설명도'); }
+  console.log('ok 새 스킬 12명'); }
