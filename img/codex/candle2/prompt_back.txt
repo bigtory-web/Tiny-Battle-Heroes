@@ -1,0 +1,7 @@
+Use your image generation tool. The attached image is a game sprite (64x64 pixel art shown 8x on magenta): an apprentice fire mage girl with a big red hat with a lit candle on it, long wavy auburn hair, red robe with gold and flame trim, and a candelabra staff.
+
+Draw THE SAME character seen FROM BEHIND, as a three-quarter back view: she faces away from the viewer toward the 2 o'clock direction (up and to the right). We see the back of the hat, the long wavy hair flowing down her back, the back of the robe with the flame trim, and her heels. At most a tiny bit of cheek on the right side of the head; no eyes, no mouth. The candelabra staff is in her right hand, on the right side of the picture. Seen slightly from above.
+
+Style: exactly the same as the attached sprite: same chibi proportions and size, same colours, dark outline 1 grid pixel thick, hair in 3 tones, clothes in 2 tones, light from the 1 o'clock direction. Crisp pixel art on an 8px grid, 512x512, flat magenta FF00FF background, one character only, feet on the same baseline as the attached sprite.
+
+Save the result as back_src.png in the current folder. Save it even if the size differs slightly. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
