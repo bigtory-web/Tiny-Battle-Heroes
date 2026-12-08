@@ -218,7 +218,7 @@
       if (!dst.alive) return; if (dst.linkT > 0 && dst.linkNoHeal) return; /* 2026-11-28 헬가 패시브 */ if (dst.lineCare) amt *= 1 + dst.lineCare;
       if (HD.pick === 'on') amt *= Math.max(HD.o.minMul, 1 - (t / B.timeLimit) * (1 - HD.o.minMul));
       if (dst.side === 'A' && opts.curse) amt *= 1 - opts.curse; // 종 효과 저주
-      var real = Math.min(amt, dst.maxHp - dst.hp); dst.hp += real; src.stats.healed += real;
+      var real = Math.min(amt, dst.maxHp - dst.hp); dst.hp += real; src.stats.healed += real; if (real > 0 && src.side === dst.side) trig('shield', dst); /* 2026-12-09 빛의 축복: 회복도 셈(블룸·치유의 비와 맞물리게) */
       if (has(src, 'overhealShield') && amt > real) addShield(dst, (amt - real) * src.pv);
       if (has(src, 'healHaste') && real > 0 && !(dst.haste > 0 && dst.hasteAmt > src.pv)) { dst.haste = PP(src).dur || 2; dst.hasteAmt = src.pv; }
       if (rec) log.push({ t: t, kind: 'heal', from: src.uid, to: dst.uid, amt: Math.round(real) });
@@ -384,7 +384,7 @@
       sk.fired++; if (rec) log.push({ t: t, kind: 'skill', id: d.id, side: sk.side }); relicNow = d.id;
       switch (d.kind) {
         case 'atkBuff': T.forEach(function (x) { x.buffT = d.dur; x.buffAmt = d.amount * m; }); break;
-        case 'healPct': T.forEach(function (x) { var real = Math.min(x.maxHp * d.amount * m, x.maxHp - x.hp); x.hp += real; if (rec && real > 0) log.push({ relic: d.id, t: t, kind: 'heal', to: x.uid, amt: Math.round(real) }); }); break;
+        case 'healPct': T.forEach(function (x) { var real = Math.min(x.maxHp * d.amount * m, x.maxHp - x.hp); x.hp += real; if (real > 0) trig('shield', x); /* 2026-12-09 빛의 축복 */ if (rec && real > 0) log.push({ relic: d.id, t: t, kind: 'heal', to: x.uid, amt: Math.round(real) }); }); break;
         case 'shieldPct': T.forEach(function (x) { addShield(x, x.maxHp * d.amount * m); }); break;
         case 'nuke': { var avg = T.reduce(function (s2, x) { return s2 + atkOf(x); }, 0) / T.length; F.forEach(function (x) { skillHurt(x, avg * d.amount * m); if (d.burn) addBurn(x, T[0], 'relic', (EFX.fire || {}).dur || 4, false, d.burn * m); }); break; } /* 2026-12-09 유성 화상: 불씨·키츠와 맞물리게 */
         case 'slowAll': F.forEach(function (x) { addChill(x, d.dur * gm, T[0]); }); break; /* 2026-12-09 아군이 건 냉기로 셈: 서리 손아귀·로빈과 맞물리게 */ /* 2026-12-09 grow는 냉기 시간으로 */ /* 유물 서리 바람: 냉기 d.dur초(amount는 안 씀) */
