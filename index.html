@@ -3404,7 +3404,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       if (S.pending) setRoulPhase(); } // 고르기 칸 얼굴도 그림으로 다시
   }, 60); }
   /* 개체마다 궁극기가 둘 중 하나(u.alt = 둘째 궁극기 ult2). 아이콘 그림은 아직 원래 것을 씀 (2026-12-08 기획 c6ff40b4) */
-  function VH(hh, alt){ if (!alt || !hh || !hh.ult2) return hh; var c = {}; for (var k in hh) c[k] = hh[k]; c.ult = E.heroUlt(hh, true); c.ultName = hh.ult2.name; c.alt = true; return c; }
+  function VH(hh, alt, cdx){ if (!alt || !hh || !hh.ult2 || (hh.ult2.off && !cdx)) return hh; var c = {}; for (var k in hh) c[k] = hh[k]; c.ult = hh.ult2; /* ult2.off면 인게임은 첫째만, 도감 2번 탭(cdx)은 그대로 (2026-12-08 사용자: "스킬은 일단 1번재만 나오게만 하기") */ c.ultName = hh.ult2.name; c.alt = true; return c; }
   function ultName(h){ return h.ultName || (h.ult.kind === 'aoe' ? (AOEN[h.id] || '광역') : ULTN[h.ult.kind]); }
   // 궁극기 아이콘: img/p/ult_<영웅 id>.png (24px → 2배 48px). 없으면 종류별 이모지
   var ULTIMG = {}, ULTEMO = { taunt: '😠', teamShield: '🛡️', strike: '⚔️', multi: '🗡️', backstab: '🗡️', snipe: '🎯', aoe: '💥', chain: '⚡', healAll: '💚', haste: '🥁',
@@ -4323,7 +4323,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return (PS.desc || '').replace('{v}', Math.round(v * 100)).replace('{n}', Math.round(v)); }
   var BOLT = '<svg class="mpbolt" viewBox="0 0 7 11" shape-rendering="crispEdges"><path fill="#ffd34d" stroke="#17141d" stroke-width="1" paint-order="stroke" d="M3 0h4L5 4h2L2 11l1-5H0z"/></svg>'; /* 마나(에너지) 번개 (2026-11-26 사용자) */
   function skRow(frame, name, lv, desc, num, numCls, rk){ if (rk) return '<div class="hi-ult hi-skrow hi-skrk"><div class="hi-skin">' + skRow(frame, name, lv, desc, num, numCls).slice(29, -6) + '</div>' + rk + '</div>'; /* 스킬 설명 아래 칸 게이지를 한 테두리 안에 (2026-12-08 사용자: "테두리 안에 위에는 스킬 설명 아래는 게이지") */ return '<div class="hi-ult hi-skrow">' + frame + '<div class="hi-skt"><div class="hi-skh"><b>' + name + '</b>' + (num ? '<i class="hi-num ' + (numCls || 'mp') + '">' + (!numCls && /^\d+$/.test(num) ? BOLT : '') + num + '</i>' : '') + '</div>' + (desc ? '<div class="hi-skd">' + desc + '</div>' : '') + '</div></div>'; }
-  function ultTxt(hh, k, rk, alt){ return hh.ult && hh.ult.ranks && E.ultDesc ? E.ultDesc(D, hh.id, rk, alt || hh.alt) : ultDescFull(hh, hh.ult, k); } /* 오른 칸 값으로 채운 설명 (2026-12-07 기획 E.ultDesc) */
+  function ultTxt(hh, k, rk, alt){ return hh.ult && hh.ult.ranks && E.ultDesc && !(hh.alt && hh.ult2 && hh.ult2.off) ? E.ultDesc(D, hh.id, rk, alt || hh.alt) : ultDescFull(hh, hh.ult, k); } /* 오른 칸 값으로 채운 설명 (2026-12-07 기획 E.ultDesc) */
   function ultTxtUp(hh, k, rk, alt){ var t = ultTxt(hh, k, rk, alt); return rk && Object.keys(rk).some(function(x){ return rk[x] > 0; }) ? ultDiff(ultTxt(hh, k, {}, alt), t) : t; } /* 정보창: 칸으로 오른 숫자는 초록 (2026-12-08 사용자: "수치 증가하면상세 정보창에서도 변한 수치는 색상 구분해줘") */
   function ultDiff(a, b){ var old = a.match(/[0-9]+([.][0-9]+)?/g) || [], i = 0; return b.replace(/[0-9]+([.][0-9]+)?/g, function(n){ return n === old[i++] ? n : '<u>' + n + '</u>'; }); } /* 바뀐 숫자만 초록 */
   function rkFmt(unit, hid, key, n){ var lb = ((D.skills || {}).rankLabels || {})[key] || { name: key, unit: '' }, v = E.rankValue(D, hid, key, n, unit && unit.alt); return lb.unit === '%' ? Math.round(v * 100) + '%' : Math.round(v * 100) / 100 + lb.unit; }
@@ -4379,7 +4379,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function grTag(id, st){ var g = HG(id, st); return '<span class="htag grade" style="--tc:' + g.col + '">' + g.name + '</span>'; }
   var cdxSk = 1; /* 도감 스킬 탭: 1 궁극기, 2 둘째 궁극기, 3 각성. 없는 것은 회색 (2026-12-08 사용자) */
   function cdxSkills(id, ultRow){ var h = hero(id), pas = pasLine(id, false, 1, true), has = [1, !!h.ult2, !!pas], n = has[cdxSk - 1] ? cdxSk : 1;
-    return '<div class="cdxtabs sktabs">' + has.map(function(on, i){ return '<button type="button" data-sk="' + (i + 1) + '"' + (i + 1 === n ? ' class="on"' : '') + (on ? '' : ' disabled') + '>' + (i + 1) + '</button>'; }).join('') + '</div>' + (n === 3 ? pas : ultRow(VH(h, n === 2))); }
+    return '<div class="cdxtabs sktabs">' + has.map(function(on, i){ return '<button type="button" data-sk="' + (i + 1) + '"' + (i + 1 === n ? ' class="on"' : '') + (on ? '' : ' disabled') + '>' + (i + 1) + '</button>'; }).join('') + '</div>' + (n === 3 ? pas : ultRow(VH(h, n === 2, 1))); }
   function infoHtml(id, lv, st, mul, foe, noStar, unit){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
     var h = VH(hero(id), unit && unit.alt), hT = padAdd(h, unit && padOf(unit.uid));
