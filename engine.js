@@ -785,9 +785,9 @@
   // 종 효과: k번째 울림은 tiers[k-1]에서 하나 (스테이지·레벨로 정해져요)
   function bellFx(data, n, bell, plv) { var BL = data.bell, out = []; if (!BL || !BL.tiers) return out;
     for (var k = 0; k < (bell || 0) && k < BL.tiers.length; k++) { var r = makeRng(n * 977 + 53 + (plv || 1) * 7919 + k * 131), L = BL.tiers[k]; r(); out.push(L[Math.floor(r() * L.length)]); } return out; }
-  function stageTeam(data, n, ev, bell, plv) { plv = plv || 1; bell = Math.max(0, Math.min(bell || 0, bellMax(data, n, ev)));
+  function stageTeam(data, n, ev, bell, plv) { plv = plv || 1; var RS = (data.runSeed || 0) % 100003 * 104729; /* 2026-12-09 판마다 다른 적 팀: data.runSeed(새 판을 시작할 때 정함)를 섞음. 같은 판 안에서는 그대로(사용자: "다르게 규칙해. 영웅많은데 왜..") */ bell = Math.max(0, Math.min(bell || 0, bellMax(data, n, ev)));
     var C = data.campaign, R = data.recruit, lv = stageLevel(data, n);
-    var mercN = 0 /* 2026-11-27 합류 영웅은 적 중에서 고름(더하지 않음) */, base = fromTable(R.enemyCount, n), cnt = Math.min(R.fieldSlots, base + mercN) - mercN + (data.bell ? data.bell.enemy * bell : 0), rnd = makeRng(n * 977 + 13 + plv * 7919);
+    var mercN = 0 /* 2026-11-27 합류 영웅은 적 중에서 고름(더하지 않음) */, base = fromTable(R.enemyCount, n), cnt = Math.min(R.fieldSlots, base + mercN) - mercN + (data.bell ? data.bell.enemy * bell : 0), rnd = makeRng(n * 977 + 13 + plv * 7919 + RS);
     // 적 영웅: 플레이어 레벨의 등급 확률(player.heroGrade)로 한 명씩 뽑아요. 같은 스테이지·레벨이면 늘 같은 적, 종으로 늘어난 적은 뒤에 붙어요
     var bfx = (ev && (ev.kind === 'mobs' || ev.kind === 'chest')) ? [] : bellFx(data, n, bell, plv), BFX = (data.bell && data.bell.fx) || {}, bv = function (k) { return (BFX[k] || {}).v || 0; }, bhas = function (k) { return bfx.indexOf(k) >= 0; };
     var baseCnt = cnt; if (bhas('more')) cnt += bv('more');
@@ -799,14 +799,14 @@
     var m = { hp: em, atk: em }, boss = isBoss(data, n);
     var starUp = function (u, st) { var gr = heroGrade(data, u.id); u.star = st; u.tierUp = st; u.mul = { hp: u.mul.hp * starMul(data, st, gr), atk: u.mul.atk * starArr(data, st, 'atkMul', gr) }; }; /* 2026-12-07 합성된 적: 합성 배율만큼 (화면·봇 같은 식) */
     // 자리·레벨은 따로 굴려요(2026-11-23): 종으로 적이 늘어도 있던 적의 자리·레벨이 그대로. 자리: 뽑힌 순서대로 차례로 앉혀요(종으로 적이 늘어도 먼저 있던 적의 자리가 안 바뀌게). 용병은 늘 4번 자리
-    var AP = data.battle.arena, FC = AP.frontCells || [0, 1, 2], MC = AP.midCells || [3, 4, 5], BC = AP.backCells || [6, 7, 8, 9, 10], rndP = makeRng(n * 977 + 61 + plv * 7919), rndL = makeRng(n * 977 + 67 + plv * 7919), shuf = function (L) { L = L.slice(); for (var q = L.length - 1; q > 0; q--) { var j = Math.floor(rndP() * (q + 1)), tq = L[q]; L[q] = L[j]; L[j] = tq; } return L; }, frontOrd = shuf(FC), midOrd = shuf(MC), backOrd = shuf(BC);
+    var AP = data.battle.arena, FC = AP.frontCells || [0, 1, 2], MC = AP.midCells || [3, 4, 5], BC = AP.backCells || [6, 7, 8, 9, 10], rndP = makeRng(n * 977 + 61 + plv * 7919 + RS), rndL = makeRng(n * 977 + 67 + plv * 7919 + RS), shuf = function (L) { L = L.slice(); for (var q = L.length - 1; q > 0; q--) { var j = Math.floor(rndP() * (q + 1)), tq = L[q]; L[q] = L[j]; L[j] = tq; } return L; }, frontOrd = shuf(FC), midOrd = shuf(MC), backOrd = shuf(BC);
     var usedSlots = (mercN || (ev && ev.kind === 'goblin')) ? [4] : [], team = picks.map(function (id) { var rg = heroById(data, id).range, order = (rg === 'long' || rg === 'far') ? (AP.lines ? backOrd.concat(midOrd, frontOrd) : midOrd.concat(backOrd, frontOrd)) : frontOrd.concat(midOrd, backOrd); // 2026-11-23: 사거리 1~2칸은 앞 1~2줄, 3~4칸은 3~4줄에서 무작위, 그 줄이 차면 다음 줄
       var s = order.filter(function (q) { return usedSlots.indexOf(q) < 0; })[0]; usedSlots.push(s); var sp = lv >= 3 ? C.enemyLvSpread || 0 : 0; return { id: id, level: Math.max(1, lv + (sp ? Math.floor(rndL() * (2 * sp + 1)) - sp : 0)), slot: s, mul: m }; }); // 적마다 레벨이 조금씩 달라요
     if (boss) { var b = team.slice(0, baseCnt).reduce(function (x, y) { return y.slot < x.slot ? y : x; }); b.boss = true; if (C.bossLvPlus != null) b.level = lv + C.bossLvPlus; else b.mul = { hp: C.bossHp * em, atk: C.bossAtk * em }; } // 보스: 레벨이 더 높아요(보이는 차이)
     team.forEach(function (u, i) { if ((pst[i] || 1) > 1) starUp(u, pst[i]); });
     var ES = C.enemySkills, ecount = 0, eskills = [];
     if (ES) { ES.table.forEach(function (x) { if (n >= x.from) ecount = x.count; }); if (boss && ecount) ecount += ES.bossExtra || 0;
-      var sids = skillPool(data).map(function (x) { return x.id; }), rndS = makeRng(n * 977 + 29 + plv * 7919); // 적 스킬은 따로 굴려요: 종으로 적이 늘어도 스킬이 바뀌지 않게
+      var sids = skillPool(data).map(function (x) { return x.id; }), rndS = makeRng(n * 977 + 29 + plv * 7919 + RS); // 적 스킬은 따로 굴려요: 종으로 적이 늘어도 스킬이 바뀌지 않게
       for (var k = sids.length - 1; k > 0; k--) { var r2 = Math.floor(rndS() * (k + 1)), t2 = sids[k]; sids[k] = sids[r2]; sids[r2] = t2; }
       eskills = sids.slice(0, Math.min(ecount + (data.bell && data.bell.skill || 0) * bell + (bhas('relic') ? bv('relic') : 0), data.skills.slots)).map(function (id) { return { id: id, level: data.skills.gradeUp ? 1 : Math.min(data.skills.maxLevel, 1 + Math.floor(n / ES.levelEvery)) }; }); } // 적 스킬은 태생 등급 그대로
     if (ev && ev.kind === 'mobs') return { n: n, name: stageName(data, n), level: lv, boss: false, wall: false, skills: [], event: ev, bell: 0, // 몹 무리 판: 적 스킬·종 없음
@@ -817,11 +817,11 @@
     if (ev && ev.kind === 'chest') { // 보물상자 판: 상자 1마리만, 적 스킬 없음. 종을 울릴 때마다 체력이 늘어요
       var CB = data.events.chest.bell || {}, CG = chestGrade(data, plv), hm = CG ? data.events.chest.grades[CG - 1].hp : 1 + (CB.hp || 0) * bell;
       return { n: n, name: stageName(data, n), level: lv, boss: false, wall: false, team: [{ id: 'chest', level: lv, slot: 3, /* 2026-11-24: 가운데 줄 가운데(화면 5번 칸) */ mul: { hp: em * hm, atk: 0 }, mob: true }], skills: [], event: ev, bell: bell }; }
-    var rndB = makeRng(n * 977 + 41 + plv * 7919); team.forEach(function (u) { u.bonus = heroBonus(data, u.id, n, rndB, plv); if (bhas('haste')) u.spd = 1 + bv('haste'); if (bhas('energy')) u.energy = bv('energy'); if (bhas('endure')) u.endure = 1;
+    var rndB = makeRng(n * 977 + 41 + plv * 7919 + RS); team.forEach(function (u) { u.bonus = heroBonus(data, u.id, n, rndB, plv); if (bhas('haste')) u.spd = 1 + bv('haste'); if (bhas('energy')) u.energy = bv('energy'); if (bhas('endure')) u.endure = 1;
       if (bhas('rage') || bhas('tough')) u.mul = { hp: (u.mul.hp || 1) * (1 + (bhas('tough') ? bv('tough') : 0)), atk: (u.mul.atk || 1) * (1 + (bhas('rage') ? bv('rage') : 0)) }; });
     if (bhas('star') && team.length) { var sU = team[Math.floor(rndB() * team.length)], sg = gradeMul(data, 1 + bv('star'), heroGrade(data, sU.id)) / gradeMul(data, 1, heroGrade(data, sU.id)); sU.star = 1 + bv('star'); sU.mul = { hp: sU.mul.hp * sg, atk: sU.mul.atk * starArr(data, sU.star, 'atkMul', heroGrade(data, sU.id)) }; } // 정예: 무작위 적 1명 별 +1 (2026-11-23) // 따로 굴려요: 종으로 적이 늘어도 있던 덤은 그대로
     // 2026-11-26 늪 칸(2장): 적 쪽 칸 cells개(+분노 '늪 확장'). 적이 선 칸에서 먼저 골라요(빈 늪은 뜻이 없어서). 늪에 선 적은 살아 있는 every초마다 공격력 +amount(최대 없음, 2026-11-27 계단식)
-    var SW = C.swamp, swamp = []; if (SW && team.length) { var rndW = makeRng(n * 977 + 71 + plv * 7919), occ = team.map(function (u) { return u.slot; }), nW = (SW.cells || 0) + (bhas('swamp') ? bv('swamp') : 0);
+    var SW = C.swamp, swamp = []; if (SW && team.length) { var rndW = makeRng(n * 977 + 71 + plv * 7919 + RS), occ = team.map(function (u) { return u.slot; }), nW = (SW.cells || 0) + (bhas('swamp') ? bv('swamp') : 0);
       for (var wi = occ.length - 1; wi > 0; wi--) { var wj = Math.floor(rndW() * (wi + 1)), wt = occ[wi]; occ[wi] = occ[wj]; occ[wj] = wt; }
       swamp = occ.slice(0, nW); team.forEach(function (u) { if (swamp.indexOf(u.slot) >= 0) { u.swamp = SW.amount != null ? SW.amount : SW.perSec; u.swampE = SW.every || 0; } }); }
     if (ev && ev.kind === 'goblin') team.push({ id: 'goblin', level: lv, slot: 4, mul: m, mob: true });
@@ -1093,6 +1093,7 @@
     return rows.map(function (w) { var c = w.cleared || 1; return { stage: w.stage, name: w.name, boss: w.boss, clearRate: w.cleared / runs, firstWin: w.cleared ? w.first / w.cleared : 0, tries: w.tries / c, myPow: Math.round(w.myPow / c), foePow: Math.round(w.foePow / c), ratio: w.foePow ? Math.round(w.myPow / w.foePow * 100) / 100 : 0, hpLeft: Math.round(w.hpLeft / c * 100), plv: Math.round(w.plv / c * 10) / 10 }; }); }
   function campaign(data, opts) {
     opts = opts || {}; if (opts.meta) data = metaData(data, opts.meta); // 2026-11-27 영구 강화
+    data = Object.assign({}, data, { runSeed: opts.seed || 1 }); /* 2026-12-09 판마다 다른 적 팀 */
     var C = data.campaign, R = data.recruit, levels = {}, owned = {}, gold = C.startGold || 0, time = 0, stage = 0, best = 0, tries = 0, total = stageCount(data), maxT = (opts.maxHours || 48) * 3600;
     var units = [];
     function startHero() { var id = R.startHero; if (campfireAtStart(data)) { var sst = [], ids = rollCampfire(data, rnd, 1, undefined, sst), i0 = lootPick(data, ids, 1, rnd, undefined, sst), st0 = sst.splice(i0, 1)[0]; id = ids.splice(i0, 1)[0]; events.campfire.seen++; for (var sp = 1; sp < (data.events.campfire.startPicks || 1) && ids.length; sp++) { var i2 = lootPick(data, ids, 1, rnd, undefined, sst), x2 = ids.splice(i2, 1)[0]; newUnit(units, x2, sst.splice(i2, 1)[0]); levels[x2] = data.startLevel; } } newUnit(units, id, st0); levels[id] = data.startLevel; var sr0 = startRelic(data, id); if (sr0 && !skills.some(function (s) { return s.id === sr0; })) takeSkill(data, skills, sr0); /* 2026-12-09 시작 유물 */

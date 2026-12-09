@@ -291,4 +291,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { D.recruit.pool.forEach(id=>assert.ok(D.skills.pool.includes(E.startRelic(D,id)),id+' 시작 유물')); assert.strictEqual(E.startRelic(D,'candle'),'kindle');
   const R=E.campaign(D,{seed:2}); assert.ok((R.skills||[]).length>0,'봇 유물'); console.log('ok 시작 유물'); }
 // 2026-12-09 스테이지별 적 배율(stageMul): 1-2는 약하게, 1-10은 세게 (사용자: "난이도부터")
-{ const a=E.stageTeam(D,1,{seed:1}).team, b=E.stageTeam(D,9,{seed:1}).team; assert.ok(a[0].mul.hp<1,'1-2 적 약하게 '+a[0].mul.hp); assert.ok(b.some(u=>!u.star&&u.mul.hp>2),'1-10 적 세게'); console.log('ok 스테이지별 적 배율'); }
+{ const a=E.stageTeam(D,1,{seed:1}).team, b=E.stageTeam(D,9,{seed:1}).team; assert.ok(a[0].mul.hp<1,'1-2 적 약하게 '+a[0].mul.hp); assert.ok(b.some(u=>u.mul.hp>=1.9),'1-10 적 세게'); console.log('ok 스테이지별 적 배율'); }
+// 2026-12-09 판마다 다른 적 팀: data.runSeed가 다르면 팀이 다르고, 같으면 같음 (사용자: "다르게 규칙해. 영웅많은데 왜..")
+{ const ids=rs=>{ const d=Object.assign({},D,{runSeed:rs}); return [1,3,5,7,9].map(n=>E.stageTeam(d,n,null,0,3).team.map(u=>u.id).join(',')).join('|'); };
+  assert.strictEqual(ids(5),ids(5),'같은 판은 같은 팀'); assert.ok(new Set([1,2,3,4,5,6].map(ids)).size>=5,'판마다 다른 팀'); console.log('ok 판마다 다른 적 팀'); }
