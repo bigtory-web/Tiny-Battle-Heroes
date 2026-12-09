@@ -862,6 +862,7 @@ html,body{overflow:hidden;background:#0b0c14}
 .sfaces .sfa .av{width:100%;height:100%;font-size:16px;line-height:24px;text-align:center}
 .sfaces .sfa .av.pic{background-size:cover;background-position:50% 50%}
 .tip .synn{position:static;display:inline-block;margin-right:5px;vertical-align:1px} .synn.z{color:#a99f90!important;box-shadow:0 0 0 2px #4a4358!important}
+.skc.relin{animation:relin 1.2s steps(12) both;z-index:4} @keyframes relin{0%{transform:scale(.3);filter:brightness(3);opacity:0}25%{transform:scale(1.35);filter:brightness(2.2);opacity:1;box-shadow:0 0 0 3px #ffd34d}60%{transform:scale(1);filter:brightness(1.4);box-shadow:0 0 0 2px #ffd34d}100%{transform:none;filter:none;box-shadow:none}} /* 2026-12-09 시작 짝 유물 받은 칸 */
 .relkp{margin-top:4px;font-size:12px;color:#c9bfd6} .relkp b{color:#ffd34d;font-weight:400} /* 2026-12-09 유물 쌓인 횟수 */ .skc .stkn:empty{display:none} .skc .stkn.max{color:#fff;background:#b8452f}
 /* 오른쪽 버튼 줄: 전장 위쪽 끝과 같은 높이에서 시작해 전장 아래쪽 끝까지 (JS가 맞춰요) */
 .camp3 > .btncol{align-self:flex-start}
@@ -4179,7 +4180,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     $('roul').hidden = true; $('roul').querySelector('.rbox').classList.remove('pop');
     save(); renderAll();
     var gb = $('gainBox'); if (gb){ gb.innerHTML = ''; $('res').hidden = true; } // 받은 결과 카드는 띄우지 않아요 (사용자 요청)
-    if (wasCamp && S.event && S.event.start && S.offerGot){ var sev = S.event; sev.got = (sev.got || []).concat([S.offerGot]); S.offerGot = null; save(); if (sev.got.length < ((D.events.campfire || {}).startPicks || 1) && sev.ids.some(function(id){ return sev.got.indexOf(id) < 0; })){ startCampfire(); return; } S.offerGot = sev.got[0]; }
+    if (wasCamp && S.event && S.event.start && S.offerGot){ var sev = S.event; sev.got = (sev.got || []).concat([S.offerGot]); S.offerGot = null; if (sev.got.length === 1) giveStartRelic(sev.got[0]); save(); if (sev.got.length < ((D.events.campfire || {}).startPicks || 1) && sev.ids.some(function(id){ return sev.got.indexOf(id) < 0; })){ startCampfire(); return; } S.offerGot = sev.got[0]; }
     if (wasGr && isGroll()){ grollIdle(); return; }
     if (wasCamp){ finishCamp(); return; }
     applyAdv(); // 보상을 받은 뒤에 스테이지가 올라요
@@ -5529,7 +5530,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       (SKIMG[x.id] ? '<img class="rimg" data-smb="1" src="' + relicSrc(x.id, x.lv) + '" alt="">' /* 상점과 같은 원 틀 그림 */ : '<span class="emo">' + d.icon + '</span>') + synN(d, side) + '<i class="cd"></i>' + (function(){ var n = bt ? null : relKn(x.id, side); return n ? '<i class="stkn' + (n >= d.max ? ' max' : '') + '">' + n + '</i>' : ''; })() + '</button>'; }
   function updSkillBars(){
     var L = skList(), key = (RRING.naturalWidth && RGLOW.naturalWidth ? 'r' : '') + 'n' + PK().skillSlots + (bt ? 'b' + bt.A.filter(function(u){ return u.alive; }).length : 'f' + S.team.join()) + JSON.stringify([L.A.map(function(x){ return x.id + x.lv; }), L.E.map(function(x){ return x.id + x.lv; })]);
-    if (key !== skKey){ skKey = key; var emp = ''; for (var ei = (S.skills || []).length; ei < (PK().skillSlots || 0); ei++) emp += '<i class="skc A empty"><span>+</span></i>'; var SS = PK().skillSlots || 0, SN = L.A.length; $('skA').innerHTML = L.A.map(function(x, xi){ var c = skCell(x, 'A'); return xi >= SS ? c.replace('class="skc ', 'class="skc over ') : c; }).join('') + emp + ''; /* 넘쳤을 때만 빨간 칸 수 */ $('skE').innerHTML = L.E.map(function(x){ return skCell(x, 'E'); }).join(''); renderLootPrev(); fitSkRows(); }
+    if (key !== skKey){ skKey = key; var emp = ''; for (var ei = (S.skills || []).length; ei < (PK().skillSlots || 0); ei++) emp += '<i class="skc A empty"><span>+</span></i>'; var SS = PK().skillSlots || 0, SN = L.A.length; $('skA').innerHTML = L.A.map(function(x, xi){ var c = skCell(x, 'A'); return xi >= SS ? c.replace('class="skc ', 'class="skc over ') : c; }).join('') + emp + ''; /* 넘쳤을 때만 빨간 칸 수 */ $('skE').innerHTML = L.E.map(function(x){ return skCell(x, 'E'); }).join(''); renderLootPrev(); fitSkRows(); if (newRelId){ var nr = $('skA').querySelector('.skc[data-tipsk="' + newRelId + '"]'); newRelId = null; if (nr){ nr.classList.add('relin'); setTimeout(function(){ nr.classList.remove('relin'); }, 1300); } } }
     $('lootPrev').hidden = !!bt;
     if (!bt) return;
     [['skA', L.A], ['skE', L.E]].forEach(function(p){ var els = $(p[0]).children;
@@ -5696,7 +5697,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     o.addEventListener('click', function(){ if (!o.classList.contains('end')) an.playbackRate = 7; });
     fwFx(o, function(){ return true; }); var host = o.querySelector(':scope > .rfw'); [250, 600, 950, 1350].forEach(function(d){ setTimeout(function(){ if (host && host.isConnected) fwShot(host); }, d); }); }
   function newRun(ch){ var keep = { modules: S.modules || {}, ui: S.ui };
-    if (typeof ch === 'number') CH = ch; upRun(); D = runData(CH); var n = fresh(); n.modules = keep.modules; if (keep.ui) n.ui = keep.ui; n.skills = []; n.mana = 0; n.xp = 0; n.life = D.life ? D.life.max : 10; n.streak = 0; n.bell = 0; n.bellGold = 0; n.bellPaid = 0;
+    if (typeof ch === 'number') CH = ch; upRun(); D = runData(CH); var n = fresh(); n.modules = keep.modules; if (keep.ui) n.ui = keep.ui; n.skills = []; if (!n.event && E.startRelic){ var sr0 = E.startRelic(D, R.startHero); if (sr0) E.takeSkill(D, n.skills, sr0); } n.mana = 0; n.xp = 0; n.life = D.life ? D.life.max : 10; n.streak = 0; n.bell = 0; n.bellGold = 0; n.bellPaid = 0;
     try { localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) {} location.reload(); }
   /* 전투가 끝나면 영웅에게 붙은 효과를 모두 지움: 사슬·표식·버프 표시·보호막·바닥 불씨 (2026-12-07 사용자: "체인이 연결된 채로 이동하니까 이상하다"). 전투가 끝난 뒤라 엔진 값을 지워도 결과에 영향 없음 */
   function stripFx(){ if (!bt) return; bt.A.concat(bt.E).forEach(function(u){ ['stun', 'disarm', 'taunt', 'haste', 'buffT', 'drumT', 'coralT', 'linkT', 'tideT', 'defT', 'shield', 'nextHitMul', 'swampV'].forEach(function(k){ if (u[k]) u[k] = 0; }); u.seed = u.linkTo = u.linkX = null; }); pzones = []; }
@@ -6526,6 +6527,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var got0 = S.event.got || [], stv = S.event.stars || [], ids = S.event.ids.filter(function(id){ return got0.indexOf(id) < 0; }); offerIds = S.offerIds = ids.map(function(id){ var sv = stv[S.event.ids.indexOf(id)]; return 'h:' + id + (sv > 1 ? ':' + sv : ''); }); S.offerBonus = {}; ids.forEach(function(id){ var b = (S.event.bonus || [])[S.event.ids.indexOf(id)]; if (b && !S.offerBonus[id]) S.offerBonus[id] = b; }); S.offer = offerIds[E.lootPick(D, offerIds, plv(), Math.random, S.stage)];
     S.offerMode = 'camp'; S.offerRerolls = 0; S.offerGone = []; S.offerDecided = false; S.offerLast = ''; S.offerLog = []; save(); renderAll(); startRoulette(offerIds, S.offer); }
   // 받은 뒤: 시작 모닥불(1-1)도 판 중 모닥불도 다음 스테이지로 (골드·경험치 없음)
+  var newRelId = null; /* 2026-12-09 시작 영웅 짝 유물: 받은 칸 반짝 */
+  function giveStartRelic(hid){ var rid = E.startRelic && E.startRelic(D, hid); if (!rid || myLv(rid) > 0 || !E.canTake(D, S.skills, rid, 999)) return; E.takeSkill(D, S.skills, rid); skKey = ''; newRelId = rid; }
   function finishCamp(){ var ev = S.event, got = S.offerGot;
     var ex7; if (ev && ev.start && E.startExtras) E.startExtras(D, Math.random, got ? [got] : [], ex7 = []).forEach(function(id, i7){ // 새 판 시작 덤 영웅: 전장 빈 칸으로 (등장 반짝은 stageScroll의 newin)
       var r = gainHero(id, ex7[i7]); if (r.merged || S.team.indexOf(r.unit.uid) >= 0) return; if (S.team.filter(Boolean).length < (PK().field || 0)){ var fs0 = freeSlot(id); if (fs0 != null) S.team[fs0] = r.unit.uid; } newHeroUid = r.unit.uid; });
