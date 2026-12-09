@@ -883,6 +883,7 @@ IDLE_DATA.recruit.pool = IDLE_DATA.recruit.openBuild.filter(function (id) { retu
 (function (G) { IDLE_DATA.heroes.forEach(function (h) { if (h.mob) return; var i = (h.grade || 1) - 1; h.hp = Math.round(h.hp * G.hp[i] / G.old[i]); h.atk = Math.round(h.atk * G.atk[i] / G.old[i]); }); })({ hp: [1, 1.8, 3.24, 5.832], atk: [1, 1.5, 2.25, 3.375], old: [1, 1.12, 1.24, 1.36] });
 
 /* 2026-12-04 시험용 등장 유물: 화상·냉기 쪽만(서리 바람·불붙은 창끝·불화살촉·인간의 횃불·불씨·서리 손아귀). 보호막·표식·가속·속성 수 유물은 안 나옴(사용자: "지금 2개로만일단해볼까?" → "응 그렇게하자."). 되돌리려면 이 줄 삭제 */
+IDLE_DATA.skills.startWith = { candle: 'kindle', thunderbird: 'kindle', fox: 'kindle', bear: 'rime', gate: 'rime', ranger: 'rime', knight: 'grace', sprout: 'grace', wolf: 'fervor', batling: 'fervor', valkyrie: 'fervor', boar: 'fervor', song: 'fervor' }; /* 2026-12-09 시작 영웅에 맞는 유물 1개를 같이 줌: 1판부터 빌드가 보이게(사용자: "1"). 짝은 스킬컨셉.md "유물 짝" 표대로(임시) */
 IDLE_DATA.skills.pool = ['frost', 'kindle', 'rime', 'snipe', 'fervor', 'rally', 'ward', 'mend', 'grace', 'meteor', 'drums']; /* 2026-12-09 +전투 북: 평타 영웅(팽·녹스·레이븐·멜로디)·전장의 열기의 짝. 기운 충전도 재 봤지만 에너지를 60 줘도 값이 3%라 안 넣음 */ /* 2026-12-09 유물 39개 중 10개만 나오게(사용자: "유물도 나오는거 안나오는거 구분해줘 영웅처럼. 유물 개수보면 39개인데 10개만 해도될듯 일단" → 추천 10개에 "이 10개로"). 예전 ['frost', 'kindle', 'rime'] */ /* 2026-12-07 아이콘이 이모지(임시)인 불붙은 창끝·불화살촉·인간의 횃불 뺌(사용자: "아이콘 임시로한 유물 일단 제거.해주고."). 되돌리려면 'burnfront', 'burnarcher', 'burnhuman' 다시 넣기 */
 
 /* 2026-12-07 등급 이름은 heroGrades 한 곳에서만 정해요. 글에는 {g1}~{g4}로 쓰면 여기서 그 이름으로 바뀌어요 (사용자: "맞춰서 수정되도록 규칙화해줘") */

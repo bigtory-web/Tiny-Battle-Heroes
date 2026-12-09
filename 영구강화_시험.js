@@ -287,3 +287,6 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 2026-12-09 own: 로빈·키츠는 짝(냉기·화상)이 없어도 자기 평타로 궁극기가 나감 (사용자: "네, 고쳐 줘")
 { const mk=ids=>ids.map((id,i)=>({id,slot:i,level:1,star:1})), B=E.createBattle(D,mk(['wolf','boar','ranger','fox','song']),mk(['wolf','boar','batling','song','sprout']),{seed:1}); while(!B.result&&B.time<120)B.step();
   ['ranger','fox'].forEach(id=>assert.ok(B.A.find(u=>u.h.id===id).stats.ults>0,id+' 혼자서도 궁극기')); console.log('ok 짝 없이도 궁극기'); }
+// 2026-12-09 시작 유물: 풀 영웅 13명 모두 짝 유물이 있고, 봇도 시작할 때 받음 (사용자: "1")
+{ D.recruit.pool.forEach(id=>assert.ok(D.skills.pool.includes(E.startRelic(D,id)),id+' 시작 유물')); assert.strictEqual(E.startRelic(D,'candle'),'kindle');
+  const R=E.campaign(D,{seed:2}); assert.ok((R.skills||[]).length>0,'봇 유물'); console.log('ok 시작 유물'); }
