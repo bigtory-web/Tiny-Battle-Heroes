@@ -1,0 +1,13 @@
+﻿Look at:
+- img/p/ev_cryshop.png and img/p/ev_shopkeeper.png : small chibi pixel-art characters from our game. THIS is the style reference: thick dark brown outline, muted warm colors, 3-tone shading, big head and small body, seen slightly from above, facing to the RIGHT (three-quarter view).
+- img/codex/cstore/ref_ev_cryshop.png : the character to redraw (an 8x enlarged 64x64 sprite from another game). KEEP its identity: what animal it is, its clothes, colors and the item it holds. DROP its stiff front-facing pose and its thin flat style.
+
+Redraw this character in our style: a WAREHOUSE PORTER MOLE. Dark grey-brown velvet mole with a big pink nose and tiny eyes, yellow hard hat with a small light on top, blue work shirt, brown leather apron with a pocket. It holds an orange packing-tape gun (tape dispenser) in its front claw. No bag, no backpack. Feet at the bottom.
+
+The whole character about 44 art pixels wide and 50 art pixels tall (a held item may reach a little higher), every art pixel the same size.
+
+Generate ONE new image with your image generation tool and save it as img/codex/cstore/ev_cryshop_src.png (if the size differs a little from 1024x1024, save it anyway).
+Large crisp square pixels, no anti-aliasing, no gradients, no ground shadow, no glow outside the outline.
+[Format] Plain solid #FF00FF magenta background, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
+
