@@ -3347,7 +3347,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   (function(){ var m = upLoad(), back = E.metaRefund ? E.metaRefund(IDLE_DATA, m) : 0; if (back > 0){ if (m.spent != null) m.spent = Math.max(0, m.spent - back); upSave(m); } })();
   var RUNMETA = SAVED ? SAVED.meta || {} : upLoad().nodes, RUNMODE = 'meta'; /* 성장 방식은 업그레이드로 고정 (2026-11-27 사용자) */ /* 'level' 레벨로 · 'meta' 영구 강화로 */
   var RUNDIFF = (SAVED ? SAVED.diff : upLoad().diff) || 'easy'; /* 제약(난이도) */
-  function runData(ch){ return E.metaData(E.difficultyData(E.chapterData(IDLE_DATA, ch), RUNDIFF), { nodes: RUNMETA, mode: RUNMODE }); }
+  function runData(ch){ var d = E.metaData(E.difficultyData(E.chapterData(IDLE_DATA, ch), RUNDIFF), { nodes: RUNMETA, mode: RUNMODE }); d.runSeed = (S && S.runSeed) || 0; return d; } /* 2026-12-09 판마다 다른 적 팀: 저장의 runSeed */
   function upRun(){ var u = upLoad(); RUNMETA = u.nodes; RUNMODE = 'meta'; RUNDIFF = u.diff || 'easy'; } /* 새 판: 지금 저장된 강화·방식 */
   var D = runData(CH); /* 지금 판의 장(2026-11-26 2장). 장을 바꾸면 새 판 + 새로 읽기 */
   // 가로 무대 960x540을 창에 맞춰 확대·축소 (가운데 정렬)
@@ -3469,7 +3469,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // ───── 상태 저장 ─────
   var R = D.recruit, KEY = 'idle-testbed-v2', S;
   function runStats0(){ return { bought: 0, by: {}, heroes: 0, battles: 0, wins: 0, kills: 0, events: {}, lastTeam: [], startAt: Date.now(), playMs: 0 }; } /* 이번 판 기록 (모험 완료 팝업) */
-  function fresh(){ var s = { chapter: CH, diff: RUNDIFF, meta: RUNMETA, metaMode: RUNMODE, runStats: runStats0(), gold: D.campaign.startGold || 0, stage: 0, units: [], levels: {}, team: [null, null, null, null, null], idleAt: Date.now(), modules: {}, pending: null, life: D.life ? D.life.max : 10, streak: 0, mana: 0, xp: 0, bell: 0, bellGold: 0, crystals: E.crystalStart(D), crystalCells: E.crystalCells(D, Math.random) }; // 새 판: 체력·마나스톤·경험치도 처음 값
+  function fresh(){ var s = { chapter: CH, diff: RUNDIFF, meta: RUNMETA, metaMode: RUNMODE, runStats: runStats0(), gold: D.campaign.startGold || 0, stage: 0, units: [], levels: {}, team: [null, null, null, null, null], idleAt: Date.now(), modules: {}, pending: null, life: D.life ? D.life.max : 10, streak: 0, mana: 0, xp: 0, bell: 0, bellGold: 0, crystals: E.crystalStart(D), crystalCells: E.crystalCells(D, Math.random), runSeed: 1 + Math.floor(Math.random() * 99999) }; D.runSeed = s.runSeed; // 새 판: 체력·마나스톤·경험치도 처음 값
     if (E.campfireAtStart && E.campfireAtStart(D) && E.rollCampfire){ s.event = { kind: 'campfire', start: true }; s.event.ids = E.rollCampfire(D, Math.random, 1, 0, s.event.stars = []); return s; } // 시작 모닥불: 1명을 얻고 1-1로
     var u = E.newUnit(s.units, R.startHero, 1); s.levels[R.startHero] = D.startLevel; s.team[0] = u.uid; return s; }
   // 예전 저장(영웅 종류 기준) → 개체 기준: owned{id:{star}} → { id, grade: star }, spare → 1등급 개체, team의 id → 그 개체 uid
@@ -3484,6 +3484,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   }
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (!S || (!S.owned && !S.units)) S = fresh();
+  D.runSeed = S.runSeed || 0; /* 이어하기: 저장된 값 그대로(예전 저장은 0 = 예전 팀) */
   migrate(); if (!S.levels) S.levels = {}; S.runStats = Object.assign(runStats0(), S.runStats || {});
   if ((S.team || []).length !== 5 || S.rot){ var keep0 = (S.team || []).filter(function(uid){ return uid && U(uid); }); S.team = [null, null, null, null, null]; keep0.slice(0, Math.min(5, PK().field)).forEach(function(uid, i){ S.team[i] = uid; }); delete S.rot; S.pos = {}; } // 2026-11-23 되돌림: 코스트·3×3 때 저장(9·11칸, 회전) → 5칸 팀 (넘치는 영웅은 백팩, 백팩 칸보다 많아도 그대로 둬요)
   // 개체 grade(합성 단계) → star(성급, 최대 3). 등급(희귀도)은 이제 영웅마다 고정이에요
