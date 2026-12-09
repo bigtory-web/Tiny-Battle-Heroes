@@ -795,7 +795,7 @@
     if (bhas('elite')) { var topG = picks.reduce(function (g, id, i) { return Math.max(g, heroGrade(data, id) + (pst[i] || 1) - 1); }, 1), eg = Math.min(4, topG + 1), PL0e = data.heroes.filter(function (h) { return h.art !== false && !h.mob && (!data.recruit.pool || !data.recruit.pool.length || data.recruit.pool.indexOf(h.id) >= 0); }), topE = PL0e.reduce(function (m, h) { return Math.max(m, h.grade || 1); }, 1), eg0 = Math.min(eg, topE), PL = data.heroes.filter(function (h) { return h.art !== false && (h.grade || 1) === eg0 && picks.indexOf(h.id) < 0 && (!data.recruit.pool || !data.recruit.pool.length || data.recruit.pool.indexOf(h.id) >= 0); }); /* 2026-12-04 정예도 등장 풀 안에서 */
       if (PL.length) { picks.push(PL[Math.floor(rnd() * PL.length)].id); pst.push(1 + eg - eg0); } } /* 2026-12-07 정예: 시작 등급에 없는 등급이면 가장 높은 시작 등급을 합성된 상태로 (사용자: "네, 붙여요") */
     var em = C.heroLv === 'player' ? C.enemyMul : C.enemyMul * Math.min(1, C.earlyMul + n * C.earlyRamp); // 영웅 레벨 = 플레이어 레벨이면 숨은 초반 배율 없음 // 초반 적은 약하게 시작해서 점점 원래 세기로
-    if (n === 0 && C.firstEnemyMul) em *= C.firstEnemyMul; // 1-1은 시작 영웅 혼자서도 이기게
+    if (n === 0 && C.firstEnemyMul) em *= C.firstEnemyMul; em *= (C.stageMul || [])[n] || 1; /* 2026-12-09 스테이지별 적 체력·공격 배율(사용자: "난이도부터") */ // 1-1은 시작 영웅 혼자서도 이기게
     var m = { hp: em, atk: em }, boss = isBoss(data, n);
     var starUp = function (u, st) { var gr = heroGrade(data, u.id); u.star = st; u.tierUp = st; u.mul = { hp: u.mul.hp * starMul(data, st, gr), atk: u.mul.atk * starArr(data, st, 'atkMul', gr) }; }; /* 2026-12-07 합성된 적: 합성 배율만큼 (화면·봇 같은 식) */
     // 자리·레벨은 따로 굴려요(2026-11-23): 종으로 적이 늘어도 있던 적의 자리·레벨이 그대로. 자리: 뽑힌 순서대로 차례로 앉혀요(종으로 적이 늘어도 먼저 있던 적의 자리가 안 바뀌게). 용병은 늘 4번 자리

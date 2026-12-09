@@ -290,3 +290,5 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 2026-12-09 시작 유물: 풀 영웅 13명 모두 짝 유물이 있고, 봇도 시작할 때 받음 (사용자: "1")
 { D.recruit.pool.forEach(id=>assert.ok(D.skills.pool.includes(E.startRelic(D,id)),id+' 시작 유물')); assert.strictEqual(E.startRelic(D,'candle'),'kindle');
   const R=E.campaign(D,{seed:2}); assert.ok((R.skills||[]).length>0,'봇 유물'); console.log('ok 시작 유물'); }
+// 2026-12-09 스테이지별 적 배율(stageMul): 1-2는 약하게, 1-10은 세게 (사용자: "난이도부터")
+{ const a=E.stageTeam(D,1,{seed:1}).team, b=E.stageTeam(D,9,{seed:1}).team; assert.ok(a[0].mul.hp<1,'1-2 적 약하게 '+a[0].mul.hp); assert.ok(b.some(u=>!u.star&&u.mul.hp>2),'1-10 적 세게'); console.log('ok 스테이지별 적 배율'); }
