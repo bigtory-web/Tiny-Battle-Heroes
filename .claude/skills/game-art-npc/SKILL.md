@@ -13,7 +13,8 @@ description: 상인·요정·무녀 같은 이벤트 캐릭터를 만들 때 쓴
 |---|---|---|
 | 정지 | 64×64(앞서 만든 방랑상인·딜러는 63×63), 발이 아래 | `ev_swampshop.png`, `ev_cryshop.png` |
 | 대기 | 512×64, 8칸 | `ev_cryshop_anim.png` |
-| 얼굴 아이콘 | 24×24, 얼굴만, 정면 | `ui_swampshop.png`, `ui_cryshop.png` |
+
+- 이벤트 NPC의 24×24 얼굴 아이콘은 `game-art-icon`을 따른다.
 
 ## 그리기
 

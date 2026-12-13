@@ -30,3 +30,7 @@ description: 유물·패시브·강화·수정·분노 같은 작은 아이콘�
 ## 분노 아이콘
 
 `img/p/<이름>1~3.png`와 `_blink.png`(눈 감은 것. 없으면 깜빡일 때 깨진다), 모두 6장. 기존 `ui_foe*`, `ui_swampfoe*`와 같은 얼굴 틀. 단계가 오를수록 색이 바뀌고 이빨·뿔이 는다.
+
+## NPC 얼굴 아이콘
+
+24×24, 얼굴만, 정면. 해당 이벤트 NPC(`game-art-npc`) 정지 그림의 얼굴을 기준으로 만든다. 예: `ui_swampshop.png`, `ui_cryshop.png`.
