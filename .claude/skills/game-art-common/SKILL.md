@@ -50,7 +50,7 @@ description: 그림을 새로 만들거나 고치기 전에 가장 먼저 쓴다
 | 스크립트 | 하는 일 | 주요 값 |
 |---|---|---|
 | `pixelize.ps1 -In -Out` | 큰 원본 → 도트(40색, 2×2점), 얇은 외곽선 안 끊김, 마젠타 바탕은 따로 뺌 | `-W 360 -H 201`(배경 720×402), 선이 끊기면 `-Dark` 낮추기 |
-| `recolor.ps1 -In -OutDusk -OutNight` | 같은 그림의 색만 노을(보라)·밤(붉음) | 수정 동굴용: 채도 높은 색 = 빛나는 것. 다른 챕터는 색 값을 고쳐 쓴다 |
+| `recolor.ps1 -In -OutDusk -OutNight` | 같은 그림의 색만 노을(보라)·밤(붉음) | 게임·장소마다 색 값을 고쳐 쓴다 |
 | `fgstrip.ps1 -In -Out` | 마젠타 띠 원본 → 앞장식 720×80, 바깥 외곽선 | |
 | `iconfit.ps1 -Sheet -Names 'a,b' -OutDir` | 아이콘 시트 → 24×24 여러 장 | `-Size 22`, 한 장뿐이면 `-Gap 30` |
 | `gridfit.ps1 -In -Block 43 -Show` | 도트 원본의 격자를 읽어 24×24로 | 24를 넘으면 `-DropRows '4 19' -DropCols '4 19'`로 평평한 줄을 뺀다 |
