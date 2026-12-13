@@ -239,7 +239,12 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);font-si
 .md-subbar button small{font-weight:400;opacity:.75;margin-left:3px}
 .md-subbar button[aria-pressed="true"]{background:var(--moss);border-color:var(--moss);color:var(--panel)}
 .chip.game{color:var(--dirt);border-color:color-mix(in srgb,var(--dirt) 55%,var(--line))}
-.md-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:10px 0 22px;max-height:300px;overflow-y:auto;padding-right:4px}
+.md-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px}
+.md-row .md-bar,.md-row .md-subbar{margin:0}
+.md-row .md-subbar{margin-left:auto}
+.md-kind{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;margin-right:6px;border:1px solid var(--accent);color:var(--accent);border-radius:4px;vertical-align:2px}
+.md-kind.skill{border-color:var(--moss);color:var(--moss)}
+.md-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 22px;max-height:300px;overflow-y:auto;padding-right:4px}
 .md-item{text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:14px var(--sans)}
 .md-item:hover{border-color:var(--accent)}
 .md-item[aria-current="true"]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
@@ -1928,13 +1933,15 @@ function mdfiles(){
     ${scopes.map(s => `<button type="button" class="${s !== '공통' ? 'game' : ''}" data-scope="${esc(s)}" aria-pressed="${!q && MD_STATE.scope === s}">${esc(s)}<small>${MD_DOCS.filter(d => d.scope === s).length}</small></button>`).join('')}
     <input type="search" class="md-search" id="mdSearch" placeholder="문서·내용 검색" value="${esc(MD_STATE.q)}">
   </div>
+  <div class="md-row">
   ${!q && cats.length > 1 ? `<div class="md-bar" role="group" aria-label="세부 탭">
     ${cats.map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="${MD_STATE.cat === c}">${esc(c)}<small>${inScope.filter(d => d.cat === c).length}</small></button>`).join('')}
   </div>` : ''}
   ${!q && useSub ? `<div class="md-subbar" role="group" aria-label="이미지 종류">
     ${subs.map(s => `<button type="button" data-sub="${esc(s)}" aria-pressed="${MD_STATE.sub === s}">${esc(s)}<small>${inCat.filter(d => d.sub === s).length}</small></button>`).join('')}
   </div>` : ''}
-  <div class="md-grid" id="mdGrid">${filtered.length ? filtered.map(d => `<button type="button" class="md-item" data-id="${esc(d.id)}" aria-current="${cur && cur.id === d.id ? 'true' : 'false'}"><div class="md-itop"><b>${esc(d.title)}</b><span class="md-tag">${esc(d.sub)}</span></div><code>${esc(d.path)} · ${esc(d.date)}</code><span>${esc(d.desc)}</span></button>`).join('') : '<p class="qz-sub">검색 결과가 없다.</p>'}</div>
+  </div>
+  <div class="md-grid" id="mdGrid">${filtered.length ? filtered.map(d => `<button type="button" class="md-item" data-id="${esc(d.id)}" aria-current="${cur && cur.id === d.id ? 'true' : 'false'}"><div class="md-itop"><b>${d.path.includes("skills/") ? "<i class=\"md-kind skill\">스킬</i>" : "<i class=\"md-kind\">MD</i>"}${esc(d.title)}</b><span class="md-tag">${esc(d.sub)}</span></div><span>${esc(d.desc)}</span></button>`).join('') : '<p class="qz-sub">검색 결과가 없다.</p>'}</div>
   ${cur ? `<section class="md-viewer">
     <div class="md-vhead">
       <div><span class="chip${cur.scope !== '공통' ? ' game' : ''}">${esc(cur.scope)} · ${esc(cur.cat)} · ${esc(cur.sub)}</span> <code class="md-path" id="mdPathCopy" style="cursor:pointer" title="클릭해 경로 복사">${esc(cur.path)}</code> <small style="color:var(--muted)">최종 ${esc(cur.date)}</small></div>
