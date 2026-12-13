@@ -1913,16 +1913,16 @@ function mdfiles(){
   const scopes = [...new Set(MD_DOCS.map(d => d.scope))];
   if (!scopes.includes(MD_STATE.scope)) MD_STATE.scope = scopes[0];
   const inScope = MD_DOCS.filter(d => d.scope === MD_STATE.scope);
-  const cats = [...new Set(inScope.map(d => d.cat))];
+  const cats = ['전체', ...new Set(inScope.map(d => d.cat))];
   if (!cats.includes(MD_STATE.cat)) MD_STATE.cat = cats[0];
-  const inCat = inScope.filter(d => d.cat === MD_STATE.cat);
+  const inCat = MD_STATE.cat === '전체' ? inScope : inScope.filter(d => d.cat === MD_STATE.cat);
   const useSub = MD_STATE.cat === '이미지';
-  const subs = useSub ? [...new Set(inCat.map(d => d.sub))] : [];
+  const subs = useSub ? ['전체', ...new Set(inCat.map(d => d.sub))] : [];
   if (useSub && !subs.includes(MD_STATE.sub)) MD_STATE.sub = subs[0];
   const q = MD_STATE.q.trim().toLowerCase();
   const filtered = q
     ? MD_DOCS.filter(d => (d.title + ' ' + d.path + ' ' + d.desc + ' ' + d.sub + ' ' + d.scope + ' ' + d.cat + ' ' + d.body).toLowerCase().includes(q))
-    : (useSub ? inCat.filter(d => d.sub === MD_STATE.sub) : inCat);
+    : (useSub && MD_STATE.sub !== '전체' ? inCat.filter(d => d.sub === MD_STATE.sub) : inCat);
   let cur = filtered.find(d => d.id === MD_STATE.cur) || filtered[0] || null;
   if (cur) MD_STATE.cur = cur.id;
   const imgs = cur ? mdDocImgs(cur) : [];
@@ -1935,10 +1935,10 @@ function mdfiles(){
   </div>
   <div class="md-row">
   ${!q && cats.length > 1 ? `<div class="md-bar" role="group" aria-label="세부 탭">
-    ${cats.map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="${MD_STATE.cat === c}">${esc(c)}<small>${inScope.filter(d => d.cat === c).length}</small></button>`).join('')}
+    ${cats.map(c => `<button type="button" data-cat="${esc(c)}" aria-pressed="${MD_STATE.cat === c}">${esc(c)}<small>${c === '전체' ? inScope.length : inScope.filter(d => d.cat === c).length}</small></button>`).join('')}
   </div>` : ''}
   ${!q && useSub ? `<div class="md-subbar" role="group" aria-label="이미지 종류">
-    ${subs.map(s => `<button type="button" data-sub="${esc(s)}" aria-pressed="${MD_STATE.sub === s}">${esc(s)}<small>${inCat.filter(d => d.sub === s).length}</small></button>`).join('')}
+    ${subs.map(s => `<button type="button" data-sub="${esc(s)}" aria-pressed="${MD_STATE.sub === s}">${esc(s)}<small>${s === '전체' ? inCat.length : inCat.filter(d => d.sub === s).length}</small></button>`).join('')}
   </div>` : ''}
   </div>
   <div class="md-grid" id="mdGrid">${filtered.length ? filtered.map(d => `<button type="button" class="md-item" data-id="${esc(d.id)}" aria-current="${cur && cur.id === d.id ? 'true' : 'false'}"><div class="md-itop"><b>${d.path.includes("skills/") ? "<i class=\"md-kind skill\">스킬</i>" : "<i class=\"md-kind\">MD</i>"}${esc(d.title)}</b><span class="md-tag">${esc(d.sub)}</span></div><span>${esc(d.desc)}</span></button>`).join('') : '<p class="qz-sub">검색 결과가 없다.</p>'}</div>
