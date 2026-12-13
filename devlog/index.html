@@ -1946,10 +1946,7 @@ function mdfiles(){
     <div class="md-vhead">
       <div><span class="chip${cur.scope !== '공통' ? ' game' : ''}">${esc(cur.scope)} · ${esc(cur.cat)} · ${esc(cur.sub)}</span> <code class="md-path" id="mdPathCopy" style="cursor:pointer" title="클릭해 경로 복사">${esc(cur.path)}</code> <small style="color:var(--muted)">최종 ${esc(cur.date)}</small></div>
       <div class="md-vacts">
-        <button type="button" id="mdModeView" aria-pressed="${!MD_STATE.raw}">문서 보기</button>
-        <button type="button" id="mdModeRaw" aria-pressed="${MD_STATE.raw}">원문 MD</button>
         <button type="button" id="mdCopyPath">경로 복사</button>
-        <button type="button" id="mdCopy">원문 복사</button>
       </div>
     </div>
     ${!MD_STATE.raw && imgs.length ? `<div class="md-gal" aria-label="참고 이미지"><div class="md-gal-t">이 문서의 참고 이미지 (${imgs.length}장 · 클릭하면 크게 보기)</div>${imgs.map(im => `<figure data-zoom="${esc(im.key)}" title="클릭해 크게 보기"><img src="${im.src}" alt="${esc(im.label)}"><figcaption>${esc(im.label)}<br><code>${esc(im.key.split('/').pop())}</code></figcaption></figure>`).join('')}</div>` : ''}
