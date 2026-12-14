@@ -13,8 +13,8 @@ description: 플레이 링크(전투 테스트베드 아티팩트)를 배포할 
 
 ## 순서
 
-1. 커밋·push가 끝난 상태에서 빌드: `node build-artifact.js . <스크래치>/deploy`
-2. 지난 배포 커밋 이후 바뀐 그림: `git diff --name-only <지난 배포 커밋> HEAD -- img/p` (`img/codex`, `img/pixellab`은 시안이라 올리지 않는다)
+1. 커밋·push가 끝난 상태에서 빌드: `node build-artifact.js 게임 <스크래치>/deploy`
+2. 지난 배포 커밋 이후 바뀐 그림: `git diff --name-only <지난 배포 커밋> HEAD -- 게임/img/p` (`img/codex`, `img/pixellab`은 시안이라 올리지 않는다)
 3. 올라가 있는 판을 먼저 읽는다(읽지 않으면 거절된다).
 4. 게시: `url`은 위 주소, `file_path`는 빌드한 `index.html`, `files`에는 `data.js`, `engine.js`, `fx.js`와 바뀐 그림, `root`는 빌드 폴더. `label`에 커밋 번호.
    - 바뀐 js·그림을 `files`에 넣지 않으면 예전 것이 그대로 남는다.

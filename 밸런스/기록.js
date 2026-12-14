@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const DIR = path.join(__dirname, '기록');
 function stamp() { const d = new Date(Date.now() + 9 * 3600e3).toISOString(); return d.slice(0, 10) + '_' + d.slice(11, 16).replace(':', ''); }
-function commit() { try { return cp.execSync('git rev-parse --short HEAD', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim() + (cp.execSync('git status --porcelain data.js engine.js', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim() ? '+고침' : ''); } catch (e) { return '?'; } }
+function commit() { try { return cp.execSync('git rev-parse --short HEAD', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim() + (cp.execSync('git status --porcelain 게임/data.js 게임/engine.js', { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).trim() ? '+고침' : ''); } catch (e) { return '?'; } }
 function list(name) { if (!fs.existsSync(DIR)) return []; return fs.readdirSync(DIR).filter(f => f.startsWith(name + '_') && f.endsWith('.json')).sort(); }
 function save(name, values, settings) {
   fs.mkdirSync(DIR, { recursive: true }); const prevF = list(name).pop(), prev = prevF ? JSON.parse(fs.readFileSync(path.join(DIR, prevF), 'utf8')) : null;

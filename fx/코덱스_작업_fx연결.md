@@ -4,7 +4,7 @@
 고칠 수 있는 파일: fx.js, fx/ 폴더 안 파일만. index.html, data.js, engine.js, img/ 안의 기존 파일은 절대 고치지 마세요.
 
 ## 1. fx.js의 SHEETS 채우기
-- img/fx/에 있는 fx_*.json 9개를 읽어서, fx.js 안 `var SHEETS = { ... }`를 채워 주세요.
+- 게임/img/fx/에 있는 fx_*.json 9개를 읽어서, fx.js 안 `var SHEETS = { ... }`를 채워 주세요.
 - 이름과 파일 짝: poof=fx_poof, coin=fx_coin, levelup=fx_levelup, heal=fx_heal, shield=fx_shield, frost=fx_frost, chain=fx_chain, hit=fx_hit, slash=fx_slash
 - 각 항목: `{ file, w, h, cols, n, fps, loop, px, py, speed, scaleK, cut }`
   - w, h는 meta.pixelfx.frameSize, cols는 columns, n은 frames, fps와 loop는 그대로

@@ -2,7 +2,7 @@
 // 궁극기_맞추기.js와 같은 측정(실제 길이 전투 + 크게 섞기 + 기준 팀원 고정)을 전원 3성으로, 그 영웅만 패시브를 끈 쪽(engine spec.noPas)과 비교
 // 결과: 패시브 = 그 영웅 체력·공격·방어를 몇 % 올린 것과 같은지(사용자가 목표를 정하기 전 지금 값 보기)
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js'), REC = require('./기록.js');
+const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js'), REC = require('./기록.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const JOB_ = arg('job'), SEEDS = +arg('seeds', 120); /* 2026-11-28 30판은 판 묶음마다 결과가 2배까지 달라서 120판(대부분 ±10%) */ if (!JOB_) throw new Error('--job=guardian|warrior|archer|mage|bard|assassin');
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'], JN = { guardian: '기사', warrior: '전사', archer: '궁수', mage: '마법사', bard: '서포터', assassin: '암살자' };

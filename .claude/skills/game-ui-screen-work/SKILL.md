@@ -62,7 +62,7 @@ put(); addEventListener('beforeunload',put); sessionStorage.removeItem('qaBak');
 
 기획이 `data.js`에 칸을 넣으면 UI는 세 가지를 한다.
 1. `index.html` `UPPOS`에 자리: `req` 칸 근처의 빈 자리.
-2. 아이콘이 없으면 이미지 세션에 `img/p/up_<id>.png`(24px 1배)를 부탁한다. 그동안은 이름 글자로 보인다.
+2. 아이콘이 없으면 이미지 세션에 `게임/img/p/up_<id>.png`(24px 1배)를 부탁한다. 그동안은 이름 글자로 보인다.
 3. 아이콘이 오면 `UPICO`에 이름을 더한다.
 확인: 백업 → 업그레이드 화면 → [모두 찍기] → 겹침과 아이콘 → 복원.
 

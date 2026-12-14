@@ -2,7 +2,7 @@
 // 사용: node 키포인트만들기.js → 키포인트/프레임NNN.png + 길이.json (조립: node 조립_범용.js 키포인트 키포인트샘플.mp4)
 const fs=require('fs'),path=require('path'),{execFile}=require('child_process');
 const E='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',D=__dirname,OUT=path.join(D,process.env.OUTDIR||'키포인트');
-const IMG='../../../../img/p/';
+const IMG='../../../../게임/img/p/';
 const KW=['더 바자르','덩치','롤백'];
 const FONT=process.env.FONT||'galmuri_reg';
 const TXT=process.env.TXT||'outline'; // 글자 외곽: shadow(밑 그림자) / outline(외곽 1px) / both(외곽 1px + 밑 그림자)

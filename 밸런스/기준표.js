@@ -4,7 +4,7 @@
 // 사용자: "레벨1 기준 직업 능력치를 기본값과 레벨 수치를 정할 거야. 그리고 등급업 성급업도 구하려고" → 잣대를 체력에서 레벨로 바꿈, 레벨 1 기준
 // 단계(사용자: "테스트 정도는 3단계로 나누고 이번엔 1단계 10판씩만"): 1 = 시드 10, 2 = 시드 100, 3 = 시드 200 (시드 하나 = 양쪽 바꿔 2판)
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const STAGE = +((process.argv.find(a => /^--stage=\d$/.test(a)) || '--stage=1').split('=')[1]);
 const SEEDS = { 1: 10, 2: 100, 3: 200 }[STAGE]; if (!SEEDS) throw new Error('--stage는 1, 2, 3 중 하나');
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'];

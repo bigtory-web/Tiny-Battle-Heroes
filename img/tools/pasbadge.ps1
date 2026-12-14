@@ -1,9 +1,9 @@
 ﻿# 패시브(스킬2) 아이콘 후처리: 코덱스 상징 원본 -> 18x18 정리 -> 24x24 어두운 둥근 메달 위에 얹기
 # 사용 예:
-#   powershell -ExecutionPolicy Bypass -File pasbadge.ps1 -Src img\px\pas_crit.png -Out img\p\pas_crit.png
+#   powershell -ExecutionPolicy Bypass -File pasbadge.ps1 -Src img\px\pas_crit.png -Out 게임\img\p\pas_crit.png
 #   -Inner : 상징 격자 크기(기본 18)
 # 주의: PowerShell 변수는 대소문자를 구분하지 않아요. 이름이 겹치지 않게 접두어를 붙였어요.
-#   -Mode icon : 메달 없이 상징만(투명 배경) / -Mode frame : 메달만(-Src 필요 없음, img\p\pas_frame.png) / 기본 full
+#   -Mode icon : 메달 없이 상징만(투명 배경) / -Mode frame : 메달만(-Src 필요 없음, 게임\img\p\pas_frame.png) / 기본 full
 param([string]$Src, [string]$Out, [int]$Inner = 18, [ValidateSet('full', 'icon', 'frame')][string]$Mode = 'full')
 Add-Type -AssemblyName System.Drawing
 $size = 24

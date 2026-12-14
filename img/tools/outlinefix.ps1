@@ -1,5 +1,5 @@
 ﻿# 바깥 외곽선 빈 곳 채우기: 투명(또는 그림 끝)과 맞닿은 칸 중 외곽선이 아닌(밝은) 칸을 짙은 갈색 외곽선으로 바꿔요.
-# 사용: outlinefix.ps1 -Src img/p/bear55c.png -Out img/p/bear55d.png
+# 사용: outlinefix.ps1 -Src 게임/img/p/bear55c.png -Out 게임/img/p/bear55d.png
 param([string]$Src, [string]$Out, [string]$Line = '3D1B14', [int]$DarkLum = 70)
 Add-Type -AssemblyName System.Drawing
 $img = [System.Drawing.Image]::FromFile((Resolve-Path $Src).Path); $bm = New-Object System.Drawing.Bitmap 36, 36

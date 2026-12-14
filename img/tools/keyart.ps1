@@ -7,7 +7,7 @@ $root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $MyInvocation
 $K = 2; $W = 720 * $K; $H = 402 * $K; $UNIT = 64 * $K * 1.15
 $bmp = New-Object System.Drawing.Bitmap $W, $H; $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.InterpolationMode = 'NearestNeighbor'; $g.PixelOffsetMode = 'Half'
-$bg = [System.Drawing.Image]::FromFile("$root\img\p\bg_field.png"); $g.DrawImage($bg, 0, 0, $W, $H); $bg.Dispose()
+$bg = [System.Drawing.Image]::FromFile("$root\게임\img\p\bg_field.png"); $g.DrawImage($bg, 0, 0, $W, $H); $bg.Dispose()
 # hero rows: back (small, high) to front; ids picked so colours mix; right half faces left (toward the middle)
 $rows = @(
   @{ y = 560; n = 11; s = 0.85; ids = 'owl','harpy','candle','gargoyle','druid','pegasus','succubus','coral','vine','icefairy','tiger' },
@@ -17,7 +17,7 @@ $rows = @(
 )
 $rnd = New-Object System.Random $Seed
 foreach ($r in $rows) { $ids = $r.ids; $n = $ids.Count; $step = ($W - 80) / $n
-  for ($i = 0; $i -lt $n; $i++) { $id = $ids[$i]; $f = "$root\img\p\$id.png"; if (-not (Test-Path $f)) { continue }
+  for ($i = 0; $i -lt $n; $i++) { $id = $ids[$i]; $f = "$root\게임\img\p\$id.png"; if (-not (Test-Path $f)) { continue }
     $im = New-Object System.Drawing.Bitmap $f; $box = $UNIT * $r.s
     $cx = 40 + $step * ($i + 0.5) + $rnd.Next(-10, 11); $fy = $r.y + $rnd.Next(-6, 7)
     if ($cx -gt $W / 2) { $im.RotateFlip('RotateNoneFlipX') }   # right side looks toward the middle

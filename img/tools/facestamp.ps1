@@ -1,5 +1,5 @@
 ﻿# 얼굴 도장: 36x36 영웅 그림의 눈·눈썹·입을 정해진 크기·간격의 도장으로 바꿔 찍어요.
-# 사용: facestamp.ps1 -Src img/p/rain_t.png -Out img/p/rain_f.png -Eye sharp -Brow flat -Mouth line -Pupil 5A1A08
+# 사용: facestamp.ps1 -Src 게임/img/p/rain_t.png -Out 게임/img/p/rain_f.png -Eye sharp -Brow flat -Mouth line -Pupil 5A1A08
 #  -Eye   round | sparkle | sharp | half | smile
 #  -Brow  none | flat | angry | sad
 #  -Mouth line | smile | open | fang | none

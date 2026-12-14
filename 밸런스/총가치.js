@@ -4,7 +4,7 @@
 // 제안 배율 = 목표 ÷ 지금 총가치 → 체력·공격·방어에 같이 곱함(궁극기도 능력치를 따라 커지므로 총가치가 거의 같은 비율로 움직임)
 // node 밸런스/총가치.js → 밸런스/총가치.md
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/data.js'), REC = require('./기록.js');
+const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/게임/data.js'), REC = require('./기록.js');
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'], JN = { guardian: '기사', warrior: '전사', archer: '궁수', mage: '마법사', bard: '서포터', assassin: '암살자' };
 const JP = { guardian: '수호자', warrior: '전사', archer: '궁수', mage: '마법사', bard: '음유시인', assassin: '암살자' }, GF = [1, 1.12, 1.24, 1.36], GN = ['일반', '고급', '희귀', '전설'];
 const pF = REC.list('능력치_가격').pop(), PR = JSON.parse(fs.readFileSync(path.join(REC.DIR, pF), 'utf8')), SV = PR.values['영웅 1성'];

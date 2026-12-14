@@ -38,7 +38,7 @@ process.stdin.on('end', () => {
   try {
     const j = JSON.parse(input || '{}'), f = (j.tool_input && j.tool_input.file_path) || (j.tool_response && j.tool_response.filePath) || '';
     if (!/index\.html$/i.test(f) || /백업/.test(f)) return;
-    const diff = execFileSync('git', ['diff', '-U0', 'HEAD', '--', 'index.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+    const diff = execFileSync('git', ['diff', '-U0', 'HEAD', '--', '게임/index.html'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
     const added = diff.split('\n').filter(l => l.startsWith('+') && !l.startsWith('+++')).map(l => l.slice(1));
     const w = check(added);
     if (!w.length) return;

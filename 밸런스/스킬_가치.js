@@ -3,7 +3,7 @@
 // 방법: 표준 팀 거울 전에서 그 영웅 자리만 한쪽은 스킬 켬, 다른 쪽은 그 영웅만 끔(engine spec.noUlt / noPas). 끈 쪽을 몇 레벨 올려야 비기는지 = 스킬 가치(레벨) → 능력치 가격표 점수로
 // 지금 규칙: 궁극기는 1성부터, 패시브는 3성부터 켜짐(data.gradeEffects.passiveOn). 그래서 궁극기는 1성, 패시브는 3성에서 따로 잼
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js'), REC = require('./기록.js');
+const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js'), REC = require('./기록.js');
 const STAGE = +((process.argv.find(a => /^--stage=\d$/.test(a)) || '--stage=1').split('=')[1]);
 const SEEDS = { 1: 10, 2: 100, 3: 200 }[STAGE]; if (!SEEDS) throw new Error('--stage는 1, 2, 3 중 하나');
 const MIX = ((process.argv.find(a => /^--mix=/.test(a)) || '--mix=jitter').split('=')[1]); if (!['jitter', 'team', 'none'].includes(MIX)) throw new Error('--mix는 jitter, team, none 중 하나');

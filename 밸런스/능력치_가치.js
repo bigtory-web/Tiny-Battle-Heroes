@@ -2,7 +2,7 @@
 // 같은 팀끼리 싸우게 하고(거울 전), 한쪽 팀 전원에게 능력치 하나만 +10% 주었을 때 이기는 비율이 얼마나 오르나를 잰다.
 // 50%에서 많이 오를수록 그 능력치 10%가 값지다. 팀은 기본 영웅 풀에서 5명씩 무작위, 레벨 5, 1성.
 process.chdir(require('path').join(__dirname, '..'));
-const D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const RC = [52, 100, 150, 210, 262, 314, 366];
 const STATS = {
   '체력 +10%': u => { u.maxHp *= 1.1; u.hp *= 1.1; },

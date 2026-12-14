@@ -4,7 +4,7 @@
 // 재는 영웅의 체력·공격을 ×k 해서 비기는 k를 찾음 → 팀 안 가치(전사 = 1) = 1 ÷ k. 같은 영웅들의 식 가치 비와 나란히 놓음.
 // 스킬 끔(statsOnly: 궁극기·패시브 없음), 직업 효과는 남김. 체력·기사 에너지 등 지금 규칙 그대로.
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const SEEDS = +arg('seeds', 120), JOBS = ['guardian', 'warrior', 'assassin', 'bard', 'archer', 'mage'];
 const H1 = D.heroes.filter(h => !h.mob && (h.grade || 1) === 1 && JOBS.includes(h.job)), byJob = j => H1.filter(h => h.job === j);

@@ -1,5 +1,5 @@
 ﻿# 몸 부분만 색 수를 줄이고(k-means), 회색 장비(무기·방패)는 밝게 + 위쪽 테두리 밝은 선.
-# 사용: bodyquant.ps1 -Src img/p/bear_body15.png -Out img/p/bear55c.png -Y0 21 -K 8
+# 사용: bodyquant.ps1 -Src 게임/img/p/bear_body15.png -Out 게임/img/p/bear55c.png -Y0 21 -K 8
 param([string]$Src, [string]$Out, [int]$Y0 = 21, [int]$K = 8, [double]$Bright = 1.22, [double]$Edge = 1.45)
 Add-Type -AssemblyName System.Drawing
 $img = [System.Drawing.Image]::FromFile((Resolve-Path $Src).Path); $bm = New-Object System.Drawing.Bitmap 36, 36

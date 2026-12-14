@@ -1,7 +1,7 @@
 # Put a cleaned sprite on the shared game canvas: feet on the bottom row, feet centered left-right.
 # (Centering the whole picture pushes the body sideways when a staff or wing sticks out on one side.)
 # Every new-style hero must use the same -Side so the game draws them all at the same pixel size.
-# Usage: powershell -ExecutionPolicy Bypass -File place.ps1 -Src a.png -Out img\p\a.png [-Side 64]
+# Usage: powershell -ExecutionPolicy Bypass -File place.ps1 -Src a.png -Out 게임\img\p\a.png [-Side 64]
 param([Parameter(Mandatory)][string]$Src, [Parameter(Mandatory)][string]$Out, [int]$Side = 64)
 Add-Type -AssemblyName System.Drawing
 $bmp = New-Object System.Drawing.Bitmap $Src

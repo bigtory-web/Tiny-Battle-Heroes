@@ -3,7 +3,7 @@
 //   await window.__face('flame')
 // 왼쪽이 그림 전체, 오른쪽이 아이콘에 나오는 부분. 계산은 index.html의 faceAt와 같아야 한다(FZ 2.05).
 window.__face = async function (id) {
-  const FZ = 2.05, im = new Image(); im.src = 'img/p/' + id + '.png?' + Date.now(); await im.decode();
+  const FZ = 2.05, im = new Image(); im.src = '게임/img/p/' + id + '.png?' + Date.now(); await im.decode();
   const w = im.width, h = im.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const d = x.getImageData(0, 0, w, h).data, on = (px, py) => d[(py * w + px) * 4 + 3] > 40;
   let x0 = w, x1 = 0; for (let y = Math.floor(h * .6); y < h; y++) for (let px = 0; px < w; px++) if (on(px, y)) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); }

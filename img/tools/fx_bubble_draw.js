@@ -37,7 +37,7 @@ const json={frames:frames.map((_,n)=>{const r=Math.floor(n/cols),c=n%cols;return
  meta:{app:'image-session',image:'fx_bubble.png',size:{w:SW,h:SH},anchor:{x:36,y:Math.round(YB)+1,note:'기준점 = 평평한 바닥 줄(영웅 발 밑)'},frameTags:[{name:'hold',from:0,to:3,direction:'pingpong'},{name:'break',from:4,to:7,direction:'forward'}]}};
 fs.writeFileSync('fxout/fx_bubble.json',JSON.stringify(json,null,1));
 // 미리보기: 기사 발이 평평한 바닥 줄(YB)에 오게
-const Kn=dec(process.env.KNIGHT||'C:/Users/Home/Downloads/방치형RPG_테스트베드/img/p/knight.png');const sc=4,PW=SW*sc,PH=SH*sc,o=Buffer.alloc(PW*PH*4);
+const Kn=dec(process.env.KNIGHT||'C:/Users/Home/Downloads/방치형RPG_테스트베드/게임/img/p/knight.png');const sc=4,PW=SW*sc,PH=SH*sc,o=Buffer.alloc(PW*PH*4);
 for(let i=0;i<PW*PH;i++){o[i*4]=0x7a;o[i*4+1]=0x8a;o[i*4+2]=0x5a;o[i*4+3]=255}
 const put=(x,y,c,a)=>{const q=(y*PW+x)*4;o[q]=o[q]*(1-a/255)+c[0]*a/255;o[q+1]=o[q+1]*(1-a/255)+c[1]*a/255;o[q+2]=o[q+2]*(1-a/255)+c[2]*a/255};
 for(let n=0;n<8;n++){const r=Math.floor(n/cols),c=n%cols;const ky=Math.round(YB)-63;

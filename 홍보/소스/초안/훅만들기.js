@@ -24,7 +24,7 @@ let fn=0;const dur=[];
 function render(st,bob){
   fn++;
   const sty=(which)=>{const s=st[which];if(!s.show)return' style="visibility:hidden"';const a=s.a;return a?` style="transform:translateY(${a.dy}px);opacity:${a.op}"`:''};
-  const decs=DEC.map(([f,x,y,h,flip,dir])=>`<img class="dec" src="../../../../img/p/${f}.png" style="${x};${y};height:${h}px;${flip?'transform:scaleX(-1);':''}margin-top:${bob?dir*4:0}px">`).join('');
+  const decs=DEC.map(([f,x,y,h,flip,dir])=>`<img class="dec" src="../../../../게임/img/p/${f}.png" style="${x};${y};height:${h}px;${flip?'transform:scaleX(-1);':''}margin-top:${bob?dir*4:0}px">`).join('');
   const html=`<!doctype html><meta charset="utf-8"><style>${css}</style>${decs}
 <div class="c"><div class="big"><div${sty('l1')}>${T.l1}</div><div${sty('l2')}>${T.l2}</div></div>
 <div class="tag fr"${sty('tag')}><div class="o"><div class="i">${T.tag}</div></div></div></div>`;

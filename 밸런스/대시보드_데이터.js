@@ -1,7 +1,7 @@
 // 밸런스 대시보드(아티팩트)에 올릴 CSV 만들기: node 밸런스/대시보드_데이터.js → 밸런스/대시보드/*.csv (2026-11-27)
 // 사용자: "아티팩트 이 안에서 보고 싶다는 거지", "시각적인 걸로"
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), path = require('path'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const OUT = '밸런스/대시보드'; fs.mkdirSync(OUT, { recursive: true });
 const JN = { guardian: '수호자', warrior: '전사', archer: '궁수', mage: '마법사', bard: '음유시인', assassin: '암살자' };
 const RG = { melee: '근거리', mid: '중거리', long: '장거리', far: '최장거리' };

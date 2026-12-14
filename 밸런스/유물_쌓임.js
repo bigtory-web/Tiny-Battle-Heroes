@@ -3,7 +3,7 @@
 //   쌓임 0번 / 절반 / 끝까지 세 번 잼. "한 판에 쌓이는 횟수"는 0번에서 시작한 판의 평균.
 //   영웅별: 그 영웅이 팀에 있을 때와 없을 때 한 판에 쌓이는 횟수(쌓임 유물이 누구와 맞는지).
 process.chdir(require('path').join(__dirname, '..'));
-const D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
 const SEEDS = +arg('seeds', 40), ONLY = arg('only', '').split(',').filter(Boolean), LV = +arg('lv', 1);
 arg('set', '').split(',').filter(Boolean).forEach(x => { const [k, v] = x.split('='), [id, key] = k.split('.'); D.skills.list.find(s => s.id === id)[key] = +v; });

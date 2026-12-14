@@ -1,6 +1,6 @@
 // 20스테이지 임시 데이터(밸런스/등급확률_20스테이지.md 표)로 봇을 돌려 구간별 출전 팀의 별·등급 구성과 영웅 한 명 평균 힘(1성 일반 = 100)을 지금 배율 vs 제안 배율로 비교. data.js 안 바꿈. node 밸런스/구간_별등급.js [판 수] (2026-11-28)
 process.chdir(require('path').join(__dirname, '..'));
-const D0 = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const D0 = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const cl = o => Array.isArray(o) ? o.map(cl) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, cl(v)])) : o; const D = cl(D0);
 const HG = [[75,25,0,0],[70,28,2,0],[65,30,5,0],[60,32,8,0],[55,34,11,0],[50,35,15,0],[45,36,16,3],[40,36,20,4],[35,36,24,5],[30,37,27,6],[25,37,30,8],[20,36,34,10],[20,31,37,12],[20,29,36,15],[20,28,35,17],[20,26,34,20],[20,25,33,22],[20,23,32,25],[20,22,31,27],[20,20,30,30]]; /* 밸런스/등급확률_20스테이지.md (2026-11-28 고급 구간 넣음) */
 D.campaign.perChapter = 20; D.campaign.bossAt = [10, 20]; D.player.heroGrade = HG; D.campaign.gradeLv = HG.map((_, i) => i + 1);

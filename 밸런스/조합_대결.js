@@ -2,7 +2,7 @@
 // 사용자: "다른 직업 간에는 가치를 그렇게 비교하는게 아니라 조합끼리로 비교하자" / "조합대 조합으로 평타 기준으로 비교를 해볼까?"
 // 5명 팀, 레벨 1, 1성, 스킬 끔(statsOnly), 직업마다 대표 영웅(직업 평균에 가장 가까운 영웅) 한 종류만 씀. 모든 조합이 서로 한 번씩 붙어요.
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const STAGE = +((process.argv.find(a => /^--stage=\d$/.test(a)) || '--stage=1').split('=')[1]);
 const SEEDS = { 1: 10, 2: 100, 3: 200 }[STAGE]; if (!SEEDS) throw new Error('--stage는 1, 2, 3 중 하나');
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'];

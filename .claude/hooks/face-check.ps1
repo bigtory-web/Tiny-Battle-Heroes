@@ -1,5 +1,5 @@
-# Face rule check for 64x64 hero PNGs (ASCII only on purpose: Windows PowerShell 5.1 reads BOM-less files as ANSI).
-#   no args : check img/p/<id>.png and <id>_anim.png (8 frames, each frame on its own) written in the last 180 s (PostToolUse hook, prints only when something is wrong)
+﻿# Face rule check for 64x64 hero PNGs (ASCII only on purpose: Windows PowerShell 5.1 reads BOM-less files as ANSI).
+#   no args : check 게임/img/p/<id>.png and <id>_anim.png (8 frames, each frame on its own) written in the last 180 s (PostToolUse hook, prints only when something is wrong)
 #   -Files a.png,b.png : check those files (manual run, prints OK too)
 # Rules (user, 2026-12-06): right eye = mirror of left eye (same white height), right eye 1 row higher,
 #   skin under the right eye's outer white column counts 1,2,3 going left, and no column below the eyes goes deeper than 3 (chin row = right-eye bottom + 4).
@@ -11,7 +11,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ($Files) { $Files = @($Files | ForEach-Object { $_ -split "," }) }
 $manual = [bool]$Files
 if (-not $Files) {
-  $Files = Get-ChildItem (Join-Path $root 'img\p') -Filter '*.png' | Where-Object { $_.BaseName -match '^[a-z0-9]+(_anim)?$' -and $_.LastWriteTime -gt (Get-Date).AddSeconds(-180) } | ForEach-Object { $_.FullName }
+  $Files = Get-ChildItem (Join-Path $root '게임\img\p') -Filter '*.png' | Where-Object { $_.BaseName -match '^[a-z0-9]+(_anim)?$' -and $_.LastWriteTime -gt (Get-Date).AddSeconds(-180) } | ForEach-Object { $_.FullName }
 }
 function IsWhite($c) { $c.A -gt 200 -and $c.R -ge 236 -and $c.G -ge 236 -and $c.B -ge 232 -and ([Math]::Max($c.R, [Math]::Max($c.G, $c.B)) - [Math]::Min($c.R, [Math]::Min($c.G, $c.B))) -le 14 }
 function IsSkin($c) { $c.A -gt 200 -and $c.R -ge 225 -and $c.G -ge 160 -and $c.B -ge 110 -and $c.B -le 205 -and ($c.R - $c.B) -ge 35 }

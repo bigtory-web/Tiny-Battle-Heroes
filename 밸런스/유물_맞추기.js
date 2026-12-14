@@ -6,7 +6,7 @@
 // 측정은 궁극기_맞추기.js와 같음: 체력 ×0.6(약 14초), 자리별 체력·공격 ±25% 섞기, 양쪽 자리 바꿔 한 번씩, 남은 체력 차로 점수.
 // --check: 지금 amount 그대로 가치만 잼. --count=id: 그 유물 범위 인원을 0~5명으로 고정해 가치가 인원 따라 커지는지 봄.
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const SEEDS = +arg('seeds', 120), HPK = 0.6, JIT = 0.25, GF = [1, 1.12, 1.24, 1.36], LV = 1;
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'];

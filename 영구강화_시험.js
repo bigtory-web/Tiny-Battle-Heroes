@@ -1,5 +1,5 @@
 // 영구 강화 엔진 자체 시험(2026-11-27). 실행: node 영구강화_시험.js
-const assert=require("assert");const D=require((process.argv[2]||".")+"/data.js"),E=require((process.argv[2]||".")+"/engine.js");
+const assert=require("assert");const D=require((process.argv[2]||"./게임")+"/data.js"),E=require((process.argv[2]||"./게임")+"/engine.js");
 D.heroes.forEach(h=>{if(h.ult2)h.ult2.off=false}); /* 2026-12-08 ult2 시험은 켠 채로, 맨 끝 "ult2 끔" 시험 */ const PASOFF=D.gradeEffects.passiveOn.off; D.gradeEffects.passiveOn.off=false; /* 2026-12-08 각성은 인게임에서 꺼 뒀지만, 패시브 동작 시험은 켠 채로(맨 끝 "각성 끔" 시험만 원래 값) */
 // 다 찍은 상태
 const full={medals:0,nodes:{}}; D.meta.lines.forEach(L=>L.nodes.forEach(N=>full.nodes[N.id]=N.cost.length));
@@ -187,19 +187,19 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
     E.lootPool(D, E.stageTeam(D, n, null, 0, 10), r, 10).forEach(k => { if (E.lootParse(k).star > 1) loot++; }); }
   assert.ok(camp && merch && groll && loot); console.log('ok · 받는 곳 티어3 합성(모닥불 ' + camp + ' · 상인 ' + merch + ' · 룰렛 ' + groll + ' · 전리품 ' + loot + ')'); }
 { /* 2026-12-07 칸델라 궁극기: 가까운 적 3명만 맞고 화상 */
-  const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
+  const D=require('./게임/data.js'),E=require('./게임/engine.js'),assert=require('assert');
   const U=D.heroes.find(h=>h.id==='candle').ult; assert.strictEqual(U.targets,3);
   const k=D.battle.ultPower.mage*D.heroes.find(h=>h.id==='candle').ultPow; assert.strictEqual(Math.round(U.mul*k*100),79); assert.strictEqual(Math.round(D.elementFx.fire.mul*U.burnAll*100),40);
   console.log('ok candle targets');
 }
 { /* 2026-12-07 숫자 3칸: 18명 모두 칸 표 3개, 게일 가까운 적 3명 */
-  const D=require('./data.js'),assert=require('assert');
+  const D=require('./게임/data.js'),assert=require('assert');
   for(const id of D.recruit.pool){ const U=D.heroes.find(h=>h.id===id).ult; assert.strictEqual(Object.keys(U.ranks||{}).length,3,id+' 칸 3개'); }
   assert.strictEqual(D.heroes.find(h=>h.id==='windlord').ult.targets,3);
   console.log('ok ranks 18');
 }
 { /* 2026-12-07 티어업 칸 카드: 합성하면 카드 2장, 고르면 칸, 티어3 시작은 무작위 칸, 전투에 반영 */
-  const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
+  const D=require('./게임/data.js'),E=require('./게임/engine.js'),assert=require('assert');
   const us=[]; E.gainUnit(D,us,'candle',1); assert.ok(!us[0].rk||!Object.keys(us[0].rk).length,'티어1 시작은 칸 없음');
   const u=E.gainUnit(D,us,'candle',1).unit; assert.strictEqual(u.star,2); assert.strictEqual(u.rkPend.length,1); assert.strictEqual(u.rkPend[0].length,2);
   const c=E.rankPick(D,u,1); assert.strictEqual(u.rk[c.key],c.n); assert.ok(!u.rkPend,'고르면 대기 카드 없음');
@@ -210,7 +210,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   console.log('ok rank cards');
 }
 { /* 2026-12-07 칸 따라 바뀌는 설명 */
-  const D=require('./data.js'),E=require('./engine.js'),assert=require('assert');
+  const D=require('./게임/data.js'),E=require('./게임/engine.js'),assert=require('assert');
   assert.strictEqual(E.ultDesc(D,'candle',{targets:2,dmg:1}),'가까운 적 5명에게 공격력 99% 피해를 주고, 화상(총 공격력 40%)을 입힌다.');
   assert.strictEqual(E.ultDesc(D,'candle'),D.heroes.find(h=>h.id==='candle').ult.desc);
   for(const id of D.recruit.pool) assert.ok(!/\{\w+\}/.test(D.heroes.find(h=>h.id===id).ult.desc),id+' 설명에 틀 글자 없음');
@@ -238,13 +238,13 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 }
 // 2026-12-08 각성(패시브) 끔: 티어4여도 인게임에서 안 켜짐
 { D.gradeEffects.passiveOn.off=PASOFF; assert.strictEqual(PASOFF,true,'data에서 꺼 둠'); const h=D.heroes.find(h=>!h.mob&&h.passive); const b=E.createBattle(D,[{id:h.id,slot:0,level:1,star:4}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.ok(!b.A[0].pas && !b.A[0].pasLv,'각성 꺼짐'); console.log('ok 각성 끔'); }
-{ delete require.cache[require.resolve("./data.js")]; const D2=require("./data.js"); const r=D2.heroes.find(h=>h.id==='ranger'); assert.ok(r.ult2.off,'data에서 꺼 둠'); const b=E.createBattle(D2,[{id:'ranger',slot:0,level:1,alt:true}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b.A[0].h.ult.kind,'pierce','alt여도 첫째 궁극기'); assert.strictEqual(E.ultDesc(D2,'ranger',null,true),E.ultDesc(D2,'ranger',null,false)); console.log('ok ult2 끔'); }
+{ delete require.cache[require.resolve("./게임/data.js")]; const D2=require("./게임/data.js"); const r=D2.heroes.find(h=>h.id==='ranger'); assert.ok(r.ult2.off,'data에서 꺼 둠'); const b=E.createBattle(D2,[{id:'ranger',slot:0,level:1,alt:true}],[{id:'knight',slot:0,level:1}],{seed:1}); assert.strictEqual(b.A[0].h.ult.kind,'pierce','alt여도 첫째 궁극기'); assert.strictEqual(E.ultDesc(D2,'ranger',null,true),E.ultDesc(D2,'ranger',null,false)); console.log('ok ult2 끔'); }
 // 2026-12-08 록시: 기본 공격 10번 맞을 때마다 주변 피해 + 냉기, 스킬로 맞은 건 안 셈
-{ const D3=require("./data.js"); const b=E.createBattle(D3,[{id:'bear',slot:0,level:1}],[{id:'bear',slot:0,level:1},{id:'bear',slot:1,level:1}],{seed:2}); const R=b.A[0]; assert.ok(R.h.ult.chill>0); assert.ok(!R.h.ult.stun&&!R.h.ult.selfShield,'기절·보호막 없음');
+{ const D3=require("./게임/data.js"); const b=E.createBattle(D3,[{id:'bear',slot:0,level:1}],[{id:'bear',slot:0,level:1},{id:'bear',slot:1,level:1}],{seed:2}); const R=b.A[0]; assert.ok(R.h.ult.chill>0); assert.ok(!R.h.ult.stun&&!R.h.ult.selfShield,'기절·보호막 없음');
   let chilled=false; while(!b.result&&b.time<20){ b.step(); if(b.E.some(x=>x.chill>0)) chilled=true; } assert.ok(chilled,'냉기를 검');
   assert.ok(E.ultDesc(D3,'bear',null,false).startsWith('기본 공격을 10번'),'설명'); console.log('ok 록시 냉기'); }
 // 2026-12-08 새 발동 조건·스킬 12명: 실제 전투에서 다 터지는지, 조건 영웅은 다른 에너지를 안 받는지
-{ const D4=require("./data.js"); const T=[['bear','candle','fox','valkyrie','song'],['knight','gate','boar','ranger','sprout'],['wolf','thunderbird','batling','fox','song']], EN=['knight','wolf','gate','candle','song'], SL=[0,1,3,6,4], cnt={};
+{ const D4=require("./게임/data.js"); const T=[['bear','candle','fox','valkyrie','song'],['knight','gate','boar','ranger','sprout'],['wolf','thunderbird','batling','fox','song']], EN=['knight','wolf','gate','candle','song'], SL=[0,1,3,6,4], cnt={};
   for(let s=1;s<=10;s++) for(const t of T){ const b=E.createBattle(D4,t.map((id,i)=>({id,slot:SL[i],level:1})),EN.map((id,i)=>({id,slot:SL[i],level:1})),{seed:s}); while(!b.result&&b.time<90) b.step();
     b.A.forEach(u=>{ cnt[u.id]=(cnt[u.id]||0)+u.stats.ults; /* 2026-12-09 레이븐 적마다 한 번 시험 뺌(게이지로 바뀜) */ }); }
   ['bear','candle','fox','valkyrie','song','knight','gate','boar','ranger','sprout','wolf','thunderbird','batling'].forEach(id=>assert.ok(cnt[id]>0,id+' 궁극기가 한 번은 터짐'));
@@ -253,30 +253,30 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   { const v=D4.heroes.find(h=>h.id==='valkyrie').ult.ranks.dmg; assert.ok(E.ultDesc(D4,'valkyrie',{dmg:2},false).includes('공격력 '+Math.round((v.base+2*v.per)*100)+'%로'),'칸 오르면 설명도'); }
   console.log('ok 새 스킬 12명'); }
 // 2026-12-08 스킬 다듬기: 러시는 적이 쓰러지면 자신만 공격력, 녹스·멜로디는 공속 쌓임, 록시·안셀름·블룸은 최대 체력 기반
-{ const D5=require("./data.js"); const T=['boar','batling','song','bear','knight'], EN=['piper','piper','piper','piper','piper'], SL=[0,1,3,6,4]; let boarAtk=0, other=0, spd=0;
+{ const D5=require("./게임/data.js"); const T=['boar','batling','song','bear','knight'], EN=['piper','piper','piper','piper','piper'], SL=[0,1,3,6,4]; let boarAtk=0, other=0, spd=0;
   for(let s=1;s<=5;s++){ const b=E.createBattle(D5,T.map((id,i)=>({id,slot:SL[i],level:10})),EN.map((id,i)=>({id,slot:SL[i],level:1})),{seed:s}); while(!b.result&&b.time<90) b.step();
     b.A.forEach(u=>{ if(u.id==='boar') boarAtk=Math.max(boarAtk,u.stkAtk||0); else other=Math.max(other,u.stkAtk||0); if(u.id!=='boar') spd=Math.max(spd,u.stkSpd||0); }); }
   assert.ok(boarAtk>0,'러시 공격력 쌓임'); assert.strictEqual(other,0,'러시 버프는 자신만'); assert.ok(spd>0,'공속 쌓임');
   ['bear','knight','sprout'].forEach(id=>assert.strictEqual(D5.heroes.find(h=>h.id===id).ult.base,'hp',id+' 체력 기반'));
   assert.ok(E.ultDesc(D5,'bear',null,false).includes('최대 체력')); console.log('ok 스킬 다듬기'); }
 // 2026-12-09 러시 쌓임은 판이 끝나도 남음(keep): 1판 결과를 applyKeep으로 영웅에 넣고 2판은 그 값에서 시작
-{ const D6=require("./data.js"); const units=[{uid:7,id:'boar',star:1}]; const sp=()=>[{id:'boar',slot:0,level:10,uid:7,keep:E.unitBattleSpec(D6,units[0]).keep}].concat(['batling','song','bear'].map((id,i)=>({id,slot:[1,3,6][i],level:10})));
+{ const D6=require("./게임/data.js"); const units=[{uid:7,id:'boar',star:1}]; const sp=()=>[{id:'boar',slot:0,level:10,uid:7,keep:E.unitBattleSpec(D6,units[0]).keep}].concat(['batling','song','bear'].map((id,i)=>({id,slot:[1,3,6][i],level:10})));
   const EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
   const r1=E.applyKeep(units,E.battle(D6,sp(),EN,{seed:1})); const k1=units[0].keep; assert.ok(k1&&k1.n>0&&k1.atk>0,'1판 쌓임 저장');
   const b=E.createBattle(D6,sp(),EN,{seed:2}); assert.ok(Math.abs(b.A[0].stkAtk-k1.atk)<1e-9,'2판은 쌓인 값에서 시작'); while(!b.result&&b.time<90) b.step();
   assert.ok(b.A[0].keepN>=k1.n && b.A[0].keepN<=D6.heroes.find(h=>h.id==='boar').ult.max,'최대치까지만'); assert.ok(r1.units[0].tuid===7); console.log('ok 러시 쌓임 영구'); }
 
 // 2026-12-09 체력 조건·아군 쓰러짐 발동 없음(사용자: "적체력이나 아군체력 이하일때 발동은 빼" · "블룸도 쓰러지면 사망이야")
-{ const D7=require("./data.js"); D7.recruit.pool.forEach(id=>{ const t=(D7.heroes.find(h=>h.id===id).ult.trig||{}).kind; assert.ok(t!=="lowHp"&&t!=="allyDeath",id+" 발동 조건 "+t); }); console.log("ok 한 번뿐인 발동 없음"); }
+{ const D7=require("./게임/data.js"); D7.recruit.pool.forEach(id=>{ const t=(D7.heroes.find(h=>h.id===id).ult.trig||{}).kind; assert.ok(t!=="lowHp"&&t!=="allyDeath",id+" 발동 조건 "+t); }); console.log("ok 한 번뿐인 발동 없음"); }
 // 2026-12-09 유물 풀 11개(사용자: "이 10개로" → 12-09 전투 북 더함), 모두 그림 아이콘 있음
-{ const D8=require("./data.js"); assert.strictEqual(E.skillPool(D8).length,11); D8.skills.pool.forEach(id=>assert.ok(require("fs").existsSync(__dirname+"/img/p/skill_"+id+".png"),id+" 아이콘")); console.log("ok 유물 풀 10개"); }
+{ const D8=require("./게임/data.js"); assert.strictEqual(E.skillPool(D8).length,11); D8.skills.pool.forEach(id=>assert.ok(require("fs").existsSync(__dirname+"/게임/img/p/skill_"+id+".png"),id+" 아이콘")); console.log("ok 유물 풀 10개"); }
 // 2026-12-09 유물 keep(불씨 먼저): 쌓인 횟수가 유물 칸에 남고, 다음 판은 그만큼 공격력에서 시작
-{ const D9=require("./data.js"); const sk=[{id:'kindle',level:1}]; const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
+{ const D9=require("./게임/data.js"); const sk=[{id:'kindle',level:1}]; const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
   E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=100,'불씨 쌓임 저장 '+n1);
   const b=E.createBattle(D9,T,EN,{seed:2,skills:sk}); const a=D9.skills.list.find(s=>s.id==='kindle').amount; assert.ok(Math.abs(b.A[0].stkAtk-n1*a)<1e-9,'2판은 쌓인 만큼에서 시작');
   const sk2=[{id:'pulse',level:1}]; /* 2026-12-09 서리 손아귀도 keep이 돼서 keep 없는 숲의 맥박으로 */ E.applyKeep([],E.battle(D9,T,EN,{seed:1,skills:sk2})); assert.ok(!sk2[0].keep,'keep 없는 유물은 안 남음'); console.log('ok 유물 쌓임 영구(불씨)'); }
 // 2026-12-09 쿨타임 유물 grow: 쓸 때마다 효과 5%씩, 판을 넘어 남음(최대 20번). 쌓임 유물 4개도 keep
-{ const DA=require("./data.js"); assert.ok(DA.skills.pool.every(id=>DA.skills.list.find(s=>s.id===id).keep),'풀 유물 10개 모두 keep');
+{ const DA=require("./게임/data.js"); assert.ok(DA.skills.pool.every(id=>DA.skills.list.find(s=>s.id===id).keep),'풀 유물 10개 모두 keep');
   const T=['candle','thunderbird','fox','knight','song'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:10})), EN=['piper','piper','piper','piper','piper'].map((id,i)=>({id,slot:[0,1,3,6,4][i],level:1}));
   const sk=[{id:'meteor',level:1}]; E.applyKeep([],E.battle(DA,T,EN,{seed:1,skills:sk})); const n1=(sk[0].keep||{}).n; assert.ok(n1>0&&n1<=20,'유성 쓴 횟수 저장 '+n1);
   const b=E.createBattle(DA,T,EN,{seed:2,skills:sk}); assert.strictEqual(b.A[0].stkAtk||0,0,'쿨타임 유물은 공격력을 직접 주지 않음'); console.log('ok 유물 grow'); }

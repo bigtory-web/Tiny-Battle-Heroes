@@ -21,7 +21,7 @@ description: 새 챕터를 만들거나 챕터 순서·기믹을 바꿀 때 쓴�
 `campaign.chapterDefs[번호-1]`에 넣는다. 순서를 바꾸면 화면 코드에 챕터 번호로 박힌 곳이 없는지 UI에 확인한다.
 
 ```
-{ featured: [등급1, 등급2, 등급3, 등급4], featuredMul: 3, name, foeName, foeIcon: 'img/p/ui_<x>foe',
+{ featured: [등급1, 등급2, 등급3, 등급4], featuredMul: 3, name, foeName, foeIcon: '게임/img/p/ui_<x>foe',
   bg, bgDusk, bgNight, lvPlus, <기믹 키>, bellTiers: [['more'], ['relic'], [<3단계>]],
   groups: { merchant: { merchant: 3, <챕터 상인>: 7 } } }
 ```

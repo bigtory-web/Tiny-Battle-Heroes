@@ -2,7 +2,7 @@
 // 사용자: "사거리도 비교해서 1칸당 가치도 알수있는거아니야?" 직업_가치.js와 같은 팀(1성 일반 무작위 5명, 근접 앞·원거리 뒤, 스킬 끔).
 // 양쪽 팀이 같고, 한 자리 영웅만 A쪽은 사거리 +1칸(RC 다음 값). B쪽 같은 영웅 체력·공격을 ×k 해서 비기는 k → 1칸 = 능력치 (k − 1).
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const SEEDS = +arg('seeds', 120), JOBS = ['guardian', 'warrior', 'assassin', 'bard', 'archer', 'mage'], RC = [52, 100, 150, 210, 262, 314, 366]; /* 능력치_가치.js의 칸 */
 const H1 = D.heroes.filter(h => !h.mob && (h.grade || 1) === 1 && JOBS.includes(h.job)), byJob = j => H1.filter(h => h.job === j);

@@ -3,7 +3,7 @@
 // 측정: 실제 길이 전투(양쪽 체력 ×0.6) 거울전, 팀원은 판마다 같은 직업 무작위. 필요 에너지 15~100을 5씩 바꿔 가장 가까운 값.
 // node 밸런스/궁극기_횟수.js [--seeds=120] [--names=키츠,팽] → 밸런스/궁극기_횟수.json
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js');
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : d; };
 const N = +arg('seeds', 120), IDS = arg('names', '') ? arg('names').split(',') : null;
 const THREE = ['팽', '로빈', '아이리스', '캐넌', '섀도', '레이븐']; /* 2026-11-30 블레이크·키츠·지프는 2번으로(궁극기 연계 패시브라 덜 자주, 사용자: "자주시면 차라리 덜자주로해") */

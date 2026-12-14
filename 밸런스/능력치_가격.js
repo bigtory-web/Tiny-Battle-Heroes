@@ -3,7 +3,7 @@
 // 사용자: "1000이 공격력 1000이 아니라 공격력 값을 넣어서 만든 결과값" / "등급별 성급별 직업별 가치를 매기는 거지" (1000은 가상 기준)
 // 방법: 직업 대표 영웅 한 명의 능력치를 조금 올렸을 때 몇 레벨과 같은지(거울 전, 기준표 B와 같은 방법) → 1의 가격(레벨) → 직업 평균 영웅 = 1000점이 되게 환산
 process.chdir(require('path').join(__dirname, '..'));
-const fs = require('fs'), D = require(process.cwd() + '/data.js'), E = require(process.cwd() + '/engine.js'), REC = require('./기록.js');
+const fs = require('fs'), D = require(process.cwd() + '/게임/data.js'), E = require(process.cwd() + '/게임/engine.js'), REC = require('./기록.js');
 const STAGE = +((process.argv.find(a => /^--stage=\d$/.test(a)) || '--stage=1').split('=')[1]);
 const SEEDS = { 1: 10, 2: 100, 3: 200 }[STAGE]; if (!SEEDS) throw new Error('--stage는 1, 2, 3 중 하나');
 const JOBS = ['guardian', 'warrior', 'archer', 'mage', 'bard', 'assassin'];

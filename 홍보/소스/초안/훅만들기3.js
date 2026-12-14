@@ -2,7 +2,7 @@
 // 사용: node 훅만들기3.js → 훅3/프레임NNN.png + 길이.json (조립: node 조립_범용.js 훅3 훅3샘플.mp4)
 const fs=require('fs'),path=require('path'),{execFile}=require('child_process');
 const E='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',D=__dirname,OUT=path.join(D,'훅3');
-const IMG='../../../../img/p/';
+const IMG='../../../../게임/img/p/';
 const clip='polygon(0 16px,8px 16px,8px 8px,16px 8px,16px 0,calc(100% - 16px) 0,calc(100% - 16px) 8px,calc(100% - 8px) 8px,calc(100% - 8px) 16px,100% 16px,100% calc(100% - 16px),calc(100% - 8px) calc(100% - 16px),calc(100% - 8px) calc(100% - 8px),calc(100% - 16px) calc(100% - 8px),calc(100% - 16px) 100%,16px 100%,16px calc(100% - 8px),8px calc(100% - 8px),8px calc(100% - 16px),0 calc(100% - 16px))';
 // 장식: [파일, 가로위치, 세로위치, 높이(px), 뒤집기, 흔들림방향]  (영웅은 크게·모서리에 걸쳐서, 유물은 작게)
 const HEROES=[['knight','left:-24px','bottom:-44px',300,0,1],['bear','right:-24px','bottom:-44px',290,1,-1],['ev_fairy','left:34px','top:14px',150,0,-1],['hawk','right:34px','top:6px',170,1,1],['blades','left:-16px','top:200px',130,0,1],['candle','right:-10px','top:210px',140,1,-1]];

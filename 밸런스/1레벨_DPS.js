@@ -1,6 +1,6 @@
 // 1레벨 DPS 표 만들기: node 밸런스/1레벨_DPS.js → 밸런스/1레벨_DPS.md (2026-11-27)
 process.chdir(require('path').join(__dirname, '..'));
-const D=require(process.cwd()+'/data.js'),E=require(process.cwd()+'/engine.js');
+const D=require(process.cwd()+'/게임/data.js'),E=require(process.cwd()+'/게임/engine.js');
 const dummy='knight', T=30;
 const rows=[];
 for(const h of D.heroes){ if(h.mob) continue;
