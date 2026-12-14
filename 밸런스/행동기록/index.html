@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>봇 행동 기록</title>
+<!-- 2026-12-15 봇이 스테이지마다 한 행동 보기. 데이터: node 밸런스/봇_행동기록.js → data.json -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1f2328;--sub:#6b6f76;--line:#e3e1dc;--acc:#3b6fd8;--win:#2f9e63;--lose:#d0463b;--warn:#c98a12;--chip:#efeee9}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--card:#1f2228;--ink:#e8e9eb;--sub:#9aa0a8;--line:#30343b;--acc:#7aa2f7;--win:#4cc38a;--lose:#f0776c;--warn:#e3b341;--chip:#2a2e35}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0}
+.meta{color:var(--sub);font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--ink);padding:6px 12px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--acc);color:#fff}
+.lbl{color:var(--sub);font-size:12px;margin-right:4px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 14px}
+.tabs button{border:0;background:none;color:var(--sub);padding:8px 14px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card b{display:block;font-size:22px}
+.card span{color:var(--sub);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.panel h3{margin:0 0 2px;font-size:15px}
+.panel p{margin:0 0 8px;color:var(--sub);font-size:12px}
+.cv{position:relative;height:240px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:500}
+.scroll{overflow-x:auto}
+.heat{border-radius:4px;padding:1px 6px}
+select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+details.st{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+details.st summary{cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;list-style:none}
+details.st summary::-webkit-details-marker{display:none}
+.nm{font-weight:700;min-width:48px}
+.pill{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--chip)}
+.pill.w{color:var(--win)}.pill.l{color:var(--lose)}.pill.r{background:var(--lose);color:#fff}
+ol.acts{margin:0;padding:0 12px 10px 34px}
+ol.acts li{padding:3px 0;border-top:1px dashed var(--line)}
+ol.acts li:first-child{border-top:0}
+.g{color:var(--sub);font-size:12px;margin-left:6px}
+.ico{display:inline-block;width:20px}
+.note{color:var(--sub);font-size:12px;margin:6px 0 12px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>봇 행동 기록</h1>
+  <div class="meta" id="meta">불러오는 중…</div>
+  <div class="bar">
+    <span><span class="lbl">챕터</span><span class="seg" id="chSeg"></span></span>
+    <span><span class="lbl">난이도</span><span class="seg" id="dfSeg"></span></span>
+  </div>
+  <div class="tabs"><button data-t="sum" class="on">여러 판 모아 보기</button><button data-t="story">한 판 이야기</button></div>
+
+  <section id="sum">
+    <div class="cards" id="cards"></div>
+    <div class="note">그래프는 <b>첫 회차</b>만 셉니다(하트를 다 써서 1-1로 돌아간 뒤는 빼요). 스테이지 칸에는 그 전투 <b>앞</b>에서 한 일(상점·이벤트)과 그 전투가 함께 들어가요. 값은 그 스테이지에 도착한 판의 평균이에요.</div>
+    <div class="grid">
+      <div class="panel"><h3>어디서 막히나</h3><p>막대 = 평균 패배 수, 선 = 첫 도전에 이긴 비율</p><div class="cv"><canvas id="c1"></canvas></div></div>
+      <div class="panel"><h3>내 힘 vs 적 힘</h3><p>첫 도전 때 양쪽 전투력(엔진 sidePower)</p><div class="cv"><canvas id="c2"></canvas></div></div>
+      <div class="panel"><h3>골드</h3><p>선 = 도착했을 때 가진 골드, 막대 = 그 스테이지에서 쓴 골드</p><div class="cv"><canvas id="c3"></canvas></div></div>
+      <div class="panel"><h3>성장</h3><p>도착했을 때 플레이어 레벨, 첫 전투 때 유물 수</p><div class="cv"><canvas id="c4"></canvas></div></div>
+      <div class="panel"><h3>무엇을 했나</h3><p>스테이지마다 평균 횟수</p><div class="cv"><canvas id="c5"></canvas></div></div>
+      <div class="panel"><h3>시간</h3><p>스테이지마다 평균 전투 시간과 방치로 기다린 시간(분)</p><div class="cv"><canvas id="c6"></canvas></div></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="panel scroll"><h3>나온 이벤트</h3><p>스테이지마다 그 이벤트가 나온 판 수(첫 회차)</p><div id="evT"></div></div>
+      <div class="panel scroll"><h3>얻은 유물</h3><p>전체 회차, 어디서 얻었는지</p><div id="relT"></div></div>
+      <div class="panel scroll"><h3>얻은 영웅</h3><p>전체 회차, 어디서 얻었는지 · 버린 횟수</p><div id="heroT"></div></div>
+    </div>
+  </section>
+
+  <section id="story" class="hide">
+    <div class="bar"><span class="lbl">시드</span><select id="seedSel"></select><span class="meta" id="seedInfo"></span></div>
+    <div id="storyBody"></div>
+  </section>
+</div>
+<script>
+const DF = { easy: '쉬움', normal: '보통', hard: '어려움' };
+let J, ch = 1, df = 'normal', charts = [];
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const avg = (a, n) => n ? Math.round(a / n * 10) / 10 : null;
+const nm = (kind, id) => (J.names[kind] && J.names[kind][id]) || id;
+const relicN = id => nm('relics', id), heroN = id => nm('heroes', id), evN = k => nm('events', k);
+
+fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => { J = d;
+  $('meta').textContent = '잰 때 ' + J.at.replace('_', ' ') + ' · 커밋 ' + J.commit + ' · 조합마다 시드 ' + J.seeds + '개 · 업그레이드 없음 · 종 안 울림';
+  seg('chSeg', [1, 2, 3].map(c => [c, c + '장']), () => ch, v => { ch = v; draw(); });
+  seg('dfSeg', Object.keys(DF).map(k => [k, DF[k]]), () => df, v => { df = v; draw(); });
+  draw();
+}).catch(e => { $('meta').textContent = 'data.json을 못 읽었어요. 먼저 node 밸런스/봇_행동기록.js 를 돌려 주세요. (' + e.message + ')'; });
+
+function seg(id, opts, get, set) { const el = $(id); el.innerHTML = '';
+  opts.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { set(v); [...el.children].forEach(x => x.classList.toggle('on', x === b)); }; if (get() === v) b.classList.add('on'); el.appendChild(b); }); }
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('sum').classList.toggle('hide', b.dataset.t !== 'sum'); $('story').classList.toggle('hide', b.dataset.t !== 'story'); });
+$('seedSel').onchange = () => story();
+
+const cache = {};
+const combo = () => cache[ch + df];
+
+function agg(c) {
+  const S = [], N = c.runs.length;
+  const st = i => S[i] || (S[i] = { name: null, arrive: 0, lose: 0, firstWin: 0, tried: 0, my: 0, foe: 0, gold: 0, spent: 0, lv: 0, rel: 0, buy: 0, hero: 0, merge: 0, drop: 0, idle: 0, idleSec: 0, battleSec: 0, reset: 0, ev: {} });
+  c.runs.forEach(r => { const seen = {}, tried = {};
+    r.trace.forEach(t => { if (t.r !== 0) return; const x = st(t.s);
+      if (!seen[t.s]) { seen[t.s] = 1; x.arrive++; x.gold += t.g; x.lv += t.lv; }
+      if (t.k === 'battle') { x.name = t.name; x.battleSec += t.sec; if (!t.win) x.lose++;
+        if (!tried[t.s]) { tried[t.s] = 1; x.tried++; x.my += t.myPow; x.foe += t.foePow; x.rel += t.relics; if (t.win) x.firstWin++; } }
+      else if (t.k === 'buy' || t.k === 'buyCrystal' || t.k === 'buyPotion') { x.buy++; if (t.cur !== 'mana') x.spent += t.price || 0; }
+      else if (t.k === 'buyHero') { x.hero++; if (t.cur !== 'mana') x.spent += t.price || 0; }
+      else if (t.k === 'refresh' || t.k === 'goldLevel') x.spent += t.price || 0;
+      else if (t.k === 'merge') x.merge += t.n;
+      else if (t.k === 'drop') x.drop++;
+      else if (t.k === 'idle') { x.idle++; x.idleSec += t.sec; }
+      else if (t.k === 'reset') x.reset++;
+      else if (t.k === 'event') x.ev[t.kind] = (x.ev[t.kind] || 0) + 1; }); });
+  S.forEach((x, i) => { if (!x.name) x.name = ch + '-' + (i + 1); });
+  const all = c.runs.length;
+  return { S, N: all };
+}
+
+function draw() { const key = ch + df, info = J.combos.find(c => c.chapter === ch && c.diff === df); if (!info) return;
+  if (!cache[key]) { $('cards').innerHTML = '<div class="card"><span>불러오는 중…</span></div>'; fetch(info.file, { cache: 'no-store' }).then(r => r.json()).then(runs => { cache[key] = { runs }; if (key === ch + df) draw(); }); return; }
+  const c = cache[key]; const A = agg(c), S = A.S, N = A.N, L = S.map(x => x.name);
+  const R = c.runs, done = R.filter(r => r.resets === 0 && r.cleared >= r.total).length;
+  const tot = R.reduce((a, r) => a + r.trace.filter(t => t.k === 'battle' && !t.win).length, 0);
+  $('cards').innerHTML = [
+    [Math.round(done / N * 100) + '%', '첫 회차에 끝까지 깬 판'],
+    [(R.reduce((a, r) => a + r.resets, 0) / N).toFixed(1) + '번', '판마다 1-1로 돌아간 횟수'],
+    [(tot / N).toFixed(1) + '번', '판마다 진 전투(전체 회차)'],
+    [Math.round(R.reduce((a, r) => a + r.time, 0) / N / 60) + '분', '판마다 걸린 시간'],
+    [Math.round(R.reduce((a, r) => a + r.idleTime, 0) / N / 60) + '분', '그중 방치로 기다린 시간'],
+  ].map(([b, s]) => '<div class="card"><b>' + b + '</b><span>' + s + '</span></div>').join('');
+  charts.forEach(x => x.destroy()); charts = [];
+  const C = { a: css('--acc'), w: css('--win'), l: css('--lose'), o: css('--warn'), s: css('--sub'), g: css('--line') };
+  Chart.defaults.color = C.s; Chart.defaults.borderColor = C.g; Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const mk = (id, ds, y2, stack) => charts.push(new Chart($(id), { data: { labels: L, datasets: ds }, options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { boxWidth: 10 } }, tooltip: { callbacks: { footer: it => '도착한 판 ' + S[it[0].dataIndex].arrive + ' / ' + N } } },
+    scales: Object.assign({ x: { stacked: !!stack }, y: { beginAtZero: true, stacked: !!stack } }, y2 ? { y2: { position: 'right', beginAtZero: true, max: y2, grid: { drawOnChartArea: false } } } : {}) } }));
+  mk('c1', [{ type: 'bar', label: '평균 패배 수', data: S.map(x => avg(x.lose, x.arrive)), backgroundColor: C.l },
+    { type: 'line', label: '첫 도전 승률 %', yAxisID: 'y2', data: S.map(x => x.tried ? Math.round(x.firstWin / x.tried * 100) : null), borderColor: C.w, backgroundColor: C.w }], 100);
+  mk('c2', [{ type: 'line', label: '내 힘', data: S.map(x => avg(x.my, x.tried)), borderColor: C.a, backgroundColor: C.a },
+    { type: 'line', label: '적 힘', data: S.map(x => avg(x.foe, x.tried)), borderColor: C.l, backgroundColor: C.l }]);
+  mk('c3', [{ type: 'line', label: '도착 골드', data: S.map(x => avg(x.gold, x.arrive)), borderColor: C.o, backgroundColor: C.o },
+    { type: 'bar', label: '쓴 골드', data: S.map(x => avg(x.spent, x.arrive)), backgroundColor: C.a }]);
+  mk('c4', [{ type: 'line', label: '플레이어 레벨', data: S.map(x => avg(x.lv, x.arrive)), borderColor: C.a, backgroundColor: C.a },
+    { type: 'line', label: '유물 수', data: S.map(x => avg(x.rel, x.tried)), borderColor: C.o, backgroundColor: C.o }]);
+  mk('c5', [['유물·물약·수정 구매', 'buy', C.a], ['영웅 구매', 'hero', C.w], ['합성', 'merge', C.o], ['영웅 버림', 'drop', C.s], ['방치 대기', 'idle', C.l]]
+    .map(([t, k, col]) => ({ type: 'bar', label: t, data: S.map(x => avg(x[k], x.arrive)), backgroundColor: col })), null, true);
+  mk('c6', [{ type: 'bar', label: '전투', data: S.map(x => avg(x.battleSec / 60, x.arrive)), backgroundColor: C.a },
+    { type: 'bar', label: '방치', data: S.map(x => avg(x.idleSec / 60, x.arrive)), backgroundColor: C.s }], null, true);
+  // 이벤트 표
+  const kinds = [...new Set(S.flatMap(x => Object.keys(x.ev)))];
+  $('evT').innerHTML = kinds.length ? '<table><tr><th>이벤트</th>' + L.map(n => '<th>' + n + '</th>').join('') + '</tr>' + kinds.map(k => '<tr><td>' + evN(k) + '</td>' + S.map(x => { const v = x.ev[k] || 0; return '<td>' + (v ? '<span class="heat" style="background:color-mix(in srgb,' + C.a + ' ' + Math.round(v / N * 100) + '%,transparent)">' + v + '</span>' : '') + '</td>'; }).join('') + '</tr>').join('') + '</table>' : '<p>이벤트가 없었어요.</p>';
+  // 유물·영웅 표 (전체 회차)
+  const rel = {}, hero = {}, add = (m, id, src) => { const o = m[id] || (m[id] = { n: 0 }); o.n++; o[src] = (o[src] || 0) + 1; };
+  R.forEach(r => r.trace.forEach(t => {
+    if (t.k === 'buy') add(rel, t.id, t.from === 'merchant' ? '상인' : '상점');
+    else if (t.k === 'relic') add(rel, t.id, t.from === 'fairy' ? '요정' : '레벨업');
+    else if (t.k === 'loot' && t.type === 's') add(rel, t.id, '전리품');
+    else if (t.k === 'loot' && t.type === 'h') add(hero, t.id, '전리품');
+    else if (t.k === 'buyHero') add(hero, t.id, t.from === 'merc' ? '용병' : t.from === 'merchant' ? '상인' : '상점');
+    else if (t.k === 'hero') add(hero, t.id, '모닥불');
+    else if (t.k === 'drop') { const o = hero[t.id] || (hero[t.id] = { n: 0 }); o.버림 = (o.버림 || 0) + 1; } }));
+  const tbl = (m, nameF, cols) => { const ids = Object.keys(m).sort((a, b) => m[b].n - m[a].n);
+    return ids.length ? '<table><tr><th>이름</th><th>판당</th>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>' + ids.map(id => '<tr><td>' + nameF(id) + '</td><td>' + (m[id].n / N).toFixed(1) + '</td>' + cols.map(c => '<td>' + (m[id][c] || '') + '</td>').join('') + '</tr>').join('') + '</table>' : '<p>없어요.</p>'; };
+  $('relT').innerHTML = tbl(rel, relicN, ['상점', '상인', '전리품', '요정', '레벨업']);
+  $('heroT').innerHTML = tbl(hero, heroN, ['전리품', '모닥불', '상점', '상인', '용병', '버림']);
+  // 시드 목록
+  $('seedSel').innerHTML = R.map((r, i) => '<option value="' + i + '">시드 ' + r.seed + ' · ' + (r.resets ? '1-1로 ' + r.resets + '번 돌아감' : '한 번에') + ' · ' + r.cleared + '/' + r.total + ' 깸</option>').join('');
+  story();
+}
+
+const won = g => '<span class="g">' + g + 'G</span>';
+function line(t) {
+  const p = (i, s) => '<span class="ico">' + i + '</span>' + s;
+  switch (t.k) {
+    case 'start': return p('🌱', '시작 영웅: ' + t.heroes.map(heroN).join(', '));
+    case 'battle': return p('⚔️', '<b>' + (t.win ? '<span style="color:var(--win)">승리</span>' : '<span style="color:var(--lose)">패배</span>') + '</b> ' + t.name + (t.boss ? ' (보스)' : '') + (t.ev ? ' · ' + evN(t.ev) : '') +
+      ' · ' + t.sec + '초' + (t.win ? ' · 남은 체력 ' + Math.round(t.hp * 100) + '%' : '') + '<br><span class="g">내 팀 Lv' + t.tlv + ' ' + t.team.map(heroN).join(', ') + ' · 유물 ' + t.relics + '개 vs 적 ' + t.foe.map(heroN).join(', ') + ' · 힘 ' + Math.round(t.myPow) + ' : ' + Math.round(t.foePow) + (t.bell ? ' · 종 ' + t.bell : '') + '</span>');
+    case 'reward': return p('💰', '클리어 골드 +' + t.gold);
+    case 'goblin': return p('👺', '돈고블린을 잡음 +' + t.gold + 'G');
+    case 'loot': { const s = t.type === 'g' ? '골드 ' + t.amt : t.type === 'm' ? '마나스톤 ' + t.amt : t.type === 's' ? '유물 ' + relicN(t.id) : t.type === 'h' ? '영웅 ' + heroN(t.id) : t.type === 'p' ? '양탄자 ' + nm('tags', t.id) : t.key;
+      return p('🎁', '전리품: ' + s + (t.rerolls ? ' <span class="g">(골드라서 ' + t.rerolls + '번 다시 돌림)</span>' : '')); }
+    case 'buy': return p('🛒', (t.from === 'merchant' ? '방랑상인에게서 유물 ' : '유물 구매 ') + relicN(t.id) + ' ' + (t.cur === 'mana' ? '<span class="g">마나 ' + t.price + '</span>' : won(t.price)));
+    case 'sell': return p('🔁', '유물 판매 ' + relicN(t.id) + ' +' + t.price + 'G <span class="g">(' + relicN(t.for) + ' 사려고 칸 비움)</span>');
+    case 'buyHero': return p('🧑', (t.from === 'merc' ? '용병 영입 ' : t.from === 'merchant' ? '방랑상인에게서 영웅 ' : '영웅 구매 ') + heroN(t.id) + ' ' + (t.cur === 'mana' ? '<span class="g">마나 ' + t.price + '</span>' : won(t.price)));
+    case 'buyCrystal': return p('💎', '수정 구매 ' + nm('crystals', t.id) + ' ' + won(t.price));
+    case 'buyPotion': return p('🧪', '물약 구매 ' + nm('potions', t.id) + ' ' + won(t.price));
+    case 'merge': return p('✨', '합성 ' + heroN(t.id) + (t.n > 1 ? ' ×' + t.n : ''));
+    case 'drop': return p('🗑️', '영웅 버림 ' + heroN(t.id) + ' <span class="g">(백팩이 꽉 참)</span>');
+    case 'transcend': return p('🔺', '초월 ' + heroN(t.host) + ' ← 재료 ' + heroN(t.mat));
+    case 'event': return p('📍', '이벤트: <b>' + evN(t.kind) + '</b>');
+    case 'fork': return p('🔀', '갈림길 ' + t.opts.map(evN).join(' / ') + ' 중 ' + evN(t.pick) + ' <span class="g">(봇은 무작위)</span>');
+    case 'relic': return p('🔮', (t.from === 'fairy' ? '요정에게서 유물 ' : '레벨업 보상 유물 ') + relicN(t.id));
+    case 'hero': return p('🔥', '모닥불에서 영웅 ' + heroN(t.id));
+    case 'skillUp': return p('⬆️', '레벨업 보상: ' + heroN(t.id) + ' 스킬 강화');
+    case 'levelup': return p('🎖️', '플레이어 레벨 ' + t.from + ' → ' + t.to);
+    case 'lose': return p('💔', '하트 −' + t.heart + ' (남은 ' + t.life + ') · 위로금 +' + t.consolation + 'G');
+    case 'reset': return p('⏮️', '<b style="color:var(--lose)">하트가 다 떨어져 1-1로 돌아감</b>');
+    case 'idle': return p('⏳', '방치로 ' + Math.round(t.sec / 60) + '분 기다림 +' + t.gold + 'G');
+    case 'refresh': return p('🔄', '상점 새로고침 ' + won(t.price));
+    case 'goldLevel': return p('⬆️', '골드로 레벨업 ' + heroN(t.id) + ' ' + won(t.price));
+    case 'chest': return p('📦', '보물상자 ' + t.tier + '구간 · +' + t.gold + 'G' + (t.mana ? ' · 마나 ' + t.mana : '') + (t.scroll ? ' · 유물 ' + t.scroll + '개' : ''));
+    case 'mimic': return p('👾', '미믹 ' + t.killed + '마리 잡음');
+    case 'mobs': return p('🐗', '몹 전리품 ' + (t.loot.length ? t.loot.join(', ') : '없음'));
+    case 'dais': return p('🧶', '양탄자 ' + nm('tags', t.tag));
+    default: return p('·', t.k + ' ' + JSON.stringify(t));
+  }
+}
+
+function story() { const c = combo(); if (!c) return; const r = c.runs[+$('seedSel').value || 0]; if (!r) return;
+  $('seedInfo').textContent = '걸린 시간 ' + Math.round(r.time / 60) + '분 (방치 ' + Math.round(r.idleTime / 60) + '분)';
+  const groups = []; let cur = null;
+  r.trace.forEach(t => { if (!cur || cur.r !== t.r || cur.s !== t.s) groups.push(cur = { r: t.r, s: t.s, items: [], g0: t.g, lv0: t.lv }); cur.items.push(t); });
+  $('storyBody').innerHTML = groups.map((g, gi) => { const b = g.items.filter(t => t.k === 'battle'), w = b.filter(t => t.win).length, l = b.length - w, ev = g.items.filter(t => t.k === 'event').map(t => evN(t.kind));
+    const name = (b[0] && b[0].name) || (ch + '-' + (g.s + 1)), last = g.items[g.items.length - 1], reset = g.items.some(t => t.k === 'reset');
+    return '<details class="st"' + (gi < 3 || l || reset ? ' open' : '') + '><summary><span class="nm">' + (g.r ? (g.r + 1) + '회차 ' : '') + name + '</span>' +
+      (w ? '<span class="pill w">승</span>' : '') + (l ? '<span class="pill l">패 ' + l + '</span>' : '') + (reset ? '<span class="pill r">1-1로</span>' : '') +
+      ev.map(e => '<span class="pill">' + e + '</span>').join('') + '<span class="g">Lv' + g.lv0 + ' · ' + g.g0 + 'G → ' + last.g + 'G</span></summary><ol class="acts">' +
+      g.items.map(t => '<li>' + line(t) + '</li>').join('') + '</ol></details>'; }).join('');
+}
+</script>
+</body>
+</html>

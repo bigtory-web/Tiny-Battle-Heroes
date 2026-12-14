@@ -17,3 +17,6 @@ img/codex/**/*_tamed.png
 img/codex/**/*_snap.png
 img/codex/**/*_x8.png
 img/codex/**/zoom*.png
+
+# 봇 행동 기록 데이터(약 17MB, node 밸런스/봇_행동기록.js 로 다시 만듦)
+밸런스/행동기록/data*.json
