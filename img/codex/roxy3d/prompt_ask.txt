@@ -1,0 +1,11 @@
+Question first, then try if you can.
+
+Our game artist made a 3D-rendered picture of the hero "Roxy": img/codex/roxy3d/roxy3d_01_src.png (a stylized chibi 3D character render, magenta background). More angles are in img/codex/roxy3d/turn_t0.png ... turn_t7.png (a turntable of 8 views, transparent background).
+
+The user wants to SEE Roxy as a real moving 3D character (a turntable spin, ideally also a short idle or attack motion), to decide if the game should go 3D. A teammate said Blender is not required. This computer has Windows, PowerShell, Node.js, ffmpeg, and no Python and no Blender. You have your built-in image generation tool.
+
+1. First, answer honestly in a short message: what is the best way YOU can produce a moving 3D-looking Roxy here? Can you generate a real 3D model (for example a GLB / OBJ) or a real video of her turning around, without Blender? Which tools would it use? What are the limits (consistency, quality, time)?
+2. Then do the best option you named, as long as it needs only tools already on this computer (no installs that download large files, no network downloads of models). Save every output inside img/codex/roxy3d/astra3d/ (create the folder) and write a one-page note img/codex/roxy3d/astra3d/NOTE.md: what you made, how, and what is NOT real 3D.
+3. Do not modify or delete any other file. Do not touch the game folder (게임/).
+
+If you cannot make anything better than what exists, say so plainly instead of faking it.
