@@ -1,0 +1,15 @@
+Look at img/codex/roxy3d/roxy_ref_x8.png : our current pixel-art hero "Roxy" (an 8x enlarged 64x64 sprite). It is the character reference.
+
+Make ONE image: Roxy as a stylized 3D-RENDERED game character, like a polished 3D model screenshot from a modern mobile 3D RPG (a chibi 3D figure with soft cel-shaded / lightly PBR materials, clean sculpted forms, real volume and depth, soft rim light, subtle ambient occlusion). It must clearly look like a rendered 3D model, NOT pixel art, NOT a flat 2D illustration.
+
+Keep her identity from the reference:
+- a young girl with round brown BEAR EARS (cream inner ear) and big curly, fluffy chestnut-brown hair, amber eyes with a calm look (no smile, no open mouth)
+- a green scarf with a mossy/leaf pattern around her neck and shoulders, brown tunic with a small golden belt buckle, bare knees, small brown boots with gold trim
+- a curved steel short sword in her right hand (the hand on the left side of the picture), and a big round MOSSY ROCK SHIELD (grey stone with green moss and vines) on her other arm
+- she is a tank-type fighter: sturdy, solid stance
+
+3D styling: chibi proportions (big head, short body), three-quarter view from slightly above, standing on her feet, the whole character fully visible and centered, soft studio lighting from the upper right. The proportions and look may differ from the pixel sprite as long as it is clearly the same character.
+
+Generate ONE new image with your image generation tool and save it as img/codex/roxy3d/roxy3d_01_src.png (if the size differs a little from 1024x1024, save it anyway).
+Plain solid #FF00FF magenta background, no ground shadow, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
