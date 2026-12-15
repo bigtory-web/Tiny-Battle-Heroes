@@ -1,0 +1,11 @@
+﻿Look at img/codex/roxy3d/roxy3d_01_src.png : our 3D-rendered chibi hero "Roxy". Draw the SAME character, with the exact same design, proportions, materials, colors and rendering style (stylized 3D model render, soft cel-shaded/PBR look, soft studio light from the upper right), only from a different camera angle.
+
+Keep: round brown bear ears with cream inner ear, big curly fluffy chestnut hair, amber eyes with a calm expression (no smile), green leaf-pattern scarf and cape, brown tunic and skirt with a golden belt buckle, bare knees, brown boots with gold trim, curved steel short sword, big round mossy rock shield with vines.
+
+BACK VIEW: seen from directly behind. Show the back of her fluffy curly hair and both bear ears, the green scarf/cape flowing down her back, belt and skirt from behind, the boots. The shield and sword are partly visible at her sides.
+
+The whole character fully visible and centered, similar size in the frame as the reference.
+
+Generate ONE new image with your image generation tool and save it as img/codex/roxy3d/roxy3d_04_back_src.png (if the size differs a little from 1024x1024, save it anyway).
+Plain solid #FF00FF magenta background, no ground shadow, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
