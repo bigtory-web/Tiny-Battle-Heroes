@@ -863,6 +863,25 @@ html,body{overflow:hidden;background:#0b0c14}
 .sfaces .sfa .av.pic{background-size:cover;background-position:50% 50%}
 .tip .synn{position:static;display:inline-block;margin-right:5px;vertical-align:1px} .synn.z{color:#a99f90!important;box-shadow:0 0 0 2px #4a4358!important}
 .skc.relin{animation:relin 1.2s steps(12) both;z-index:4} @keyframes relin{0%{transform:scale(.3);filter:brightness(3);opacity:0}25%{transform:scale(1.35);filter:brightness(2.2);opacity:1;box-shadow:0 0 0 3px #ffd34d}60%{transform:scale(1);filter:brightness(1.4);box-shadow:0 0 0 2px #ffd34d}100%{transform:none;filter:none;box-shadow:none}} /* 2026-12-09 시작 짝 유물 받은 칸 */
+/* 2026-12-15 장비: 칸(글자 임시)·영웅 창 장비 상자·상점 장비 줄 */
+.eqt{position:relative;width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:#2a2533;box-shadow:inset 0 0 0 1px var(--gcol,#5d5470),0 0 0 1px #17141d;color:var(--gcol,#fff);font:400 14px var(--display);text-shadow:0 1px 0 #17141d;cursor:pointer}
+.eqt i{position:absolute;right:2px;bottom:0;font:400 9px/10px var(--display);font-style:normal;color:#f3e6c4}
+.eqt.empty{background:#120f18;box-shadow:inset 0 0 0 1px #2a2533;color:#4a4258}
+.eqt.sel{outline:2px solid #ffd34d;outline-offset:-2px}
+span.eqt{cursor:default}
+.hi-eq{display:flex;flex-direction:column;gap:5px;padding:7px 9px;background:#17141d;flex:none}
+.hi-eq .eqln{display:flex;align-items:center;gap:6px} .hi-eq .eql{width:34px;flex:none;font:400 12px/1.2 var(--display);color:#f3e6c4} .hi-eq .eql small{display:block;font:600 10px var(--body);color:#a99f90}
+.hi-eq .eqh{display:flex;justify-content:space-between;align-items:baseline;font:600 10px var(--body);color:#a99f90} .hi-eq .eqh b{font:400 12px var(--display);color:#f3e6c4}
+.hi-eq .eqrow{display:flex;flex-wrap:wrap;gap:2px}
+.hi-eq .eqrow.bag .eqt{background:#221e2b} .hi-eq .eqrow.bag .eqt.empty{background:#120f18}
+.hi-eq .eqinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font:600 11px/1.4 var(--body);color:#c9bfae} .hi-eq .eqinfo b{color:#ffd34d;font:400 12px var(--display)}
+.hi-eq .eqbtns{display:flex;flex-wrap:wrap;gap:6px;flex:none} .hi-eq .eqbtns .hi-b{flex:none;padding:4px 10px}
+#tab-shop .srow2.e{padding:0 4px 4px} #tab-shop .srow2:not(.h).e .stile.eqs{height:30px!important;flex-direction:row;justify-content:center;gap:8px;padding:2px 4px!important}
+#tab-shop .srow2.e .stile.eqs .ic{display:flex;align-items:center;justify-content:center;width:26px!important;height:26px!important;background:none!important;box-shadow:none!important}
+#tab-shop .srow2.e .stile.eqs .eqt{width:26px;height:26px;font-size:14px}
+#tab-shop.haseq .spBody{height:276px!important}
+#tab-shop.haseq .srow2:not(.h):not(.e) .stile,#tab-shop.haseq .srow2 .stile.lockd,#tab-shop.haseq .srow2 .stile.empty.keep{height:82px!important} /* 장비 줄이 늘어난 만큼 유물 칸을 조금 낮춰 둘 다 보이게 */
+.stile.eqs.full{filter:grayscale(1) brightness(.7)}
 .relkp{margin-top:4px;font-size:12px;color:#c9bfd6} .relkp b{color:#ffd34d;font-weight:400} /* 2026-12-09 유물 쌓인 횟수 */ .skc .stkn:empty{display:none} .skc .stkn.max{color:#fff;background:#b8452f}
 /* 오른쪽 버튼 줄: 전장 위쪽 끝과 같은 높이에서 시작해 전장 아래쪽 끝까지 (JS가 맞춰요) */
 .camp3 > .btncol{align-self:flex-start}
@@ -3469,7 +3488,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // ───── 상태 저장 ─────
   var R = D.recruit, KEY = 'idle-testbed-v2', S;
   function runStats0(){ return { bought: 0, by: {}, heroes: 0, battles: 0, wins: 0, kills: 0, events: {}, lastTeam: [], startAt: Date.now(), playMs: 0 }; } /* 이번 판 기록 (모험 완료 팝업) */
-  function fresh(){ var s = { chapter: CH, diff: RUNDIFF, meta: RUNMETA, metaMode: RUNMODE, runStats: runStats0(), gold: D.campaign.startGold || 0, stage: 0, units: [], levels: {}, team: [null, null, null, null, null], idleAt: Date.now(), modules: {}, pending: null, life: D.life ? D.life.max : 10, streak: 0, mana: 0, xp: 0, bell: 0, bellGold: 0, crystals: E.crystalStart(D), crystalCells: E.crystalCells(D, Math.random), runSeed: 1 + Math.floor(Math.random() * 99999) }; D.runSeed = s.runSeed; // 새 판: 체력·마나스톤·경험치도 처음 값
+  function fresh(){ var s = { chapter: CH, diff: RUNDIFF, meta: RUNMETA, metaMode: RUNMODE, runStats: runStats0(), gold: D.campaign.startGold || 0, stage: 0, units: [], levels: {}, team: [null, null, null, null, null], idleAt: Date.now(), modules: {}, pending: null, life: D.life ? D.life.max : 10, streak: 0, mana: 0, xp: 0, bell: 0, bellGold: 0, crystals: E.crystalStart(D), crystalCells: E.crystalCells(D, Math.random), runSeed: 1 + Math.floor(Math.random() * 99999), eqBag: [] }; D.runSeed = s.runSeed; // 새 판: 체력·마나스톤·경험치도 처음 값
     if (E.campfireAtStart && E.campfireAtStart(D) && E.rollCampfire){ s.event = { kind: 'campfire', start: true }; s.event.ids = E.rollCampfire(D, Math.random, 1, 0, s.event.stars = []); return s; } // 시작 모닥불: 1명을 얻고 1-1로
     var u = E.newUnit(s.units, R.startHero, 1); s.levels[R.startHero] = D.startLevel; s.team[0] = u.uid; return s; }
   // 예전 저장(영웅 종류 기준) → 개체 기준: owned{id:{star}} → { id, grade: star }, spare → 1등급 개체, team의 id → 그 개체 uid
@@ -3489,7 +3508,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   if ((S.team || []).length !== 5 || S.rot){ var keep0 = (S.team || []).filter(function(uid){ return uid && U(uid); }); S.team = [null, null, null, null, null]; keep0.slice(0, Math.min(5, PK().field)).forEach(function(uid, i){ S.team[i] = uid; }); delete S.rot; S.pos = {}; } // 2026-11-23 되돌림: 코스트·3×3 때 저장(9·11칸, 회전) → 5칸 팀 (넘치는 영웅은 백팩, 백팩 칸보다 많아도 그대로 둬요)
   // 개체 grade(합성 단계) → star(성급, 최대 3). 등급(희귀도)은 이제 영웅마다 고정이에요
   S.units.forEach(function(u){ if (u.star == null) u.star = Math.max(1, Math.min(3, u.grade || 1)); delete u.grade; });
-  if (!S.skills) S.skills = [];
+  if (!S.skills) S.skills = []; if (!S.eqBag) S.eqBag = []; /* 2026-12-15 장비 가방(한 판만) */
   S.modules = {}; S.metaMode = 'meta'; if (S.ui){ delete S.ui.unitPct; delete S.ui.font; } /* 도구에서 뺀 설정은 기본값으로 (2026-11-27 사용자) */
   if (S.xp == null) S.xp = 0;
   if (!S.crystals) S.crystals = E.crystalStart(D);
@@ -3552,7 +3571,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, 1800); }
   function myIds(){ return (S.units || []).map(function(u){ return u.id; }); } // 내 영웅 태그에 맞는 유물이 더 잘 나오게
   function teamSpec(){ return S.team.map(function(uid, slot){ var u = uid && U(uid); if (!u) return null; var ci = cellIdx(u.uid), sp = { id: u.id, level: lvOf(u.id), star: u.star, slot: ci >= 0 ? ci : slot, tuid: u.uid, mul: gmul(u.star, u.id) }, pp = (S.pos || {})[u.uid]; // slot = 선 칸 번호 (열·앞줄 판정)
-    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; sp.alt = bs.alt; sp.keep = bs.keep; }
+    if (E.unitBattleSpec){ var bs = E.unitBattleSpec(D, u); sp.ultLv = bs.ultLv; sp.extra = bs.extra; sp.rk = bs.rk; sp.alt = bs.alt; sp.keep = bs.keep; sp.eq = bs.eq; }
     if (pp){ sp.x = pp.x; sp.y = pp.y; } return sp; }).filter(Boolean); }
   function pow(h, lv, mul){ var gr = 1 + D.growth.perLevel * (lv - 1), m = mul || {}; return Math.sqrt(h.hp * gr * (m.hp || 1) * h.atk * gr * (m.atk || 1) / h.interval); }
   function powerU(u){ return Math.round(pow(hero(u.id), lvOf(u.id), gmul(u.star, u.id))); }
@@ -3930,7 +3949,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var k = e.target.closest('[data-keep],[data-drop],[data-dropspare]'); if (!k || !S.pending) return;
     var id = S.pending;
     function put(){ gainHero(id); }
-    if (k.dataset.drop){ var du = U(k.dataset.drop), d = du ? du.id : id; S.units = S.units.filter(function(x){ return x.uid !== +k.dataset.drop; }); if (S.pos) delete S.pos[+k.dataset.drop]; put(); }
+    if (k.dataset.drop){ var du = U(k.dataset.drop), d = du ? du.id : id; if (du) E.equipBack(du, S.eqBag); S.units = S.units.filter(function(x){ return x.uid !== +k.dataset.drop; }); if (S.pos) delete S.pos[+k.dataset.drop]; put(); }
     var doneMsg = k.dataset.drop ? '백팩에 넣었어요' : '받지 않고 보냈어요';
     if (S.offerLog && S.offerLog.length) S.offerLog[S.offerLog.length - 1] = S.offerLog[S.offerLog.length - 1].replace(/백팩이 꽉 찼어요[^<]*/, doneMsg);
     document.querySelectorAll('.gain .muted').forEach(function(m){ if (/백팩이 꽉 찼어요/.test(m.textContent)) m.textContent = doneMsg; });
@@ -4227,7 +4246,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var a = U(toUid), b = U(fromUid); if (!a || !b || a.uid === b.uid) return false;
     if (!E.canMerge(D, a, b)) return false;
     var fromEl = document.querySelector('#field .slot.on[data-uid="' + b.uid + '"] .av') || document.querySelector('#roster .chip[data-uid="' + b.uid + '"] .av'), fromR = fromEl && fromEl.getBoundingClientRect(), fromGhost = fromEl && fromEl.cloneNode(true);
-    var fromSlot = S.team.indexOf(b.uid), r = E.mergeUnits(D, S.units, a.uid, b.uid); if (!r) return false;
+    var fromSlot = S.team.indexOf(b.uid), r = E.mergeUnits(D, S.units, a.uid, b.uid, S.eqBag); if (!r) return false;
     if (fromSlot >= 0) S.team[fromSlot] = null; if (S.pos) delete S.pos[b.uid];
     save(); renderAll(); starUpFx(a.uid); // 2026-11-23: 재료가 날아오지 않고 그 자리에서
     if (sel && sel.uid === b.uid){ sel = { uid: a.uid }; applySel(); }
@@ -4273,7 +4292,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (!t) return; var lb = trLabel(U(+t.dataset.uid), U(uid)); if (!lb) return;
     (t.closest('.unit') || t).insertAdjacentHTML('beforeend', '<i class="trPrev">' + lb + '</i>'); }
   function tryTranscend(toUid, fromUid){ var a = U(toUid), m = U(fromUid); if (!trKind(a, m)) return false;
-    var mid = m.id, r = E.transcend(D, S.units, a.uid, m.uid); if (!r) return false;
+    var mid = m.id, r = E.transcend(D, S.units, a.uid, m.uid, S.eqBag); if (!r) return false;
     var ms = S.team.indexOf(fromUid); if (ms >= 0) S.team[ms] = null; if (S.pos) delete S.pos[fromUid];
     save(); renderAll();
     var el = document.querySelector('#field .slot.on[data-uid="' + a.uid + '"]') || document.querySelector('#roster .chip[data-uid="' + a.uid + '"]');
@@ -4388,15 +4407,15 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var cdxSk = 1; /* 도감 스킬 탭: 1 궁극기, 2 둘째 궁극기, 3 각성. 없는 것은 회색 (2026-12-08 사용자) */
   function cdxSkills(id, ultRow){ var h = hero(id), pas = pasLine(id, false, 1, true), has = [1, !!h.ult2, !!pas], n = has[cdxSk - 1] ? cdxSk : 1;
     return '<div class="cdxtabs sktabs">' + has.map(function(on, i){ return '<button type="button" data-sk="' + (i + 1) + '"' + (i + 1 === n ? ' class="on"' : '') + (on ? '' : ' disabled') + '>' + (i + 1) + '</button>'; }).join('') + '</div>' + (n === 3 ? pas : ultRow(VH(h, n === 2, 1))); }
-  function infoHtml(id, lv, st, mul, foe, noStar, unit){
+  function infoHtml(id, lv, st, mul, foe, noStar, unit, eqx, ro){
     var EL = E.effectLevels(D, id), GE = D.gradeEffects || {};
     var h = VH(hero(id), unit && unit.alt), hT = padAdd(h, unit && padOf(unit.uid));
     var gr = 1 + D.growth.perLevel * (lv - 1), mh = (mul && mul.hp) || 1, ma = (mul && mul.atk) || 1, U = h.ult, P = h.passive;
 
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(id, st).col + '">' + av(id, st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + lv + '</em></b>' +
       '<div class="hi-tags">' + (h.mob ? '' : grTag(id, st)) + tagHtml(hT, true) + '</div></div></div>' +
-      (function(){ var d = foe ? null : formDiff(unit) || (unit && unit.keep && unit.keep.atk ? { atk: unit.keep.atk } : null) /* 2026-12-09 러시 쌓인 공격력(keep): 배치된 영웅은 formDiff에 이미 들어 있고, 백팩 영웅만 여기서(사용자: "넣어줘") */, k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
-      (function(){ var ultRow = function(h){ return skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultTxtUp(h, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h), unit && unit.rk), ultNum(h.ult, h), null, rankBars(h.ult, unit || h, h.id)); };
+      (function(){ var d = foe ? null : formDiff(unit) || (unit && unit.keep && unit.keep.atk ? { atk: unit.keep.atk } : null) /* 2026-12-09 러시 쌓인 공격력(keep): 배치된 영웅은 formDiff에 이미 들어 있고, 백팩 영웅만 여기서(사용자: "넣어줘") */, d2 = (d = eqMerge(d, E.equipStats(D, unit ? unit.eq : eqx))) /* 장비 능력치 */, k = function(n){ return 1 + ((d && d[n]) || 0); }, cr = E.critChance ? E.critChance(D, h) : 0; /* 실제 값 = 엔진 makeUnit과 같은 곱: 레벨, 우리 영웅은 업그레이드 %(D.heroBoost). 성급 배율은 방어에도 (2026-11-27 사용자: "규칙은 지켜야지" / "일단 다 올리자") */ var HB = unit && !foe && D.heroBoost, hb = function(n){ return 1 + (HB ? ((HB[h.job] || {})[n] || 0) + ((HB.all || {})[n] || 0) : 0); }; return st4({ hp: h.hp * gr * mh * hb('hp') * k('hp') * (h.mob ? 1 : D.battle.heroHp || 1), atk: h.atk * gr * ma * hb('atk') * k('atk'), def: h.def * gr * E.starMuls(D, st || 1, E.heroGrade(D, id)).def * hb('def') * k('def'), iv: h.interval / k('aspd'), crit: cr * k('crit'), range: d && d.reach != null ? rngCells(RC_PX[Math.max(0, Math.min(RC_PX.length - 1, RC_PX.reduce(function(m, r, i){ return Math.abs(r - h.range) < Math.abs(RC_PX[m] - h.range) ? i : m; }, 0) + (d.reach > 0 ? 1 : -1)))]) : RNG_NM[h.range] || '-' }, d); })() +
+      eqBox(unit, eqx, !!unit && !bt && !ro && !foe) + (function(){ var ultRow = function(h){ return skRow(skFrame(ultIconEl(h), HG(id).col), ultName(h), EL.ult, ultTxtUp(h, (1 + (GE.ultPer || 0) * (EL.ult - 1)) * ultK(h), unit && unit.rk), ultNum(h.ult, h), null, rankBars(h.ult, unit || h, h.id)); };
         if (noStar) return cdxSkills(id, ultRow); /* noStar = 도감 */
         return (unit && E.unitSkills ? trRows(unit) : ultRow(h)) + pasLine(id, false, foe ? st : (unit ? unit.star : st)); })();
   }
@@ -4413,6 +4432,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     return '<div class="hi-top"><span class="hi-av hic" style="--hg:' + HG(u.id, foe ? u.star : st).col + '">' + av(u.id, foe ? u.star : st) + '</span><div><b>' + nmH(h) + ' <em class="hlv">Lv ' + (u.level || '') + '</em></b>' +
       (u.boss || !u.alive ? '<div class="hi-tag">' + (u.boss ? '보스' : '') + (u.boss && !u.alive ? ' · ' : '') + (u.alive ? '' : '<span class="hi-dead">쓰러짐</span>') + '</div>' : '') + '<div class="hi-tags">' + grTag(u.id, foe ? u.star : st) + tagHtml(u.el2 || u.race2 ? Object.assign({}, h, { el2: u.el2, race2: u.race2 }) : h, true) + '</div></div></div>' +
       (function(){ var x = bt && bt.stats && bt.stats(u.uid); if (!x) return st4({ hp: h.hp * bg * (bm.hp || 1) * (D.battle.heroHp || 1), atk: h.atk * bg * (bm.atk || 1), def: h.def * bg * E.starMuls(D, (foe ? u.star : st) || 1, E.heroGrade(D, u.id)).def, iv: h.interval, crit: E.critChance ? E.critChance(D, h) : 0, range: RNG_NM[h.range] || '-' }); var d = stDiff(x, bt._plain && bt._plain[u.side + u.slot]); return st4({ hp: x.maxHp, atk: x.atk, def: x.def, iv: x.interval, crit: x.crit, range: d.reach != null ? rngCells(x.reach) : RNG_NM[h.range] || '-' }, d); })() +
+      eqBox(null, foe ? curFoeEq[u.slot] : (U(u.tuid) || {}).eq, false) +
       skRow(skFrame(ultIconEl(h), HG(u.id).col, 1 - (u.energy || 0) / (u.enMax || D.battle.energyMax || 100), ultFlash(u)), ultName(h), u.ultLv, ultTxtUp(h, (1 + (GE.ultPer || 0) * (u.ultLv - 1)) * ultK(h), u.rk, u.alt), ultNum(U, h), null, rankBars(U, u, h.id)) +
       (u.extra || []).map(function(x){ var xh = hero(x.from); return skRow(skFrame(ultIconEl(xh), HG(x.from).col), ultName(xh) + ' <small class="trtag">초월</small>', x.lv, ultDescFull(xh, x.ult, x.k), ultNum(x.ult, h)); }).join('') +
       (h.passive && h.passive.kind !== 'none' && PS && u.pasLv && !(GE.passiveOn || {}).off ? skRow(skFrame(pasIcon(h.passive.kind), HG(u.id).col), PS.name, u.pasLv, pasDesc(u.id, u.pasLv)) : pasLine(u.id, false, 0)) + /* 켜졌으면 켜진 줄, 아니면 잠긴 줄(희귀·전설만) */
@@ -4465,14 +4485,43 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   var TAP2 = { sell: '한 번 더 터치하면 판매됩니다.', leave: '아무 행동도 하지 않으셨습니다. 한 번 더 터치하면 이벤트를 스킵합니다.' };
   function sellHtml(price, arm, attr){ return '<button class="hi-b sell' + (arm ? ' arm' : '') + '" ' + attr + ' type="button">판매 ' + price.toLocaleString() + 'G</button>' + (arm ? '<i class="lvwarn tap2">' + TAP2.sell + '</i>' : ''); }
   /* 다른 곳을 누르면 확인 취소 */
-  document.addEventListener('pointerdown', function(e){ if (e.target.closest && e.target.closest('.hi-b.sell, #fightBtn')) return; var had = heroSellArm != null || relSellArm != null; heroSellArm = null; relSellArm = null; if (had) document.querySelectorAll('.tap2').forEach(function(x){ x.previousElementSibling && x.previousElementSibling.classList.remove('arm'); x.remove(); }); if (leaveArm){ leaveArm = ''; evLeaveSync(); } }, true);
+  document.addEventListener('pointerdown', function(e){ if (e.target.closest && e.target.closest('.hi-b.sell, #fightBtn')) return; var had = heroSellArm != null || relSellArm != null || eqSellArm != null; heroSellArm = null; relSellArm = null; eqSellArm = null; if (had) document.querySelectorAll('.tap2').forEach(function(x){ x.previousElementSibling && x.previousElementSibling.classList.remove('arm'); x.remove(); }); if (leaveArm){ leaveArm = ''; evLeaveSync(); } }, true);
   function sellBtn(u){ if (!E.heroSellPrice) return ''; if (heroSellArm !== u.uid) heroSellArm = null; var p = E.heroSellPrice(D, u.id, u.star);
     return sellHtml(p, heroSellArm === u.uid, 'data-hi="sell"'); }
   function sellHero(uid){ var u = U(uid); if (!u) return;
     if (heroSellArm !== u.uid){ heroSellArm = u.uid; return applySel(); }
-    var g0 = S.gold, ti = S.team.indexOf(u.uid); if (ti >= 0) S.team[ti] = null; /* 전장 영웅도 바로 팔기 */ S.gold += E.heroSellPrice(D, u.id, u.star); S.units = S.units.filter(function(x){ return x.uid !== u.uid; }); if (S.pos) delete S.pos[u.uid];
+    var g0 = S.gold, ti = S.team.indexOf(u.uid); if (ti >= 0) S.team[ti] = null; /* 전장 영웅도 바로 팔기 */ S.gold += E.heroSellPrice(D, u.id, u.star); E.equipBack(u, S.eqBag); S.units = S.units.filter(function(x){ return x.uid !== u.uid; }); if (S.pos) delete S.pos[u.uid];
     heroSellArm = null; sel = null; save(); renderAll(); hideInfo(); goldCount(g0, S.gold); }
-  function ownInfo(uid){ var u = U(uid); if (!u) return ''; return infoHtml(u.id, lvOf(u.id), u.star, gmul(u.star, u.id), false, false, u); }
+  function ownInfo(uid, ro){ var u = U(uid); if (!u) return ''; return infoHtml(u.id, lvOf(u.id), u.star, gmul(u.star, u.id), false, false, u, null, ro); }
+  /* ───── 2026-12-15 장비 (사용자: "역시 장비를 만들어야겠어"): 영웅마다 3칸, 상점 장비 줄, 가방 6칸. 그림이 오기 전엔 글자 ───── */
+  var EQST = { atk: '공격력', hp: '체력', def: '방어', spd: '공속' }, eqSel = null, eqSellArm = null, EQG = { sword: '검', armor: '갑', shield: '방', gloves: '장' };
+  function eqOn(){ return !!(D.equip && D.equip.enabled); }
+  function eqBagMax(){ return (D.equip && D.equip.bag) || 0; }
+  function eqNm(it){ return (E.equipDef(D, it.id) || {}).name || it.id; }
+  function eqTxt(it){ var d = E.equipDef(D, it.id) || {}; return eqNm(it) + ' · ' + GR(it.grade).name + ' · ' + (EQST[d.stat] || '') + ' +' + Math.round(100 * E.equipValue(D, it)) + '%'; }
+  function eqMerge(d, s){ if (!s || !(s.atk || s.hp || s.def || s.spd)) return d; var m = function(a, b){ return (1 + (a || 0)) * (1 + (b || 0)) - 1; }; return Object.assign({}, d || {}, { hp: m(d && d.hp, s.hp), atk: m(d && d.atk, s.atk), def: m(d && d.def, s.def), aspd: m(d && d.aspd, s.spd) }); }
+  function eqTile(it, attr, extra){ var tag = attr ? 'button' : 'span', ty = attr ? ' type="button"' : '';
+    if (!it) return '<' + tag + ' class="eqt empty' + (extra || '') + '" ' + (attr || '') + ty + '>' + (attr ? '+' : '') + '</' + tag + '>';
+    return '<' + tag + ' class="eqt' + (extra || '') + '" style="--gcol:' + GR(it.grade).col + '" ' + (attr || '') + ' title="' + eqTxt(it) + '"' + ty + '><b>' + (EQG[it.id] || eqNm(it).charAt(0)) + '</b><i>' + it.grade + '</i></' + tag + '>'; }
+  function eqBox(unit, eqx, live){ if (!eqOn()) return ''; var n = D.equip.slots || 3, eq = (unit ? unit.eq : eqx) || [], i;
+    if (!live && !eq.some(Boolean)) return ''; /* 읽기만 하는 곳(적·전투 중): 장비가 있을 때만 */
+    var mine = live && eqSel && eqSel.uid === unit.uid ? eqSel : null, sl = '';
+    for (i = 0; i < n; i++) sl += eqTile(eq[i], live ? 'data-eq="slot:' + i + '"' : '', mine && mine.k === 'slot' && mine.i === i ? ' sel' : '');
+    if (!live) return '<div class="hi-eq"><div class="eqln"><b class="eql">장비</b><div class="eqrow">' + sl + '</div></div></div>';
+    var bag = S.eqBag || [], bm = Math.max(eqBagMax(), bag.length), bg = '';
+    for (i = 0; i < bm; i++) bg += eqTile(bag[i], bag[i] ? 'data-eq="bag:' + i + '"' : '', mine && mine.k === 'bag' && mine.i === i ? ' sel' : '').replace('empty', 'empty');
+    var it = mine ? (mine.k === 'bag' ? bag[mine.i] : eq[mine.i]) : null, info = '';
+    if (it) info = '<div class="eqinfo"><span><b>' + eqNm(it) + '</b> ' + eqTxt(it).split(' · ').slice(1).join(' · ') + '</span><div class="eqbtns">' + (mine.k === 'bag' ? sellHtml(E.equipSellPrice(D, it), eqSellArm === mine.i, 'data-eq="sell"') : '<button class="hi-b go" data-eq="out" type="button"' + (bag.length >= eqBagMax() ? ' disabled' : '') + '>빼기</button>') + '</div></div>';
+    else if (bag.length) info = '<div class="hi-hint">가방 장비를 누른 뒤, 끼울 칸을 눌러요</div>';
+    return '<div class="hi-eq"><div class="eqln"><b class="eql">장비</b><div class="eqrow">' + sl + '</div></div><div class="eqln"><b class="eql">가방<small>' + bag.length + '/' + eqBagMax() + '</small></b><div class="eqrow bag">' + bg + '</div></div>' + info + '</div>'; }
+  $('hinfo').addEventListener('click', function(e){ var b = e.target.closest('[data-eq]'); if (!b || !sel || bt) return; e.stopPropagation(); var u = U(sel.uid); if (!u) return; var v = b.dataset.eq.split(':'), bag = S.eqBag, i = +v[1], it;
+    if (v[0] === 'sell'){ it = eqSel && eqSel.k === 'bag' && bag[eqSel.i]; if (!it || b.disabled) return; if (eqSellArm !== eqSel.i){ eqSellArm = eqSel.i; return applySel(); }
+      var g0 = S.gold; S.gold += E.equipSellPrice(D, it); bag.splice(eqSel.i, 1); eqSel = null; eqSellArm = null; save(); renderAll(); applySel(); goldCount(g0, S.gold); return; }
+    if (v[0] === 'out'){ if (!eqSel || eqSel.k !== 'slot' || b.disabled || bag.length >= eqBagMax()) return; it = (u.eq || [])[eqSel.i]; if (!it) return; bag.push(it); u.eq[eqSel.i] = null; eqSel = null; eqSellArm = null; save(); renderAll(); return applySel(); }
+    eqSellArm = null;
+    if (v[0] === 'bag'){ eqSel = eqSel && eqSel.uid === u.uid && eqSel.k === 'bag' && eqSel.i === i ? null : { uid: u.uid, k: 'bag', i: i }; return applySel(); }
+    if (v[0] === 'slot'){ if (eqSel && eqSel.uid === u.uid && eqSel.k === 'bag'){ it = bag[eqSel.i]; if (!it) return; bag.splice(eqSel.i, 1); var old = E.equipPut(D, u, i, it); if (old) bag.push(old); eqSel = null; save(); renderAll(); return applySel(); }
+      eqSel = (u.eq || [])[i] && !(eqSel && eqSel.uid === u.uid && eqSel.k === 'slot' && eqSel.i === i) ? { uid: u.uid, k: 'slot', i: i } : null; return applySel(); } });
   function applySel(side){
     document.querySelectorAll('.picked').forEach(function(x){ x.classList.remove('picked'); });
     if (trOn) sel = null; /* 초월 팝업이 열려 있으면 상세 창 안 엶 */
@@ -4524,7 +4573,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       var st = E.stageTeam(D, S.stage, S.event, S.bell || 0, bt ? curPlv : plv()), fu = st.team.filter(function(x){ return x.slot === +t.dataset.foe; })[0]; if (!fu) return;
       if (hero(fu.id).mob){ var mh0 = hero(fu.id), gr0 = 1 + D.growth.perLevel * (fu.level - 1); showInfo(mobInfoHtml(fu.id, { blue: fu.slot % 2 === 1, lv: fu.level, hp: mh0.hp * gr0 * ((fu.mul && fu.mul.hp) || 1), atk: mh0.atk * gr0 * ((fu.mul && fu.mul.atk) || 1), def: mh0.def * gr0, interval: mh0.interval, drops: mobDropList(fu) }), 'left'); return; }
       if (false){ showInfo('<div class="hi-top"><span class="hi-av">' + av(fu.id) + '</span><div><b>돈고블린</b><div class="hi-tag">싸우지 않아요 · ' + D.events.goblin.flee + '초 뒤 도망</div></div></div><div class="hi-ult"><div>잡고 이기면 클리어 골드 ×' + D.events.goblin.goldMul + '</div></div>', 'left'); return; }
-      showInfo(infoHtml(fu.id, fu.level, fu.star || 1, fu.mul, true) + (fu.boss ? daisRow() : ''), 'left'); return;
+      showInfo(infoHtml(fu.id, fu.level, fu.star || 1, fu.mul, true, false, null, fu.eq) + (fu.boss ? daisRow() : ''), 'left'); return;
     }
     var uid = +t.dataset.uid; if (!uid) return;
     e.preventDefault();
@@ -4637,13 +4686,13 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     if (k >= 1 && !march.fired){ march.fired = true; var cb = march.cb; setTimeout(function(){ march = null; cb && cb(); }, 0); } }
   function unitByUid(uid){ var all = bt.A.concat(bt.E); for (var i = 0; i < all.length; i++) if (all[i].uid === uid) return all[i]; return null; }
 
-  var curTr = {}, curEv = null, curBell = 0, curGrades = {}, curFoeMul = {}, curPlv = 1, goldStart = 0; // curGrades: 칸별 성급
+  var curTr = {}, curEv = null, curBell = 0, curGrades = {}, curFoeMul = {}, curFoeEq = {}, curPlv = 1, goldStart = 0; // curGrades: 칸별 성급
   function startBattle(){ if (S.evOffer && S.evOffer.kind === 'merchant'){ S.evOffer = null; setShop(false); }
     if (!teamSpec().length || S.stage >= E.stageCount(D)) return;
     setShop(false); // 전투가 시작되면 상점 팝업은 닫아요
     goldStart = S.gold; skipNow = false; march = null; winAfter = null; curStage = S.stage; curEv = S.event || null; if (S.runStats && S.stage === E.stageCount(D) - 1) S.runStats.lastTeam = S.team.map(function(id){ return id && U(id); }).filter(Boolean).map(function(u){ return { id: u.id, star: u.star, tr: isTr(u) }; }); /* 최종 전투 영웅 */ curBell = S.bell || 0; curGrades = {}; curTr = {}; curPlv = plv(); teamSpec().forEach(function(sp){ curGrades[sp.slot] = sp.star; curTr[sp.slot] = isTr(U(sp.tuid)); });
     setTimeout(function(){ renderEvent(); renderBell(); }, 0); // 전투 중엔 배너·종 숨기기(상인은 그대로)
-    var st = E.stageTeam(D, curStage, curEv, curBell, curPlv); curFoeMul = {}; st.team.forEach(function(x){ curFoeMul[x.slot] = x.mul || {}; });
+    var st = E.stageTeam(D, curStage, curEv, curBell, curPlv); curFoeMul = {}; curFoeEq = {}; st.team.forEach(function(x){ curFoeMul[x.slot] = x.mul || {}; curFoeEq[x.slot] = x.eq || null; });
     tpw = { A: {}, E: {}, mA: E.relicPowerMul ? E.relicPowerMul(D, S.skills) : 1, mE: E.relicPowerMul ? E.relicPowerMul(D, st.skills) : 1, last: { A: -1, E: -1 } };
     teamSpec().forEach(function(sp){ var u0 = U(sp.tuid); if (u0) tpw.A[sp.slot] = uPow(u0); }); // 전투 유닛 slot(칸 번호)과 같은 키
     st.team.forEach(function(x){ var m = x.mul || {}; tpw.E[x.slot] = hero(x.id).mob || !E.unitPower ? 0 : E.unitPower(D, { id: x.id, star: x.star || 1 }, x.level) * Math.sqrt((m.hp || 1) * (m.atk || 1)); });
@@ -6033,14 +6082,14 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function costTag(c, blocked){ return c.mana ? '<span class="pr mana' + ((S.mana || 0) >= c.mana && !blocked ? '' : ' no') + '">' + manaIcon('mni') + c.mana + '</span>' : priceTag(c.gold, S.gold >= c.gold && !blocked); }
   function priceTag(p, ok){ return '<span class="pr' + (ok ? '' : ' no') + '">' + (HUDOK.gold ? '<img src="img/p/hud_gold.png" alt="">' : '🪙') + g(p).replace(' G', '') + '</span>'; }
   function newHeroes(){ return E.rollShopHeroes ? E.rollShopHeroes(D, Math.random, plv(), S.stage || 0) : []; }
-  function restock(){ S.shop = { stock: newStock(), rerolls: 0, sold: [], ng: lastNg, heroes: newHeroes(), hsold: [] }; } // 상점 두 줄을 새로 (판을 깼을 때만)
+  function restock(){ S.shop = { stock: newStock(), rerolls: 0, sold: [], ng: lastNg, heroes: newHeroes(), hsold: [], equip: eqOn() ? E.rollShopEquip(D, Math.random, plv(), S.stage) : [], esold: [] }; } // 상점 두 줄을 새로 (판을 깼을 때만)
   function shopLockLv(i){ var A = D.player && D.player.shopSlots; if (!A) return null; for (var L = 1; L <= A.length; L++) if (A[L - 1] > i) return L; return null; }
   function newStock(){ var st = E.rollShop(D, Math.random, plv(), S.skills || [], myIds(), S.stage), ng = 0; while (ng < st.length && !(buyPrice(st[ng]).mana > 0)) ng++; lastNg = ng; return st; }
   var lastNg = null;
   function shopNg(){ if (S.shop.ng == null){ var ng = 0; if (lastNg != null) ng = lastNg; else { var st = S.shop.stock; while (ng < st.length && !(buyPrice(st[ng]).mana > 0)) ng++; } S.shop.ng = ng; } lastNg = null; return S.shop.ng; }
   var merchShow = false;
   function merchOffer(){ return merchShow && !bt && S.evOffer && S.evOffer.kind === 'merchant' ? S.evOffer : null; }
-  function renderShop(){ var wo = merchOffer(); $('shopPct').disabled = !!wo; /* 확률은 보통 상점만 */ $('tab-shop').classList.toggle('wander', !!wo); $('tab-shop').classList.toggle('swamp', !!(wo && wo.swamp)); $('tab-shop').classList.toggle('cryshop', !!(wo && wo.crystal)); var off = wo && !wo.swamp && !wo.crystal && E.merchantOff ? E.merchantOff(D, plv()) : 0; var sr = $('tab-shop').querySelector('.spRight'); if (sr){ if (off > 0) sr.dataset.disc = 'UP TO ' + Math.round(off) + '%'; else delete sr.dataset.disc; } $('tab-shop').querySelector('.spHead b').textContent = wo ? (wo.swamp ? '늪지 상점' : wo.crystal ? '수정 상점' : '방랑상점') : '상점';
+  function renderShop(){ var wo = merchOffer(); $('shopPct').disabled = !!wo; /* 확률은 보통 상점만 */ $('tab-shop').classList.toggle('wander', !!wo); $('tab-shop').classList.toggle('swamp', !!(wo && wo.swamp)); $('tab-shop').classList.toggle('haseq', !wo && eqOn()); $('tab-shop').classList.toggle('cryshop', !!(wo && wo.crystal)); var off = wo && !wo.swamp && !wo.crystal && E.merchantOff ? E.merchantOff(D, plv()) : 0; var sr = $('tab-shop').querySelector('.spRight'); if (sr){ if (off > 0) sr.dataset.disc = 'UP TO ' + Math.round(off) + '%'; else delete sr.dataset.disc; } $('tab-shop').querySelector('.spHead b').textContent = wo ? (wo.swamp ? '늪지 상점' : wo.crystal ? '수정 상점' : '방랑상점') : '상점';
     if (wo){ renderMerchShop(wo); return; }
     var SL = PK().skillSlots, mine = S.skills, anyBuy = false, OPEN = PK().shopSlots || S.shop.stock.length;
     if (S.shop.stock.length < OPEN){ var add = newStock().filter(function(id){ return S.shop.stock.indexOf(id) < 0; }); while (S.shop.stock.length < OPEN && add.length) S.shop.stock.push(add.shift()); S.shop.ng = null; save(); } /* 레벨업으로 열린 칸은 바로 채워요 */
@@ -6055,8 +6104,11 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
     var rp = E.refreshPrice(D, S.shop.rerolls);
     var HS = D.shop.heroes || (S.shop.heroes || []).length ? S.shop.heroes || [] : [], hrow = HS.map(function(it, i){ if ((S.shop.hsold || []).indexOf(i) >= 0) return '<span class="stile empty"></span>'; var on = shopSel && shopSel.t === 'hero' && shopSel.i === i; if (S.gold >= it.price) anyBuy = true;
       return '<button class="stile mhero' + (on ? ' sel' : '') + '" style="--gcol:' + HG(it.id, it.star).col + '" data-sel="hero:' + i + '" type="button"><span class="ic">' + heroFr(it.id, it.star) + (upOK('h:' + it.id + (it.star > 1 ? ':' + it.star : '')) ? '<i class="upmk"></i>' : '') + '</span>' + priceTag(it.price, S.gold >= it.price) + '</button>'; });
+    if (eqOn() && !S.shop.equip){ S.shop.equip = E.rollShopEquip(D, Math.random, plv(), S.stage); S.shop.esold = []; save(); } /* 이어하는 예전 저장 */
+    var eqFull = (S.eqBag || []).length >= eqBagMax(), erow = eqOn() ? (S.shop.equip || []).map(function(it, i){ if ((S.shop.esold || []).indexOf(i) >= 0) return '<span class="stile empty"></span>'; var on = shopSel && shopSel.t === 'equip' && shopSel.i === i; if (S.gold >= it.price && !eqFull) anyBuy = true;
+      return '<button class="stile eqs' + (on ? ' sel' : '') + (eqFull ? ' full' : '') + '" data-sel="equip:' + i + '" type="button"><span class="ic">' + eqTile(it, '') + '</span>' + priceTag(it.price, S.gold >= it.price && !eqFull) + '</button>'; }).join('') : '';
     var cells = tiles.slice(); for (var ci = cells.length; ci < 6; ci++){ var lv = shopLockLv(ci); cells.push(lv ? '<span class="stile lockd"><em>LV' + lv + '</em></span>' : '<span class="stile empty"></span>'); }
-    $('stock').innerHTML = (hrow.length ? '<div class="srow2 h"><span class="rowic">' + (HUDOK.gold ? '<img class="mni" src="img/p/hud_gold.png" alt="">' : '🪙') + '</span>' + hrow.join('') + '</div>' : '') + '<div class="srow2 g six"><span class="rowic"></span>' + cells.join('') + '</div>'; /* 2행×3열 */
+    $('stock').innerHTML = (hrow.length ? '<div class="srow2 h"><span class="rowic">' + (HUDOK.gold ? '<img class="mni" src="img/p/hud_gold.png" alt="">' : '🪙') + '</span>' + hrow.join('') + '</div>' : '') + (erow ? '<div class="srow2 e"><span class="rowic"></span>' + erow + '</div>' : '') + '<div class="srow2 g six"><span class="rowic"></span>' + cells.join('') + '</div>'; /* 2행×3열 */
     var rMax = (D.shop.refreshMax != null ? D.shop.refreshMax : Infinity), rLeft = Math.max(0, rMax - (S.shop.rerolls || 0)), rOff = !rLeft || S.gold < rp, rDis = rOff || battleOn();
     $('shopReroll').innerHTML = '<button class="spRe' + (rOff ? ' no' : '') + '" data-reroll="1" type="button"' + (rDis ? ' disabled' : '') + ' title="리셋 · 열린 칸을 모두 새로 뽑아요">' + '리셋 ' + rp.toLocaleString() + 'G</button>'; rrCount(isFinite(rMax) ? rLeft : null, rMax); /* 2026-11-23: 상점 오른쪽 위 주사위 버튼으로 되돌림 */
     $('shopReroll').hidden = !D.shop.refresh || rMax === 0; // 새로고침 없음(refresh 0)
@@ -6091,11 +6143,12 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   function battleOn(){ return !!bt; } /* 전투 중이면 구매 버튼 꺼짐(2026-11-25 사용자) */
   function renderShopInfo(){ _rsiCore(); var nm = $('shopName'), bt = $('shopBuy'); if (battleOn() && !bt.hidden) bt.disabled = true;
     nm.querySelectorAll('small').forEach(function(x){ x.remove(); });
-    if (shopSel && ['stock', 'hero', 'merch'].indexOf(shopSel.t) >= 0 && !bt.hidden) bt.textContent = '구매';
+    if (shopSel && ['stock', 'hero', 'merch', 'equip'].indexOf(shopSel.t) >= 0 && !bt.hidden) bt.textContent = '구매';
     /* 구매 버튼: "구매"는 가운데, 값은 오른쪽 어두운 칸 (방랑상점은 할인 전 취소선 + 할인 후) (2026-11-26 사용자) */
-    if (shopSel && !bt.hidden && ['stock', 'hero', 'merch'].indexOf(shopSel.t) >= 0){ var gi = HUDOK.gold ? '<img src="img/p/hud_gold.png" alt="">' : '🪙', was = 0, cur = null, isM = false;
+    if (shopSel && !bt.hidden && ['stock', 'hero', 'merch', 'equip'].indexOf(shopSel.t) >= 0){ var gi = HUDOK.gold ? '<img src="img/p/hud_gold.png" alt="">' : '🪙', was = 0, cur = null, isM = false;
       if (shopSel.t === 'merch'){ var wm = merchOffer(), im = wm && wm.stock[shopSel.i]; if (im){ cur = im.price; isM = im.cur === 'mana'; if (im.base > im.price) was = im.base; } }
       else if (shopSel.t === 'hero'){ var hh = (S.shop.heroes || [])[shopSel.i]; if (hh) cur = hh.price; }
+      else if (shopSel.t === 'equip'){ var qq = (S.shop.equip || [])[shopSel.i]; if (qq) cur = qq.price; }
       else { var sid = S.shop.stock[shopSel.i]; if (sid){ var pc = (S.shop.sold.indexOf(shopSel.i) >= 0 && (S.shop.soldCost || {})[shopSel.i]) || buyPrice(sid); isM = pc.mana > 0; cur = isM ? pc.mana : pc.gold; } }
       bt.innerHTML = '<span class="bl">구매</span>' + (cur == null ? '' : '<span class="bp">' + (was ? '<s>' + was.toLocaleString() + '</s>' : '') + (isM ? manaIcon('mni') : gi) + '<b class="' + (was ? 'deal ' : '') + ((isM ? (S.mana || 0) : S.gold) < cur ? 'no' : '') + '">' + cur.toLocaleString() + '</b></span>') + (shopSel.t === 'merch' && im && im.off ? '<i class="boff">' + im.off + '%</i>' : ''); } }
   function _rsiCore(){
@@ -6114,6 +6167,10 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       else { var h4 = hero(it2.id); nm.innerHTML = h4.name + ' <small>' + GR(CG(it2.id, it2.star)).name + '</small>'; ds.innerHTML = '<div class="hi-tags">' + tagHtml(h4) + '</div>' + (h4.ult ? '<b>' + ultName(h4) + '</b> ' + ultDescFull(h4, h4.ult, ultK(h4)) : ''); }
       var lack2 = done2 ? '' : lackText(mana2 ? { mana: it2.price } : { gold: it2.price });
       bt2.hidden = false; bt2.classList.toggle('mana', mana2 && !done2); bt2.innerHTML = done2 ? '구매' : why2 || lack2 || '구매'; bt2.disabled = done2 || !ok2 || !!lack2; return; }
+    if (shopSel.t === 'equip'){ var qi = (S.shop.equip || [])[shopSel.i]; if (!qi || (S.shop.esold || []).indexOf(shopSel.i) >= 0){ shopSel = null; return renderShopInfo(); }
+      var lackQ = lackText({ gold: qi.price }), fullQ = (S.eqBag || []).length >= eqBagMax(), dq = E.equipDef(D, qi.id) || {}; bt2.classList.remove('sell', 'arm', 'mana');
+      nm.innerHTML = eqNm(qi) + ' <small>' + GR(qi.grade).name + '</small>'; ds.innerHTML = (EQST[dq.stat] || '') + ' +' + Math.round(100 * E.equipValue(D, qi)) + '%<br>영웅 창에서 끼워요 (가방 → 칸)' + (fullQ ? '<br>장비 가방이 꽉 찼어요. 가방 장비를 팔면 살 수 있어요.' : '');
+      bt2.hidden = false; bt2.innerHTML = fullQ ? '가방이 꽉 찼어요' : lackQ || '구매'; bt2.disabled = fullQ || !!lackQ; return; }
     if (shopSel.t === 'hero'){ var hi = (S.shop.heroes || [])[shopSel.i]; if (!hi || (S.shop.hsold || []).indexOf(shopSel.i) >= 0){ shopSel = null; return renderShopInfo(); }
       var h3 = hero(hi.id), lackH = lackText({ gold: hi.price }); bt2.classList.remove('sell', 'arm', 'mana');
       nm.innerHTML = h3.name + ' <small>' + GR(E.heroGrade(D, hi.id)).name + '</small>'; ds.innerHTML = '<div class="hi-tags">' + tagHtml(h3) + '</div>' + (h3.ult ? '<b>' + ultName(h3) + '</b> ' + ultDescFull(h3, h3.ult, ultK(h3)) : '');
@@ -6131,7 +6188,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   }
   ['pointerover', 'pointerdown'].forEach(function(t){ $('stock').addEventListener(t, function(e){ var b = e.target.closest('[data-sel^="stock:"]'); if (!b) return; var id = S.shop.stock[+b.dataset.sel.split(':')[1]]; if (id != null) synHl(E.skillById(D, id), 'A'); }); });
   ['pointerout', 'pointerup', 'pointercancel'].forEach(function(t){ $('stock').addEventListener(t, function(e){ if (t === 'pointerout' && e.relatedTarget && e.target.closest('[data-sel]') && e.target.closest('[data-sel]').contains(e.relatedTarget)) return; synHl(null); }); });
-  $('stock').addEventListener('pointerover', function(e){ if (e.pointerType !== 'mouse') return; var b = e.target.closest('[data-sel]'); if (!b) return; var v = b.dataset.sel.split(':'); if (['stock', 'hero', 'merch'].indexOf(v[0]) < 0) return; var keep = shopSel; shopSel = { t: v[0], i: +v[1] }; renderShopInfo(); shopSel = keep; });
+  $('stock').addEventListener('pointerover', function(e){ if (e.pointerType !== 'mouse') return; var b = e.target.closest('[data-sel]'); if (!b) return; var v = b.dataset.sel.split(':'); if (['stock', 'hero', 'merch', 'equip'].indexOf(v[0]) < 0) return; var keep = shopSel; shopSel = { t: v[0], i: +v[1] }; renderShopInfo(); shopSel = keep; });
   $('stock').addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') renderShopInfo(); });
   $('tab-shop').addEventListener('click', function(e){
     var t = e.target.closest('[data-sel]'); if (!t) return; var v = t.dataset.sel.split(':');
@@ -6150,6 +6207,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
       if (payM) S.mana = (S.mana || 0) - it.price; else S.gold -= it.price; wo.bought.push(mi); if (S.runStats) S.runStats.bought++; save(); renderAll(); return; }
     if (shopSel.t === 'hero'){ var hj = shopSel.i, hb = (S.shop.heroes || [])[hj]; if (!hb || (S.shop.hsold || []).indexOf(hj) >= 0 || S.gold < hb.price) return;
       S.gold -= hb.price; S.shop.hsold = (S.shop.hsold || []).concat([hj]); shopSel = null; recruitFrom(hb.id, hb.star); if (S.runStats) S.runStats.bought++; save(); renderAll(); return; } // 방랑상인 영웅 구매와 같은 경로 (백팩/전장)
+    if (shopSel.t === 'equip'){ var qj = shopSel.i, qb = (S.shop.equip || [])[qj]; if (!qb || (S.shop.esold || []).indexOf(qj) >= 0 || S.gold < qb.price || (S.eqBag || []).length >= eqBagMax()) return;
+      S.gold -= qb.price; S.eqBag.push({ id: qb.id, grade: qb.grade }); S.shop.esold = (S.shop.esold || []).concat([qj]); shopSel = null; if (S.runStats) S.runStats.bought++; save(); renderAll(); return; }
     if (shopSel.t !== 'stock') return;
     var i = shopSel.i, id = S.shop.stock[i], c = buyPrice(id);
     if (S.shop.sold.indexOf(i) >= 0 || !E.canTake(D, S.skills, id, PK().skillSlots) || !canPay(c)) return;
@@ -6161,8 +6220,8 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   // 적을 쓰러뜨린 순간 경험치 (+1 EXP 떠오름, HUD 레벨 칸 반짝). 저장은 전투 끝에
   function starPath(cx, cy, r){ ctx.beginPath(); for (var i = 0; i < 10; i++){ var a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * .45 : r; ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); } ctx.closePath(); }
   function killXp(uid, quiet){ if (!D.player || !bt) return; var u = unitByUid(uid); if (!u || u.side !== 'E' || u.escaped || u.h.mob === 'chest') return;
-    var n = D.player.xpPerKill || 1; gainXp(n, true);
-    if (!quiet){ var p = posOf(u); pops.push({ x: p[0] + 8, y: p[1] - 56, s: '+' + n, c: '#9fd4ff', life: .9, max: .9, size: 16, star: 1 }); }
+    var n = D.player.xpPerKill || 1, kg = D.player.killGold || 0; S.gold += kg; /* 2026-12-15 처치 골드: 경험치와 같은 조건 */ gainXp(n, true);
+    if (!quiet){ var p = posOf(u); pops.push({ x: p[0] + 8, y: p[1] - 56, s: '+' + n, c: '#9fd4ff', life: .9, max: .9, size: 16, star: 1 }); if (kg) pops.push({ x: p[0] + 8, y: p[1] - 74, s: '+' + kg + ' G', c: '#ffd34d', life: .9, max: .9, size: 14 }); }
     var it = document.querySelector('#hud .lvit'); if (it){ it.classList.remove('xptick'); void it.offsetWidth; it.classList.add('xptick'); } }
   function renderXp(){ var p = PL(), b = $('xpbar'); if (!b || !D.player) return;
     $('xpLv').textContent = 'Lv ' + p.level + (p.max ? ' MAX' : '');
@@ -6455,7 +6514,7 @@ button:not(#z#z#z#z#z#z#z#z):disabled:not(.trslot):not(.upn):not(.no):not(:has(b
   $('altGoBtn').addEventListener('click', function(){ if (TRPOP) trPopOpen(); else altarGo(); });
   /* 초월 팝업 (2026-11-26 사용자, 시험): "초월" -> 팝업에서 영웅을 터치해 메인·재료를 고름. 전장 4·6번 칸 방식은 TRPOP = false로 되돌림 */
   var trOn = false, trSeen = null, trDone = null, trAnim = false; /* trDone: 초월 뒤 결과 화면 */
-  function trInfo(box){ var u = trSeen != null && U(trSeen); if (!u){ box.innerHTML = '<div class="trguide">영웅을 터치하면 정보가 보여요.</div>'; return; } var h = ownInfo(u.uid).replace(/<button class="hi-x"[^>]*>✕<\/button>/g, ''), i = h.indexOf('<div class="hi-st4">'); box.innerHTML = (i < 0 ? h : h.slice(0, i) + '<div class="hi-body">' + h.slice(i) + '</div>'); }
+  function trInfo(box){ var u = trSeen != null && U(trSeen); if (!u){ box.innerHTML = '<div class="trguide">영웅을 터치하면 정보가 보여요.</div>'; return; } var h = ownInfo(u.uid, true).replace(/<button class="hi-x"[^>]*>✕<\/button>/g, ''), i = h.indexOf('<div class="hi-st4">'); box.innerHTML = (i < 0 ? h : h.slice(0, i) + '<div class="hi-body">' + h.slice(i) + '</div>'); }
   function trCan(u){ return !hero(u.id).mob && u.uid !== altA && (altA == null ? E.unitSkills(D, u).length < ((D.transcend || {}).maxSkills || 3) : !!trKind(U(altA), u)); }
   function jong(s){ var c = String(s).charCodeAt(String(s).length - 1) - 0xAC00; return c >= 0 && c % 28 > 0; }
   function trPick(uid){ var u = U(uid); if (!u || trDone || trAnim) return; trSeen = uid; trRender(); } /* 터치는 정보만 (2026-11-26 사용자: "터치하나로 두가지가되니까") */
