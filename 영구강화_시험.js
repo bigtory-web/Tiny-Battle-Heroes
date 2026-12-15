@@ -295,3 +295,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 2026-12-09 판마다 다른 적 팀: data.runSeed가 다르면 팀이 다르고, 같으면 같음 (사용자: "다르게 규칙해. 영웅많은데 왜..")
 { const ids=rs=>{ const d=Object.assign({},D,{runSeed:rs}); return [1,3,5,7,9].map(n=>E.stageTeam(d,n,null,0,3).team.map(u=>u.id).join(',')).join('|'); };
   assert.strictEqual(ids(5),ids(5),'같은 판은 같은 팀'); assert.ok(new Set([1,2,3,4,5,6].map(ids)).size>=5,'판마다 다른 팀'); console.log('ok 판마다 다른 적 팀'); }
+
+// 2026-12-15 처치 골드: 적을 쓰러뜨리면 player.killGold만큼 골드 (사용자: "적을 처치하면 경험치처럼 골드도 획득하도록 해줘")
+{ const a=E.campaign(D,{seed:3}), d0=Object.assign({},D,{player:Object.assign({},D.player,{killGold:0})}), b=E.campaign(d0,{seed:3});
+  assert.ok(a.killGold>0&&a.killGold%D.player.killGold===0,'처치 골드 받음 '+a.killGold); assert.strictEqual(b.killGold,0,'0이면 안 받음'); console.log('ok 처치 골드'); }

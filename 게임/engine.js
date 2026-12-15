@@ -1121,7 +1121,7 @@
     function resetRun() { T('reset', { best: best }); runNo++; runs.push({ best: best, time: time - runStart }); runStart = time;
       units.length = 0; levels = {}; startHero();
       skills.length = 0; pads = {}; gold = C.startGold || 0; mana = 0; xp = 0; mimicXp = 0; plv = 1; stage = 0; best = 0; tries = 0; streak = 0; bellPaidN = 0; life = LF.max; stood = false; lastHp = 0; crys = crystalStart(data, rnd) || []; crysCells = crystalCells(data, rnd); shop = rollShop(data, rnd, 1, skills); shopH = rollShopHeroes(data, rnd, 1, 0); T('start', { heroes: units.map(function (u) { return u.id; }) }); }
-    var lastHp = 0, bells = { rung: 0, lost: 0 }, fails = [], bellPaidN = 0; // bellPaidN: 이 판에서 골드를 이미 받은 종 횟수 // fails[n] = 스테이지 n에서 진 횟수
+    var killGoldSum = 0; var lastHp = 0, bells = { rung: 0, lost: 0 }, fails = [], bellPaidN = 0; // bellPaidN: 이 판에서 골드를 이미 받은 종 횟수 // fails[n] = 스테이지 n에서 진 횟수
     var crys = crystalStart(data, rnd) || [], crysCells = crystalCells(data, rnd); // 2026-11-27 봇: 수정 슬롯(수정 상인 전엔 시작 수정만)
     var potions = []; // 2026-11-26 봇: 들고 있는 물약 id(최대 player.potion, 레벨별). 다음 일반 전투에 모두 마셔요
     var events = { goblin: { seen: 0, caught: 0, missed: 0 }, merchant: { seen: 0, bought: 0 }, merc: { seen: 0, hired: 0 }, campfire: { seen: 0 }, chest: { seen: 0, tiers: 0, gold: 0 } };
@@ -1196,7 +1196,7 @@
       var res = applyKeep(units, battle(data, padTeam(team, pads), st.team, { seed: seed + attempts * 31, modules: opts.modules, skills: skills, enemySkills: st.skills, curse: st.curse, potions: potions.map(function (id) { return { id: id }; }), crystal: crysCells ? { cells: crysCells, ids: crys.filter(Boolean), more: st.crystalMore } : null })); if (potions.length) { events.potionDrunk = (events.potionDrunk || 0) + potions.length; potions = []; } // 물약은 마신 전투가 끝나면 사라져요
       attempts++; tries++; time += res.time; battleTime += res.time;
       T('battle', { name: st.name, boss: st.boss, win: res.win, hp: res.hpLeft, sec: res.time, bell: bellN, team: team.map(function (x) { return x.id; }), tlv: team.length ? team[0].level : 0, foe: st.team.map(function (x) { return x.id; }), myPow: sidePower(data, team, skills, 'A'), foePow: sidePower(data, st.team, st.skills, 'E'), relics: skills.length, ev: ev ? ev.kind : null });
-      if (data.player) { var gx = data.player.xpPerKill * res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length; if (!res.win) gx = Math.max(gx, data.player.xpLoseMin || 0); xp += gx + mimicXp; mimicXp = 0; var plv0 = plv; plv = playerLevel(data, xp).level; if (plv > plv0) T('levelup', { from: plv0, to: plv }); if (LF && LF.perLevel) life += (plv - plv0) * LF.perLevel;
+      if (data.player) { var gx = data.player.xpPerKill * res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped; }).length; var kg = (data.player.killGold || 0) * res.units.filter(function (x) { return x.side === 'E' && !x.alive && !x.escaped && x.mob !== 'chest'; }).length; gold += kg; killGoldSum += kg; /* 2026-12-15 처치 골드(이기든 지든) */ if (!res.win) gx = Math.max(gx, data.player.xpLoseMin || 0); xp += gx + mimicXp; mimicXp = 0; var plv0 = plv; plv = playerLevel(data, xp).level; if (plv > plv0) T('levelup', { from: plv0, to: plv }); if (LF && LF.perLevel) life += (plv - plv0) * LF.perLevel;
         for (var lp = plv0; lp < plv && data.player.levelPick; lp++) { var LK = levelPickKind(data, lp + 1, units, skills); // 레벨마다 하나만, 번갈아
           if (LK === 'relic') { var rid = levelPickRoll(data, rnd, 'relic', units, skills); if (rid) { T('relic', { id: rid, from: 'level' }); takeSkill(data, skills, rid); recruits.lvRelic = (recruits.lvRelic || 0) + 1; } } else if (LK === 'skill') { var sid2 = levelPickRoll(data, rnd, 'skill', units, skills); if (sid2 != null && skillUp(data, units, sid2)) { T('skillUp', { id: (units.filter(function (x) { return x.uid === sid2; })[0] || {}).id }); recruits.lvSkill = (recruits.lvSkill || 0) + 1; } } } }
       if (res.win) { shop = rollShop(data, rnd, plv, skills, units.map(function (x) { return x.id; }), stage + 1); shopH = rollShopHeroes(data, rnd, plv, stage + 1); rerolls = 0; // 판을 깨야 상점이 새로 채워져요
@@ -1257,7 +1257,7 @@
         T('idle', { sec: wait, gold: Math.round(perMin * wait / 60) }); gold += perMin * wait / 60; time += wait; idleTime += wait;
       }
     }
-    return { trace: trace, cleared: stage, total: total, time: time, battleTime: battleTime, idleTime: idleTime, attempts: attempts, log: log, levels: levels, owned: units, units: units, recruits: recruits, skills: skills, spent: spent, sold: sold, stuck: stuck, xp: xp, plv: plv, events: events, bells: bells, fails: fails, gold: gold, runs: runs, life: life, lossGold: lossGoldSum, mana: { got: manaGot, spent: manaSpent, left: mana } };
+    return { trace: trace, cleared: stage, total: total, time: time, battleTime: battleTime, idleTime: idleTime, attempts: attempts, log: log, levels: levels, owned: units, units: units, recruits: recruits, skills: skills, spent: spent, sold: sold, stuck: stuck, xp: xp, plv: plv, events: events, bells: bells, fails: fails, gold: gold, runs: runs, life: life, lossGold: lossGoldSum, killGold: killGoldSum, mana: { got: manaGot, spent: manaSpent, left: mana } };
   }
 
   // ───── 플레이어 체력 (life) ─────
