@@ -902,6 +902,7 @@ IDLE_DATA.heroes.forEach(function (h) { if (h.ult2) h.ult2.off = true; });
    v: 티어1~4별로 그 능력치가 오르는 비율(0.05 = +5%). spd는 공격 속도(공격 간격을 1+v로 나눔).
    종류 4개·이름·숫자·값·칸 수는 모두 임시. */
 IDLE_DATA.equip = { enabled: true, slots: 3, bag: 6, shop: 3, price: [60, 120, 200, 320],
+  enemyCount: [0, 0, 1, 1, 1, 2, 2, 2, 2, 3], /* 2026-12-15 적 영웅 1명이 끼는 장비 수(스테이지 1-1부터, 끝 값은 그 뒤 계속). 종류는 무작위, 등급은 equipGrade 스테이지 줄. 몹·미믹·보물상자는 안 낌 (사용자: "스테이지 따라 늘리고 무작위로 껴줘"). 숫자 임시 */
   list: [
     { id: 'sword', name: '검', stat: 'atk', v: [0.05, 0.1, 0.18, 0.3] },
     { id: 'armor', name: '갑옷', stat: 'hp', v: [0.05, 0.1, 0.18, 0.3] },

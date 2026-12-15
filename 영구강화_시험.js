@@ -311,3 +311,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   const units=[{uid:1,id:'knight',star:1,eq:[{id:'sword',grade:1}]},{uid:2,id:'knight',star:1,eq:[{id:'armor',grade:3},null,{id:'gloves',grade:2}]}], bag=[];
   E.mergeUnits(D,units,1,2,bag); assert.strictEqual(units.length,1); assert.strictEqual(bag.length,2,'합성 재료 장비는 가방으로');
   const R=E.campaign(D,{seed:2}); assert.ok(R.equip.bought>0&&R.equip.worn>0,'봇이 장비를 사서 낌 '+JSON.stringify(R.equip)); console.log('ok 장비'); }
+// 2026-12-15 적 장비: 스테이지 따라 늘고 무작위 (사용자: "스테이지 따라 늘리고 무작위로 껴줘")
+{ const c=n=>E.stageTeam(D,n,null,0,3).team.filter(u=>!u.mob).map(u=>(u.eq||[]).length);
+  assert.ok(c(0).every(x=>x===0),'1-1 적은 장비 없음'); assert.ok(c(12).every(x=>x===3),'뒤쪽 적은 3개');
+  const t=E.stageTeam(D,12,null,0,3).team.filter(u=>!u.mob)[0], b=E.createBattle(D,[],[t],{seed:1}).E[0], b0=E.createBattle(D,[],[Object.assign({},t,{eq:null})],{seed:1}).E[0];
+  const s=E.equipStats(D,t.eq); assert.ok(Math.abs(b.maxHp/b0.maxHp-(1+s.hp))<1e-6&&Math.abs(b.atk/b0.atk-(1+s.atk))<1e-6,'적 전투 능력치 반영'); console.log('ok 적 장비'); }
