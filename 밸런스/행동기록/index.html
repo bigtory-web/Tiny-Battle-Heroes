@@ -97,7 +97,7 @@ const relicN = id => nm('relics', id), heroN = id => nm('heroes', id), evN = k =
 
 fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(d => { J = d;
   $('meta').textContent = '잰 때 ' + J.at.replace('_', ' ') + ' · 커밋 ' + J.commit + ' · 조합마다 시드 ' + J.seeds + '개 · 업그레이드 없음 · 종 안 울림';
-  seg('chSeg', [1, 2, 3].map(c => [c, c + '장']), () => ch, v => { ch = v; draw(); });
+  ch = J.combos[0].chapter; seg('chSeg', [...new Set(J.combos.map(c => c.chapter))].map(c => [c, c + '장']), () => ch, v => { ch = v; draw(); });
   seg('dfSeg', Object.keys(DF).map(k => [k, DF[k]]), () => df, v => { df = v; draw(); });
   draw();
 }).catch(e => { $('meta').textContent = 'data.json을 못 읽었어요. 먼저 node 밸런스/봇_행동기록.js 를 돌려 주세요. (' + e.message + ')'; });

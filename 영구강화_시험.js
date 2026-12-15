@@ -6,7 +6,7 @@ const full={medals:0,nodes:{}}; D.meta.lines.forEach(L=>L.nodes.forEach(N=>full.
 const M=E.metaData(D,full);
 assert.strictEqual(D.player.bag[0],5,"원본 그대로"); assert.strictEqual(M.player.bag[0],7); assert.strictEqual(M.player.bag[9],7,"cap");
 assert.strictEqual(M.player.skillSlots[0],6); assert.strictEqual(M.player.potion[0],2,"물약 칸 최대 2");
-assert.deepStrictEqual(M.player.shopGrade[0],[55,25,10,10],"2026-11-27 상점도 기준 표(Lv1 85/15/0/0) + 등급별 +10%, 일반에서 뺌");
+assert.deepStrictEqual(M.player.shopGrade[0],[45,35,10,10],"2026-11-27 상점도 기준 표(1판 75/25/0/0, 2026-12-15 20줄 표) + 등급별 +10%, 일반에서 뺌");
 assert.strictEqual(M.shop.refreshMax,D.shop.refreshMax+1,"리셋 +1까지만"); assert.strictEqual(M.campaign.startGold,150); assert.strictEqual(M.life.max,16);
 assert.deepStrictEqual(M.recruit.reroll.max,[1]); assert.strictEqual(D.recruit.reroll.max[0],0,"리셋 기본 0");
 assert.strictEqual(M.player.clearGold[0],150);
@@ -18,7 +18,7 @@ assert.ok(E.metaBuy(D,st,"bag")); assert.strictEqual(st.medals,9); assert.strict
 st.nodes={start:1,bag:1}; st.medals=0;
 assert.strictEqual(D.events.campfire.startPicks,1); assert.strictEqual(E.metaData(D,{nodes:{start:1}}).events.campfire.startPicks,2); assert.strictEqual(D.events.campfire.startPicks,1,"원본 그대로");
 
-assert.strictEqual(E.metaMedals(D,10,false),10+2*2); assert.strictEqual(E.metaMedals(D,10,true),24);
+assert.strictEqual(E.metaMedals(D,10,false),10+1*2); assert.strictEqual(E.metaMedals(D,10,true),22); assert.strictEqual(E.metaMedals(D,20,false),20+2*2); /* 2026-12-15 보스 10·20판(예전 5·10): 10판엔 보스 1번 */
 // 전투: 우리 편만 강해짐
 const b0=E.createBattle(D,[{id:"knight",level:3,slot:0}],[{id:"knight",level:3,slot:0}],{seed:1}), b1=E.createBattle(M,[{id:"knight",level:3,slot:0}],[{id:"knight",level:3,slot:0}],{seed:1});
 assert.ok(Math.abs(b1.A[0].maxHp/b0.A[0].maxHp-1.24)<1e-9 && b1.E[0].maxHp===b0.E[0].maxHp,"적은 그대로");
@@ -66,9 +66,9 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.strictEqual(E.heroLevel(E.metaData(D, { nodes: { heroLv: 2 } }), 3), 3, "2026-11-27 영웅 레벨 노드 뺌: 예전 저장에 남아 있어도 효과 없음");
   const F = E.metaData(D, { mode: 'meta', nodes: {} }), F1 = E.metaData(D, { mode: 'meta', nodes: { hg4: 1, gg3: 2, mg2: 1 } });
   assert.deepStrictEqual(F.player.heroGrade, D.player.heroGrade, "영구 강화로 모드도 등급은 레벨업 메인");
-  assert.deepStrictEqual(F1.player.heroGrade[0], [83, 15, 0, 2], "영웅 전설 +2%: 일반에서");
-  assert.deepStrictEqual(F1.player.grollGrade[0], [81, 15, 4, 0], "룰렛 희귀 +4% (기준 표 Lv1 85/15/0/0)");
-  assert.deepStrictEqual(E.metaData(D, { nodes: { hg4: 5 } }).player.heroGrade[9], [0, 24, 42, 34], "일반이 모자라면 다음 낮은 등급에서");
+  assert.deepStrictEqual(F1.player.heroGrade[0], [73, 25, 0, 2], "영웅 전설 +2%: 일반에서");
+  assert.deepStrictEqual(F1.player.grollGrade[0], [71, 25, 4, 0], "룰렛 희귀 +4% (기준 표 1판 75/25/0/0)");
+  { const DL = Object.assign({}, D, { player: Object.assign({}, D.player, { heroGrade: D.player.heroGrade.map((r, i) => i === 9 ? [5, 25, 40, 30] : r) }) }); assert.deepStrictEqual(E.metaData(DL, { nodes: { hg4: 5 } }).player.heroGrade[9], [0, 20, 40, 40], "일반이 모자라면 다음 낮은 등급에서"); } /* 2026-12-15 20줄 표는 일반이 늘 20 이상이라 모자란 줄을 따로 만듦 */
   assert.deepStrictEqual(E.metaData(D, { nodes: { lg4: 5 } }).player.lootWeight[0][4], D.player.lootWeight[0][4], "전리품 골드 칸은 그대로");
   assert.strictEqual(E.grollCost(E.metaData(D, { nodes: { grollCost: 2 } }), 3, 1), Math.round(E.grollCost(D, 3, 1) * 0.8), "돈고블린 비용 20% 감소");
   assert.deepStrictEqual(F1.player.enemyGrade, D.player.heroGrade, "적 등급은 기준 표 그대로(영웅 업그레이드 안 샘)");
@@ -77,7 +77,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 합류 영웅(떠돌이 용병): 비용 감소 칸, 등급 칸은 합류 영웅 표에만
 { const r0 = () => 0.3, ev = d => E.rollEvent(d, 5, r0, 3, { forceKind: "merc" });
   const a = ev(D), b = ev(E.metaData(D, { nodes: { mercCost: 2 } })); assert.strictEqual(a.id, b.id); assert.ok(Math.abs(b.price - a.price * 0.8) <= 1, "비용 20% 감소");
-  const M = E.metaData(D, { nodes: { rg4: 5 } }); assert.deepStrictEqual(M.player.mercGrade[0], [75, 15, 0, 10]); assert.deepStrictEqual(M.player.heroGrade, D.player.heroGrade, "영웅 표는 그대로");
+  const M = E.metaData(D, { nodes: { rg4: 5 } }); assert.deepStrictEqual(M.player.mercGrade[0], [65, 25, 0, 10]); assert.deepStrictEqual(M.player.heroGrade, D.player.heroGrade, "영웅 표는 그대로");
   console.log("ok · 합류 영웅 비용 " + a.price + " → " + b.price + ", 전설 +10%"); }
 // 기준 표(2026-11-27): 상인·합류 영웅은 영웅 등급 표를 읽음(상인 2줄 위). 영웅 업그레이드는 새지 않고, 기준 표를 고치면 따라감
 { const P = D.player; assert.ok(!P.merchantHeroGrade && !P.mercGrade, "복사본 없음");
@@ -86,8 +86,8 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   /* 2026-12-07 티어4로 시작하는 영웅이 없어져 상인 뽑기로는 표 따라감이 안 보여서 뺌(윗줄 metaData 확인이 같은 것을 봄). 예전: 표 Lv3 줄을 티어4로 몰면 상인에서 티어4 영웅이 1명 이상 */
   console.log("ok · 기준 표(상인·합류)"); }
 // 등급 줄 = 스테이지(2026-11-27): 스테이지를 주면 레벨과 상관없이 gradeLv 줄, 안 주면 예전처럼 레벨 줄
-{ const H = D.player.heroGrade; assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', 9, 1), H[6], "1-10 = 7번째 줄, 레벨 1이어도"); assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', 9, 3), H[6]);
-  assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', null, 3), H[2], "스테이지 없으면 레벨 줄"); assert.deepStrictEqual(E.gradeRow(D, 'lootWeight', 9, 1), D.player.lootWeight[6], "전리품은 자기 무게, 줄만 스테이지");
+{ const H = D.player.heroGrade; assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', 9, 1), H[9], "1-10 = 10번째 줄, 레벨 1이어도(2026-12-15 20줄 표)"); assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', 9, 3), H[9]);
+  assert.deepStrictEqual(E.gradeRow(D, 'heroGrade', null, 3), H[2], "스테이지 없으면 레벨 줄"); assert.deepStrictEqual(E.gradeRow(D, 'lootWeight', 9, 1), D.player.lootWeight[9], "전리품은 자기 무게, 줄만 스테이지");
   console.log("ok · 등급 줄 = 스테이지"); }
 // 수정 칸(2026-11-27, 2장 수정 동굴): 마이너스 칸 체력 -50%, 플러스 칸 +25%. 플러스는 마이너스 칸 영웅이 살아 있을 때만, 슬롯이 비면 효과 없음
 { const C2 = E.chapterData(D, 2), C3 = E.chapterData(D, 3); assert.ok(C2.campaign.crystal && !C2.campaign.swamp, "2장 = 수정 동굴"); assert.ok(C3.campaign.swamp && !C3.campaign.crystal, "3장 = 늪지대");
@@ -139,7 +139,7 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 { const M = E.metaData(D, { mode: 'meta', nodes: { swampReset: 1, crystalReset: 1, crystalSlot: 2 } }); assert.deepStrictEqual(D.events.swampShop.reroll.max, [0]); assert.deepStrictEqual(M.events.swampShop.reroll.max, [1]); assert.deepStrictEqual(M.events.crystalShop.reroll.max, [1]);
   assert.strictEqual(E.rollCrystals(M, () => 0.5, 1).length, 6, "수정 수 4 + 2"); assert.strictEqual(E.rollCrystals(E.metaData(D, { mode: 'meta', nodes: {} }), () => 0.5, 1).length, 4); console.log("ok · 상인 리셋·수정 수"); }
 // 밸런스 툴 힘 곡선(2026-11-27): 스테이지 10줄, 클리어율 0~1, 전투력 숫자
-{ const c = E.powerCurve(E.chapterData(D, 2), { runs: 3, meta: { mode: 'meta', nodes: {} } }); assert.strictEqual(c.length, 10); assert.ok(c.every(r => r.clearRate >= 0 && r.clearRate <= 1 && r.foePow >= 0)); assert.ok(c[0].myPow > 0 && c[0].foePow > 0); console.log("ok · 힘 곡선", c.map(r => r.ratio).join(" ")); }
+{ const c = E.powerCurve(E.chapterData(D, 2), { runs: 3, meta: { mode: 'meta', nodes: {} } }); assert.strictEqual(c.length, D.campaign.perChapter); /* 2026-12-15 장당 판 수(예전 10, 지금 20) */ assert.ok(c.every(r => r.clearRate >= 0 && r.clearRate <= 1 && r.foePow >= 0)); assert.ok(c[0].myPow > 0 && c[0].foePow > 0); console.log("ok · 힘 곡선", c.map(r => r.ratio).join(" ")); }
 // 능력치만 옵션(2026-11-27 밸런스 측정): 궁극기·패시브 안 씀
 { const id = D.heroes.find(h => h.ult && h.passive).id, mk = o => { const b = E.createBattle(D, [{ id, slot: 0, level: 5, star: 3 }], [{ id: 'knight', slot: 0, level: 5, mul: { hp: 50, atk: 0 } }], Object.assign({ seed: 1 }, o)); while (!b.result && b.time < 40) b.step(); return b.A[0]; };
   const on = mk({}), off = mk({ statsOnly: true }); assert.ok(on.stats.ults > 0 && off.stats.ults === 0 && !off.pas); console.log("ok · 능력치만 옵션"); }
