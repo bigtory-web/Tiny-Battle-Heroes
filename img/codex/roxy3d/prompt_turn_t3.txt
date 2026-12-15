@@ -1,0 +1,12 @@
+﻿Look at img/codex/roxy3d/roxy3d_01_src.png : our 3D-rendered chibi hero "Roxy". Draw the SAME character with the exact same design, proportions, materials, colors and rendering style (stylized 3D model render, soft cel-shaded/PBR look, soft studio light from the upper right that stays fixed in the picture). The character stands in the same relaxed guard pose as the reference: sword held low in her right hand (the hand on the left side of the picture when she faces the camera), the big mossy rock shield on her left arm, feet apart on the ground.
+
+This image is one frame of a TURNTABLE: the camera stays fixed and the character rotates in place around her vertical axis. She is turned 135 degrees: facing away from the camera and toward the right side of the picture (three-quarter back view, we see mostly her back and a bit of her right-side profile).
+The sword stays in her right hand and the shield on her left arm in every view.
+
+Keep: round brown bear ears with cream inner ear, big curly fluffy chestnut hair, amber eyes with a calm expression (no smile), green leaf-pattern scarf and cape, brown tunic and skirt with a golden belt buckle, bare knees, brown boots with gold trim, curved steel short sword, big round mossy rock shield with vines.
+
+IMPORTANT for the turntable: the character must be exactly the SAME SIZE, centered horizontally, with her boots touching the same height near the bottom of the picture as in the reference, so the frames line up.
+
+Generate ONE new image with your image generation tool and save it as img/codex/roxy3d/turn_t3_src.png (if the size differs a little from 1024x1024, save it anyway).
+Plain solid #FF00FF magenta background, no ground shadow, no text, nothing else.
+Python is not installed on this computer: do not use python. If you need to copy or move the generated file, use PowerShell Copy-Item and keep the image exactly as generated. Do not modify or create any other file.
