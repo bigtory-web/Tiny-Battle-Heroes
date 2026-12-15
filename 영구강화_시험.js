@@ -299,3 +299,15 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
 // 2026-12-15 처치 골드: 적을 쓰러뜨리면 player.killGold만큼 골드 (사용자: "적을 처치하면 경험치처럼 골드도 획득하도록 해줘")
 { const a=E.campaign(D,{seed:3}), d0=Object.assign({},D,{player:Object.assign({},D.player,{killGold:0})}), b=E.campaign(d0,{seed:3});
   assert.ok(a.killGold>0&&a.killGold%D.player.killGold===0,'처치 골드 받음 '+a.killGold); assert.strictEqual(b.killGold,0,'0이면 안 받음'); console.log('ok 처치 골드'); }
+
+// 2026-12-15 장비: 능력치만, 영웅마다 3칸, 상점 장비 줄, 영웅이 빠지면 가방으로 (사용자: "역시 장비를 만들어야겠어")
+{ const Q=D.equip; assert.ok(Q&&Q.enabled&&Q.slots===3&&Q.list.length,'장비 표');
+  const s=E.equipStats(D,[{id:'sword',grade:1},{id:'sword',grade:4},null]); assert.ok(Math.abs(s.atk-(Q.list[0].v[0]+Q.list[0].v[3]))<1e-9&&s.hp===0,'능력치 합');
+  const mk=eq=>E.createBattle(D,[{id:'knight',slot:0,level:1,star:1,eq}],E.stageTeam(D,0).team,{seed:1}).A[0];
+  const a=mk(null), b=mk([{id:'sword',grade:2},{id:'armor',grade:2},{id:'gloves',grade:2}]);
+  assert.ok(Math.abs(b.atk/a.atk-1.1)<1e-6&&Math.abs(b.maxHp/a.maxHp-1.1)<1e-6&&Math.abs(a.interval/b.interval-1.08)<1e-6,'전투 능력치 반영');
+  const sh=E.rollShopEquip(D,(()=>{let x=1;return()=>(x=x*16807%2147483647)/2147483647})(),1,0); assert.strictEqual(sh.length,Q.shop,'상점 장비 줄 칸'); assert.ok(sh.every(x=>x.price===E.equipPrice(D,x)),'값');
+  const u={uid:1,id:'knight',star:1}; assert.strictEqual(E.equipPut(D,u,0,{id:'sword',grade:1}),null); assert.deepStrictEqual(E.equipPut(D,u,0,{id:'armor',grade:1}),{id:'sword',grade:1},'바꾸면 원래 것을 돌려줌');
+  const units=[{uid:1,id:'knight',star:1,eq:[{id:'sword',grade:1}]},{uid:2,id:'knight',star:1,eq:[{id:'armor',grade:3},null,{id:'gloves',grade:2}]}], bag=[];
+  E.mergeUnits(D,units,1,2,bag); assert.strictEqual(units.length,1); assert.strictEqual(bag.length,2,'합성 재료 장비는 가방으로');
+  const R=E.campaign(D,{seed:2}); assert.ok(R.equip.bought>0&&R.equip.worn>0,'봇이 장비를 사서 낌 '+JSON.stringify(R.equip)); console.log('ok 장비'); }

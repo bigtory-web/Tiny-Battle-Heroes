@@ -576,7 +576,7 @@ var IDLE_DATA = {
     potion:     [1, 1, 2, 2, 2, 2, 2, 2, 2, 2], /* 2026-11-27 최대 2칸(사용자: "물약 슬롯 2개로 하고. 수정도 2개로만 할게. 겹친다 유물하고.", 화면 유물 줄과 겹침). 예전 Lv6부터 3칸 */ // 2026-11-26: 물약 칸(들 수 있는 물약 수). Lv3·Lv6에 1칸씩 (사용자: "여러개팔고 레벨로 제한"). 예전 모든 레벨 2칸
     bag:        [5, 5, 6, 6, 6, 7, 7, 7, 7, 7], // 2026-11-26: 백팩 최대 7칸(사용자: "7칸으로할꺼야"). Lv3·Lv6에 1칸씩. 예전 [5,5,6,6,6,7,7,7,8,8] (Lv9에 8칸)
     // heroGrade: 적·용병·상인으로 나오는 영웅 등급 확률 가중치 [티어1~4]. 줄 = campaign.gradeLv(스테이지)
-    gradeFrom: { merchantHeroGrade: { base: 'heroGrade', shift: 2 }, mercGrade: { base: 'heroGrade', shift: 0 }, enemyGrade: { base: 'heroGrade', shift: 0 }, shopGrade: { base: 'heroGrade', shift: 0 }, grollGrade: { base: 'heroGrade', shift: 0 } }, /* 2026-11-27 적·상점 유물·돈고블린도 기준 표로(각색 없음, 예전 상점 Lv1 희귀 5% → 0%). 전리품(lootWeight)만 자기 무게 그대로, 줄만 스테이지 */ // 2026-11-27 기준 표: 상인 영웅·합류 영웅은 영웅 등급 표(heroGrade = 모닥불·영입·상점 영웅)를 직접 읽고 줄만 옮김(shift). 기준 표를 고치면 같이 바뀜. 업그레이드 +%는 표마다 따로 (사용자: "기준표 … 내가 그거 하라는 말 아니였나?")
+    gradeFrom: { merchantHeroGrade: { base: 'heroGrade', shift: 2 }, mercGrade: { base: 'heroGrade', shift: 0 }, enemyGrade: { base: 'heroGrade', shift: 0 }, shopGrade: { base: 'heroGrade', shift: 0 }, equipGrade: { base: 'heroGrade', shift: 0 } /* 2026-12-15 장비 등급(상점 유물과 같은 줄) */, grollGrade: { base: 'heroGrade', shift: 0 } }, /* 2026-11-27 적·상점 유물·돈고블린도 기준 표로(각색 없음, 예전 상점 Lv1 희귀 5% → 0%). 전리품(lootWeight)만 자기 무게 그대로, 줄만 스테이지 */ // 2026-11-27 기준 표: 상인 영웅·합류 영웅은 영웅 등급 표(heroGrade = 모닥불·영입·상점 영웅)를 직접 읽고 줄만 옮김(shift). 기준 표를 고치면 같이 바뀜. 업그레이드 +%는 표마다 따로 (사용자: "기준표 … 내가 그거 하라는 말 아니였나?")
     /* 2026-12-15 20스테이지 표(2026-11-28 확정, 밸런스/등급확률_20스테이지.md. 사용자: "20스테이지 표 쓰기"). 구간 초반 1~6 · 중반 7~13 · 후반 14~20.
        예전 10줄 [[85,15,0,0],[70,25,5,0],[58,30,11,1],[48,32,17,3],[40,32,23,5],[32,32,28,8],[26,30,33,11],[20,28,37,15],[15,26,40,19],[10,24,42,24]] */
     heroGrade:  [[75, 25, 0, 0], [70, 28, 2, 0], [65, 30, 5, 0], [60, 32, 8, 0], [55, 34, 11, 0], [50, 35, 15, 0],
@@ -895,5 +895,18 @@ IDLE_DATA.skills.pool = ['frost', 'kindle', 'rime', 'snipe', 'fervor', 'rally', 
 
 /* 2026-12-08 둘째 궁극기(ult2) 끔: 인게임은 첫째 궁극기만, 도감엔 남김(사용자: "스킬은 일단 1번재만 나오게만 하기"). 되돌리려면 이 줄 지우기 */
 IDLE_DATA.heroes.forEach(function (h) { if (h.ult2) h.ult2.off = true; });
+
+/* 2026-12-15 장비 (사용자: "역시 장비를 만들어야겠어" · 상점 장비 줄 따로, 한 판만, 영웅마다 3칸 아무거나, 능력치만(공격력·체력·방어·공속), 티어1~4, 영웅이 빠지면 가방으로)
+   한 판만: 판이 끝나면(처음으로 돌아가면) 사라짐. 영웅마다 slots칸, 어느 칸에 무엇을 껴도 됨.
+   상점에 장비 줄(shop칸)이 따로 있고, 판을 깨면 새로 채워짐. 등급은 player.equipGrade(스테이지 줄).
+   v: 티어1~4별로 그 능력치가 오르는 비율(0.05 = +5%). spd는 공격 속도(공격 간격을 1+v로 나눔).
+   종류 4개·이름·숫자·값·칸 수는 모두 임시. */
+IDLE_DATA.equip = { enabled: true, slots: 3, bag: 6, shop: 3, price: [60, 120, 200, 320],
+  list: [
+    { id: 'sword', name: '검', stat: 'atk', v: [0.05, 0.1, 0.18, 0.3] },
+    { id: 'armor', name: '갑옷', stat: 'hp', v: [0.05, 0.1, 0.18, 0.3] },
+    { id: 'shield', name: '방패', stat: 'def', v: [0.05, 0.1, 0.18, 0.3] },
+    { id: 'gloves', name: '장갑', stat: 'spd', v: [0.04, 0.08, 0.14, 0.22] }
+  ] };
 
 if (typeof module !== 'undefined') module.exports = IDLE_DATA;
