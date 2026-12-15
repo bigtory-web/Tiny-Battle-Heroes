@@ -316,3 +316,5 @@ console.log("ok · 영구 강화 모드(강화 0) 봇 클리어 판 합(5판)",c
   assert.ok(c(0).every(x=>x===0),'1-1 적은 장비 없음'); assert.ok(c(12).every(x=>x===3),'뒤쪽 적은 3개');
   const t=E.stageTeam(D,12,null,0,3).team.filter(u=>!u.mob)[0], b=E.createBattle(D,[],[t],{seed:1}).E[0], b0=E.createBattle(D,[],[Object.assign({},t,{eq:null})],{seed:1}).E[0];
   const s=E.equipStats(D,t.eq); assert.ok(Math.abs(b.maxHp/b0.maxHp-(1+s.hp))<1e-6&&Math.abs(b.atk/b0.atk-(1+s.atk))<1e-6,'적 전투 능력치 반영'); console.log('ok 적 장비'); }
+// 2026-12-15 봇 장비가 실제 전투에 넘어가는지(autoFormation이 eq를 빠뜨렸던 것)
+{ const R=E.campaign(D,{seed:2,trace:true}), b=R.trace.filter(t=>t.k==='battle'&&t.det); assert.ok(b.some(t=>t.det.my.some(m=>m[3].length)),'우리 편 전투에 장비가 들어감'); console.log('ok 봇 장비 전투 반영'); }

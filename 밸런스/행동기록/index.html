@@ -51,6 +51,7 @@ ol.acts li:first-child{border-top:0}
 .ico{display:inline-block;width:20px}
 .note{color:var(--sub);font-size:12px;margin:6px 0 12px}
 .hide{display:none}
+.bd{margin-top:4px}.bd summary{cursor:pointer;color:var(--win);font-size:.9em}.dt{border-collapse:collapse;margin-top:4px;font-size:.88em}.dt td,.dt th{border:1px solid #8884;padding:2px 6px;text-align:left}.dt th{background:#8882}
 </style>
 </head>
 <body>
@@ -186,12 +187,20 @@ function draw() { const key = ch + df, info = J.combos.find(c => c.chapter === c
 }
 
 const won = g => '<span class="g">' + g + 'G</span>';
+/* 2026-12-15 전투 상세: 적 상태(레벨·티어·장비·배율·유물)와 결과값(남은 체력·준 피해). 사용자: "매 판마다 적과 싸울 때 적 상태랑 결과값 알려줘" */
+function det(t) { const d = t.det; if (!d) return ''; const tier = g => 'T' + g, eq = a => a && a.length ? a.join(' ') : '-', hp = v => v == null ? '-' : v === 0 ? '<span style="color:var(--lose)">쓰러짐</span>' : v + '%';
+  const foe = d.foe.map(f => '<tr><td>' + heroN(f[0]) + '</td><td>Lv' + f[1] + '</td><td>' + tier(f[2]) + '</td><td>' + eq(f[3]) + '</td><td>체력×' + f[4] + ' 공격×' + f[5] + '</td><td>' + hp(f[6]) + '</td></tr>').join('');
+  const my = d.my.map(f => '<tr><td>' + heroN(f[0]) + '</td><td>Lv' + f[1] + '</td><td>' + tier(f[2]) + '</td><td>' + eq(f[3]) + '</td><td>준 피해 ' + f[4] + '</td><td>' + hp(f[5]) + '</td></tr>').join('');
+  return '<details class="bd"><summary>적 상태·결과 보기</summary><table class="dt"><tr><th colspan="6">적' + (d.rel.length ? ' · 유물 ' + d.rel.map(relicN).join(', ') : ' · 유물 없음') + '</th></tr>' + foe +
+    '<tr><th colspan="6">우리 편' + (d.myRel.length ? ' · 유물 ' + d.myRel.map(relicN).join(', ') : '') + '</th></tr>' + my + '</table></details>'; }
 function line(t) {
   const p = (i, s) => '<span class="ico">' + i + '</span>' + s;
   switch (t.k) {
     case 'start': return p('🌱', '시작 영웅: ' + t.heroes.map(heroN).join(', '));
     case 'battle': return p('⚔️', '<b>' + (t.win ? '<span style="color:var(--win)">승리</span>' : '<span style="color:var(--lose)">패배</span>') + '</b> ' + t.name + (t.boss ? ' (보스)' : '') + (t.ev ? ' · ' + evN(t.ev) : '') +
-      ' · ' + t.sec + '초' + (t.win ? ' · 남은 체력 ' + Math.round(t.hp * 100) + '%' : '') + '<br><span class="g">내 팀 Lv' + t.tlv + ' ' + t.team.map(heroN).join(', ') + ' · 유물 ' + t.relics + '개 vs 적 ' + t.foe.map(heroN).join(', ') + ' · 힘 ' + Math.round(t.myPow) + ' : ' + Math.round(t.foePow) + (t.bell ? ' · 종 ' + t.bell : '') + '</span>');
+      ' · ' + t.sec + '초' + (t.win ? ' · 남은 체력 ' + Math.round(t.hp * 100) + '%' : '') + '<br><span class="g">내 팀 Lv' + t.tlv + ' ' + t.team.map(heroN).join(', ') + ' · 유물 ' + t.relics + '개 vs 적 ' + t.foe.map(heroN).join(', ') + ' · 힘 ' + Math.round(t.myPow) + ' : ' + Math.round(t.foePow) + (t.bell ? ' · 종 ' + t.bell : '') + '</span>' + det(t));
+    case 'gain': return t.gold || t.xp ? p('🪙', '처치 보상 골드 +' + t.gold + ' · 경험치 +' + t.xp) : '';
+    case 'equip': return p('🗡️', '장비 구매 ' + ({sword:'검',armor:'갑옷',shield:'방패',gloves:'장갑'}[t.id]||t.id) + ' T' + t.grade + ' ' + won(t.price));
     case 'reward': return p('💰', '클리어 골드 +' + t.gold);
     case 'goblin': return p('👺', '돈고블린을 잡음 +' + t.gold + 'G');
     case 'loot': { const s = t.type === 'g' ? '골드 ' + t.amt : t.type === 'm' ? '마나스톤 ' + t.amt : t.type === 's' ? '유물 ' + relicN(t.id) : t.type === 'h' ? '영웅 ' + heroN(t.id) : t.type === 'p' ? '양탄자 ' + nm('tags', t.id) : t.key;
