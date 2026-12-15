@@ -1,0 +1,17 @@
+Follow-up to your earlier work in img/codex/roxy3d/astra3d/ (your Roxy.glb, model.js, build.js, scene.js, render.js, viewer.js, NOTE.md). Read them first. The user liked that you made a real 3D model, and now asks for a redesign:
+
+"Make her like the character design of Teamfight Tactics" (Riot's auto-battler, the in-game 3D champions and little legends on the board).
+
+Redo Roxy's 3D model and video in that STYLE (do not copy any specific Riot character, name or logo, only the general look):
+- stylized hand-painted 3D look: chunky readable shapes, slightly exaggerated proportions with a strong silhouette that reads at small size from the top-down three-quarter board camera, clean saturated but not neon colors, soft painted gradients on the surfaces, a crisp rim light, no noisy details
+- big expressive stylized head, hair built from a few large sculpted locks (not hundreds of small curls), chunky armor/clothing pieces with bevelled edges, thick bold shapes for the sword and the mossy stone shield, a flowing cape/scarf with a clean shape
+- she keeps her identity from the reference art (img/codex/roxy3d/roxy3d_01_src.png and turn_t0.png ... turn_t7.png): round bear ears, curly chestnut-brown hair, calm amber eyes, green leaf scarf and cape, brown tunic with a golden belt buckle, brown boots, curved short sword, mossy rock shield. She is a tank fighter
+- keep the triangle count much lower than before (aim under 60,000 triangles) so it could run in a game
+- add a third animation clip "Attack" (a sword swing with the shield guarding) next to Idle and Turntable, if you can do it without a skeleton rig by animating parts
+
+Outputs, all inside a NEW folder img/codex/roxy3d/astra3d_tft/ (do not modify the old astra3d folder, and do not touch the game folder 게임/ or any other file):
+- Roxy_tft.glb, Roxy_tft.html (orbit viewer, keep it small; avoid embedding huge data if you can, aim under 5 MB), Roxy_tft.mp4 (a short loop of about 10 seconds: idle, the attack swing, then a 360 degree turn; also a version seen from the board camera: high three-quarter, looking down about 45 degrees), Roxy_tft-preview.gif, Review.png (a contact sheet of several views), NOTE.md (what changed, what is real 3D, limits).
+- Do not leave large intermediate frame folders behind: render frames to a temp folder inside astra3d_tft/tmp_frames/ and delete it yourself when ffmpeg is done (if deleting is blocked, say so in NOTE.md).
+- Use only tools already on this computer (Node.js, ffmpeg). No installs, no downloads.
+
+Be honest in your final message about what is real 3D and what is not, and what still looks wrong.
