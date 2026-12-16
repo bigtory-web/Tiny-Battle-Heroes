@@ -1,0 +1,14 @@
+Three images are attached.
+Image 1 = BODY TEMPLATE: a finished hero of our game, 64x64 pixel art shown at 8x on magenta. Your character must have exactly this body: same head size, same very short squat body and stubby legs, same height, same pixel block size, same position in the frame, feet on the bottom edge. It should look like the same doll in a different outfit. Do not copy its hair, ears, clothes, sword or shield.
+Image 2 = our face template (eyes, eyebrows, jaw line): draw the face like this, brown iris, the screen-right eye 1 pixel HIGHER than the screen-left eye. No mouth, no nose.
+Image 3 = the concept to keep (hair, outfit, colors, spear). Keep this concept, but its proportions are WRONG: it is far too tall with a long body and legs. Redraw it on the body of image 1.
+Measurements on the 64x64 pixel grid (one pixel = one block of image 1):
+- the top of the eyes is 24 pixels above the soles of the feet
+- total height from soles to top of hair is about 40 pixels, no more than 44
+- the head with hair is more than half of the total height and wider than the torso
+- chin to soles is about 19 pixels; visible legs below the coat are only 6 to 8 pixels
+- the spear stands upright beside the body and is no taller than 44 pixels
+Parts: short brown hair flicking outward, open dark-green coat, orange hoodie, red armband without text, light gray chest strap, dark brown shorts, white socks, white sneakers with green accent, black fingerless gloves, spear with shaft / silver cross wings / silver blade.
+Color rule for EVERY part, including the spear shaft: 3 flat tones (shadow, midtone, highlight) in big hard-edged clusters, highlight toward 1 o'clock, tones clearly different in brightness, even the shadow clearly lighter than the dark brown outline. No gradients, no dithering, no anti-aliasing.
+Generate ONE new image with your image generation tool. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/spearkid/v3_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
