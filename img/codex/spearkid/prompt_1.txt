@@ -1,0 +1,20 @@
+Three images are attached.
+Image 1 = style, proportion and body-size reference of our game: big head chibi pixel art, seen slightly from above, 1px dark brown outline.
+Image 2 = our face template (eyes, eyebrows, chin line): draw the face exactly like this template, only change the iris to the hair's brown. No mouth, no nose, calm.
+Image 3 = inspiration from another game, for the general concept only. Do NOT reproduce that character: no copied face, logos, text or weapon design; make our own character from the part list below.
+Generate ONE new image with your image generation tool: an ORIGINAL young spear fighter hero for our game, standing, body turned toward the right, holding the spear upright beside the body. The spear is only about as tall as the character. Same chibi size and pixel block size as image 1.
+Parts:
+- hair: short brown, ends flicking outward
+- outer: open knee-length coat, dark greenish black
+- inner: orange hoodie
+- armband: red band on one upper arm, no text
+- strap: light gray diagonal chest strap
+- pants: dark brown shorts
+- socks: white, to just below the knee
+- shoes: white sneakers with a small green accent
+- gloves: black fingerless
+- spear: black shaft, silver cross wings, silver blade, each part clearly separate
+Color rule for EVERY part (hair, each garment, shoes, each spear part): exactly 3 flat tones: shadow, midtone, highlight, in big hard-edged pixel clusters. Highlight faces 1 o'clock (top, slightly right). The three tones must be clearly different in brightness from each other, and even the shadow must be clearly lighter than the outline so it does not merge into the line. Very small bits may use 2 tones, never 1. No gradients, no dithering, no anti-aliasing. Few colors overall (about 20-30).
+Variant 1 of 2: coat hangs straight and tidy, spear held in the right-side hand.
+Full body centered, flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/spearkid/v1_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
