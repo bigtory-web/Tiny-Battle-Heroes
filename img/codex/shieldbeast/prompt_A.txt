@@ -1,0 +1,8 @@
+Use ONLY the aseprite-ai-artist MCP tools. No shell commands, no image generation.
+Open C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/body1.png (64x64 pixel-art hero: white hair, dog ears, mace, tall shield, breastplate and belt). Look at it zoomed in first and read the pixels.
+Do two things and nothing else:
+1. Clean up the outlines: outer silhouette continuous, 1px, dark brown (#410e0a). Remove doubled 2px spots, jaggies and stray pixels. Keep a dark 1px line where hair meets the face. Do not add dark lines inside the hair.
+2. Fill in missing shading on flat areas (breastplate, shoulder, arms, strap, belt and pouch, tabard, legs, knee guard, boots, mace, ears). Light comes from 1 o'clock (top, slightly right): lit side upper right, shadow lower left. Hair 3 tones, body and clothing 2 tones per material, metal and mace 3 tones. Big clean clusters, no dithering, no speckle. Stay in the existing muted palette.
+Do NOT change: eyes, eyebrows, skin of the face, jaw line, the shield's shading (it is already good), the design, pose, size or position.
+Check at 1x and zoomed, revise once if needed.
+Save as a new PNG: C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/body1_ase.png. Do not overwrite any other file.
