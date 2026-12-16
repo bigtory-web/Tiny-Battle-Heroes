@@ -1,0 +1,8 @@
+The attached image is our pixel-art hero Rush at 8x on magenta, in his idle pose: a boar warrior with a wooden club in each hand. Generate ONE new image with your image generation tool: a 4-frame attack animation sprite sheet of exactly this character, 4 frames side by side in ONE horizontal row, left to right.
+1. Wind-up: both clubs pulled back and up, body leaning back slightly.
+2. Peak: both clubs raised high above and behind the head, just before the strike.
+3. Impact: both clubs smashed forward and down toward screen-right, body leaning into it.
+4. Recover: clubs low in front, returning to the idle stance.
+All 4 frames: the same character, same size, same pixel block size, same colors and palette as the reference, same head and face drawing, feet on the same ground line, same wide stance. Only arms, clubs, and a small torso lean change. The face is never covered by a club.
+Leave a wide empty magenta gap between frames so no frame touches another. No motion lines, no effects, no dust. Crisp square pixel blocks, dark brown 1-block outline, no anti-aliasing. Flat solid #FF00FF background, no text, no numbers, no grid lines. Wide landscape image.
+Save it as img/codex/rushsea/atk_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
