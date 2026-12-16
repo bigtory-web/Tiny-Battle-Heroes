@@ -1,0 +1,7 @@
+Two images are attached, both pixel art at 8x on magenta. Image 1 is the character to edit. Image 2 is the same character in the old chibi style, for reference of the eyes and bear ears only.
+Generate ONE new image with your image generation tool: image 1 with ONLY two fixes.
+1. Eyes: they are smeared. Draw two clear eyes like image 2: same shape on both sides, each with a white sclera column and an amber-brown iris in 3 tones (dark top, mid, light bottom), a 1-block dark eyebrow directly on top of each eye, clear skin between the eyes. No mouth.
+2. Ears: they are too small. Make both round bear ears clearly readable like image 2, about one third of the head width each, with the light tan inner ear.
+Keep everything else identical to image 1: head size, hair volume, body, proportions, scarf, shield, sword, belt, boots, pose, colors, pixel block size. Do NOT go back to the chibi proportions of image 2.
+No gradients, no dithering, no anti-aliasing. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/roxy128/roxy_fix2_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
