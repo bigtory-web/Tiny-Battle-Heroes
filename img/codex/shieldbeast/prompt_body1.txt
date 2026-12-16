@@ -1,0 +1,5 @@
+The attached image is our 64x64 pixel-art hero at 8x on magenta. Generate ONE new image with your image generation tool: the SAME character with only the torso and legs outfit redesigned, because it looks too plain now.
+Keep exactly: head, hair, ears, face, the mace, the shield, the pose, the size, the position and the pixel block size.
+New outfit: Torso: a charcoal breastplate with a cream collar, one diagonal leather chest strap with a small gold buckle, one orange-trimmed pauldron. Lower body: a belt with a pouch, a short split orange tabard, a metal knee guard on the front leg, boots with a folded cuff.
+Big readable shapes, not many small bits. 2 tones per material (mid + shadow), muted colors, 1px dark brown outline, light from 1 o'clock, hard square pixels, no anti-aliasing. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/shieldbeast/body1_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
