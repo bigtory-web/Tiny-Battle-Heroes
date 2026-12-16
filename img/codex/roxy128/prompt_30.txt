@@ -1,0 +1,5 @@
+The attached image is our pixel-art hero at 8x on magenta. She/he is currently drawn in a chibi ratio with a huge head. Generate ONE new image with your image generation tool: the SAME character redrawn with a taller body, as pixel art on a 128x128 grid, filling the square height.
+Proportion is the main requirement: the head (top of hair to chin, ears not counted) is 30% of the total height and everything below the chin is 70% (about 3.3 heads tall). Lengthen torso and legs, keep them natural.
+Keep: design, colors, bear ears, curly red-brown hair, green scarf, sword in the same hand, round shield with green bands, belt, same pose direction, same face style (no mouth).
+Crisp square pixel blocks, 3 flat tones per material, light from 1 o'clock, dark brown outline 1 block thick, no gradients, no dithering, no anti-aliasing. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/roxy128/roxy_30_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
