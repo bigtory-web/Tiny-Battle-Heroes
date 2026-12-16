@@ -1,0 +1,9 @@
+Two images are attached, both 64x64 pixel art at 8x on magenta. Image 1 is the CHARACTER to redraw: a young spearman. Image 2 is a finished character from the same game whose quality we love: match its proportions, head size, size in the frame, pixel block size, chunky big shapes and strong light/dark contrast. Do NOT copy its hair, ears, clothes, shield or club.
+Generate ONE new image with your image generation tool: the spearman from image 1, redrawn from scratch as a whole, in the quality of image 2.
+Keep: spiky orange hair with one highlight at 1 o'clock, green headband with a side knot, amber eyes, no mouth, short green cloak, spear held upright in the screen-left hand.
+Change:
+1. The armor/top is deep dark teal (3 tones), trousers very dark navy, so the orange hair pops. Gold only as small accents.
+2. The spear is the signature item: a huge leaf-shaped silver blade, about TWICE as big as in image 1 (nearly as large as the head's face area or more), left-right symmetric, center ridge, gold collar, short orange tassel. It must read instantly from far away, like the shield in image 2.
+3. Remove all small clutter: no flask, no chest strap, no fur shoulder. Few big shapes only.
+Every material 3 flat tones, clearly different in brightness, light from 1 o'clock, dark brown outline 1 block thick. Crisp square pixel blocks, no gradients, no dithering, no anti-aliasing. One character only. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/spear2/v2_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
