@@ -1,0 +1,6 @@
+The attached image is our 64x64 pixel-art spearman at 8x on magenta. Generate ONE new image with your image generation tool: the SAME character with only two changes.
+1. Spearhead: replace the plain blade with a high-quality leaf-shaped spear blade, left-right symmetric, with a clear center ridge (3 tones of silver: shadow, midtone, highlight), a small gold ring where the blade meets the shaft, and a short orange tassel hanging below the ring. Keep it upright, same place, same overall height.
+2. Hair ornament: keep the same spiky brown-orange hairstyle and head size, add a green cloth headband across the bangs above the eyebrows, knotted at the side with two short hanging ends. Green in 3 tones like the cloak. The headband must not cover the eyebrows or eyes. Only one hair highlight, at 1 o'clock.
+Keep exactly: face, eyes, eyebrows, outfit, pose, hands, proportions, size, position in the frame, pixel block size.
+3 flat tones per part, 1px dark brown outline, no gradients, no dithering, no anti-aliasing. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/spearkid/v11_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
