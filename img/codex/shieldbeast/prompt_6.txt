@@ -1,0 +1,9 @@
+Use ONLY the aseprite-ai-artist MCP tools. No shell commands, no image generation.
+Open C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/v4.png (64x64 pixel-art hero: white hair, dog ears, mace, tall shield). Look at it zoomed in first.
+Also open C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/게임/img/p/bear.png (Roxy, a finished hero of our game) as the face reference, and read its face pixels. Do not modify it. The attached image is our eye reference at 8x.
+Make these three edits and nothing else:
+1. Eyes and eyebrows: redraw them in our game's style, copied from Roxy's face pixels: each eye 3 rows tall, 1 column of pure white sclera + 2 columns of iris, iris 3 tones top to bottom dark / mid / light (amber), same color across a row, 3px between the two irises, 1px dark-brown eyebrow above each eye, the screen-left eye and eyebrow 1px lower. Flat 1-tone skin, no mouth, no nose.
+2. Outline: outer outline continuous, 1px, dark brown; remove doubled spots and stray pixels.
+3. Shield: make it read as a thick domed shield. Light from 1 o'clock: small highlight upper right, shadow crescent lower left, clean clusters, no dithering.
+Keep hair design, outfit, mace, pose, size and position exactly as they are. Check at 1x and zoomed.
+Save as a new PNG: C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/v4_ase.png. Do not overwrite any other file.
