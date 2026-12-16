@@ -1,0 +1,7 @@
+Two images are attached, both 64x64 pixel art shown at 8x on magenta.
+Image 1 = HEAD SIZE REFERENCE: a finished hero of our game. Look at how huge the head is (ignore the bear ears).
+Image 2 = the character to fix. Its only problem: the head is too small compared to image 1.
+Generate ONE new image with your image generation tool: the same character as image 2 with a BIGGER head, as big as the head in image 1.
+Measurements on the 64x64 grid: now the head from chin to top of hair is about 23 pixels; make it 27 to 28 pixels tall and about 34 to 36 pixels wide with the hair volume. Grow it upward and outward only. The chin, the eyes (top of the eyes 24 pixels above the soles), the body, coat, legs, feet and spear stay at the same place and the same size.
+Keep the same hairstyle, the same face, the same colors, the same pixel block size. 3 flat tones per part, highlight toward 1 o'clock, 1px dark brown outline, no anti-aliasing, no gradients. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/spearkid/v7_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
