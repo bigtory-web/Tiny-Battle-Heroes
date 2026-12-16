@@ -1,0 +1,10 @@
+Use ONLY the aseprite-ai-artist MCP tools. No shell commands, no image generation.
+Open C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/body1_ase.png (64x64 pixel-art hero with cream-white hair and peach-colored dog ears). Look at it zoomed in first and read the pixels of the head.
+Task: repaint ONLY the hair so it uses exactly these 3 colors and no others:
+- shadow #DBAA90
+- midtone #FCE4CA (the main mass)
+- highlight #FFF4E0 (small: upper right of the crown only)
+Light comes from 1 o'clock. Shadow on the left side and lower locks, and for the lines between locks of hair so the strands stay readable (locks should look like locks, not a flat blob). Big clean clusters, no dithering, no speckle.
+Keep exactly as they are: the dark-brown outer outline, the dark line where hair meets the face, ears, eyes, eyebrows, face skin, jaw line, body, mace, shield, silhouette.
+Check at 1x and zoomed, revise once if needed.
+Save as a new PNG: C:/Users/Home/OneDrive/130.프로젝트/290.TinyBattleHeroes/img/codex/shieldbeast/body1_hair3.png. Do not overwrite any other file.
