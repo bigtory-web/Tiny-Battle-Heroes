@@ -1,0 +1,7 @@
+The attached image is our pixel-art hero at 8x on magenta. Generate ONE new image with your image generation tool: the SAME character with ONLY the limbs shortened.
+- Legs are too long. Make the visible legs, from the skirt hem to the soles, about one third shorter. Make the boots lower and a bit smaller.
+- Arms are slightly too long. Make them a little shorter (about 15%).
+- The character becomes shorter overall as a result.
+Keep identical: head size, face and eyes, bear ears, hair, scarf, torso, skirt, belt, shield, sword, pose, colors, pixel block size.
+No gradients, no dithering, no anti-aliasing, 1-block dark brown outline. Flat solid #FF00FF background, no text, no shadow, square.
+Save it as img/codex/roxy128/roxy_leg1_src.png even if the size differs a bit. Python is not installed on this computer: do not use python. Use PowerShell Copy-Item to copy the generated file. Do not modify or create any other file.
