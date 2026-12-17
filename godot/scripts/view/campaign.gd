@@ -1441,11 +1441,9 @@ func _draw() -> void:
 	_draw_hud()
 	_draw_panel()
 	match phase:
-		"roul": _draw_roul()
 		"shop": _draw_shop()
 		"equip": _draw_equip()
 		"merch": _draw_merch()
-		"groll": _draw_groll()
 		"altar": _draw_altar()
 		"evloot": _draw_evloot()
 		"merc": _draw_merc()
@@ -1456,8 +1454,6 @@ func _draw() -> void:
 		"meta":
 			btns = []
 			_draw_meta()
-		"over": _draw_end("패배", "체력이 0이 됐어요. 스테이지 %s까지 왔어요." % Rules.stage_name(D, S.stage))
-		"clear": _draw_end("모험 완료!", "%d장 %s(%s) %d스테이지를 모두 깼어요." % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper(), Rules.stage_count(D)])
 	if phase == "prep":
 		if dex_open:
 			_draw_dex()
@@ -2011,83 +2007,6 @@ func _fireworks(c: Vector2, age: float) -> void:
 			draw_rect(Rect2((at + v).round(), Vector2(3, 3)), col)
 
 
-func _draw_roul() -> void:
-	draw_rect(Rect2(0, FY, W, 400), Color(0, 0, 0, 0.6))
-	var keys: Array = R.keys
-	var n := keys.size()
-	var cur: String = keys[int(R.target)] if R.done else keys[int(R.idx)]
-	var lb := _key_label(cur)
-	var gc: Color = GRADE_COL[int(lb.grade) - 1] if int(lb.grade) > 0 else Color("ffd54a")
-	var out := Rect2(W / 2 - 158, FY + 26, 316, 370)
-	draw_rect(out, Color("1d1724"))
-	draw_rect(out, Color("3a3148"), false, 3.0)
-	_txt(Vector2(out.position.x, out.position.y + 22), str(R.title), 13, Color("ffe27a"), out.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	# 큰 칸: 결과 → 받침 → 이름 딱지
-	var box := Rect2(out.position + Vector2(14, 34), Vector2(288, 190))
-	draw_rect(box, Color("17141d"))
-	for k in 6:
-		var gr := box.grow_individual(-k * 16, -k * 10, -k * 16, -k * 10)
-		draw_rect(gr, Color(gc.darkened(0.55), 0.13))
-	if R.done:
-		if not R.has("fw0"):
-			R.fw0 = Time.get_ticks_msec()
-		_fireworks(box.get_center() + Vector2(0, -20), (Time.get_ticks_msec() - int(R.fw0)) / 1000.0)
-	else:
-		R.erase("fw0")
-	var ped := _tex("res://assets/ui/pedestal.png")
-	if ped:
-		var pw := 156.0
-		var ph := pw * ped.get_height() / ped.get_width()
-		draw_texture_rect(ped, Rect2(box.get_center().x - pw / 2, box.position.y + 160 - ph, pw, ph), false)
-	var big := 128.0 if lb.has("id") else 112.0
-	_roul_icon(cur, Vector2(box.get_center().x, box.position.y + (142 if lb.has("id") else 128)), big)
-	draw_rect(box, gc, false, 3.0)
-	var tag := Rect2(box.get_center().x - 66, box.position.y + 162, 132, 24)
-	draw_rect(tag, Color(0.07, 0.05, 0.1, 0.9))
-	_txt(Vector2(tag.position.x, tag.position.y + 17), str(lb.name), 13, Color.WHITE, tag.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	if lb.has("id"):
-		var h := Rules.hero(D, lb.id)
-		var tags := [[str(D.races.get(h.get("race"), "")), Color("5fcf6a")], [str(D.jobs.get(h.get("job"), "")), Color("5fb0ff")], [str(D.elements.names.get(h.get("el"), "")), Color("ff9a5a")]]
-		var tw := 0.0
-		for t in tags:
-			tw += ceilf(font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x) + 13
-		var tx := box.end.x - 5 - tw
-		for t in tags:
-			tx += _chip(Vector2(tx, box.position.y + 7), t[0], t[1])
-		if R.bonus.has(lb.id):
-			_txt(box.position + Vector2(10, 22), "덤", 13, Color("7effa0"))
-	else:
-		_txt(box.position + Vector2(10, 22), ("티어 %d" % lb.grade) if int(lb.grade) > 0 else "", 11, gc)
-	# 아래 얼굴 띠: 후보가 옆으로 흘러가요
-	var f := 0.0
-	if not R.done:
-		f = clampf(float(R.t) / maxf(0.01, float(R.get("w", 0.1))), 0, 1)
-	var sy := box.end.y + 10
-	var mid := out.get_center().x
-	for j in range(-3, 5):
-		var i := posmod(int(R.target if R.done else R.idx) + j, n)
-		var x := mid + (j - f) * 41.0 - 19
-		if x < out.position.x + 6 or x + 38 > out.end.x - 6:
-			continue
-		var r := Rect2(x, sy, 38, 42)
-		draw_rect(r, Color("0f0c13"))
-		_roul_icon(keys[i], Vector2(r.get_center().x, r.end.y - 2), 38)
-		if R.get("gone", []).has(keys[i]):
-			draw_rect(r, Color(0, 0, 0, 0.6))   # 리셋으로 버린 후보
-		draw_rect(r, Color(1, 1, 1, 0.22), false, 1.0)
-	draw_rect(Rect2(mid - 21, sy - 2, 42, 46), Color("ffe27a"), false, 2.0)
-	# 버튼 줄
-	var by := sy + 54
-	if not R.done:
-		_button(Rect2(mid - 70, by, 140, 38), "두구두구…", "", false, "gray")
-	else:
-		var two := int(_roul_left().mx) > 0
-		_button(Rect2(mid - (142 if two else 70), by, 138 if two else 140, 38), "받기", "take", true, "yellow")
-		_roul_re_btn(by)
-		if R.mode != "camp":
-			_close_box(out.position + Vector2(-32, 0), "pass")
-
-
 func _draw_shop() -> void:
 	draw_rect(Rect2(20, FY + 20, W - 40, 360), Color(0.1, 0.08, 0.14, 0.95))
 	_txt(Vector2(0, FY + 50), "상점", 18, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
@@ -2157,29 +2076,6 @@ func _draw_merch() -> void:
 		var price := int(it.price)
 		_button(Rect2(r.position.x + 8, r.position.y + 134, cw - 16, 26), "판매 완료" if sold else "%d G 사기" % price, "mb%d" % i, not sold and S.gold >= price, "green")
 	_merch_re_btn("merchant")
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, "gray")
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
-
-
-func _draw_groll() -> void:
-	var ev: Dictionary = S.event
-	_panel("돈고블린 룰렛")
-	var pool: Array = ev.pool
-	var cw := minf(80.0, (W - 80) / maxf(1, pool.size()) - 8)
-	var x0 := (W - pool.size() * (cw + 8)) / 2.0
-	for i in pool.size():
-		var r := Rect2(x0 + i * (cw + 8), FY + 80, cw, 100)
-		var lb := _key_label(pool[i])
-		draw_rect(r, Color("3a3148"))
-		draw_rect(r, GRADE_COL[int(lb.grade) - 1] if int(lb.grade) > 0 else Color("ffd54a"), false, 1.0)
-		if lb.has("id"):
-			_hero_sprite(lb.id, r.position + Vector2(cw / 2, 62), false, 50)
-		_txt(r.position + Vector2(0, 84), lb.name, 10, Color.WHITE, cw, HORIZONTAL_ALIGNMENT_CENTER)
-	var cost := Rules.groll_cost(D, S.stage, _plv())
-	var left := int(ev.left)
-	_txt(Vector2(0, FY + 220), "한 번 돌리는 데 %d G · 남은 횟수 %d" % [cost, left], 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(0, FY + 242), "골드 칸이 나오면 낸 골드의 2배를 받아요", 11, Color(0.8, 0.8, 0.8), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 80, FY + 262, 160, 40), "%d G 내고 돌리기" % cost, "spin", left > 0 and S.gold >= cost, "green")
 	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, "gray")
 	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
@@ -2415,16 +2311,6 @@ func _wrap(s: String, n: int) -> Array:
 	if s != "":
 		out.append(s)
 	return out
-
-
-func _draw_end(title: String, sub: String) -> void:
-	draw_rect(Rect2(0, FY, W, 400), Color(0, 0, 0, 0.7))
-	_txt(Vector2(0, FY + 150), title, 32, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(0, FY + 190), sub, 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
-	if S.get("medalPaid") != null:
-		_txt(Vector2(0, FY + 214), "훈장 +%d (가진 훈장 %d)" % [int(S.medalPaid), _prog().medals], 14, Color("ffd54a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 170, FY + 236, 160, 44), "새로 시작", "new", true, "yellow")
-	_button(Rect2(W / 2 + 10, FY + 236, 160, 44), "영구 강화", "meta", true, "blue")
 
 
 # ───── 챕터 특징: 수정 칸·늪 칸·물약 ─────
@@ -3251,16 +3137,6 @@ func _roul_pool() -> Array:
 	return out
 
 
-func _roul_re_btn(by: float) -> void:
-	var L := _roul_left()
-	if int(L.mx) <= 0:
-		return
-	var p := _roul_price()
-	var ok: bool = int(L.n) > 0 and S.gold >= p and (R.mode == "dais" or not _roul_pool().is_empty())
-	_button(Rect2(W / 2 + 4, by, 138, 38), "리셋 %dG" % p, "roulre", ok, "blue")
-	_txt(Vector2(W / 2 + 4, by + 54), "리셋 %d/%d" % [int(L.n), int(L.mx)], 10, Color("ffd34d"), 138, HORIZONTAL_ALIGNMENT_CENTER)
-
-
 func _roul_reroll() -> void:
 	if not R.get("done", false):
 		return
@@ -3501,17 +3377,17 @@ func _old(fn: Callable) -> void:
 
 func _p2_popup() -> void:
 	match phase:
-		"roul": _old(_draw_roul)
+		"roul": _p2_roul()
 		"shop": _old(_draw_shop)
 		"equip": _old(_draw_equip)
 		"merch": _old(_draw_merch)
-		"groll": _old(_draw_groll)
+		"groll": _p2_groll()
 		"altar": _old(_draw_altar)
 		"evloot": _old(_draw_evloot)
 		"merc": _old(_draw_merc)
 		"pshop": _old(_draw_pshop)
-		"over": _old(func(): _draw_end("패배", "체력이 0이 됐어요. 스테이지 %s까지 왔어요." % Rules.stage_name(D, S.stage)))
-		"clear": _old(func(): _draw_end("모험 완료!", "%d장 %s(%s) %d스테이지를 모두 깼어요." % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper(), Rules.stage_count(D)]))
+		"over": _p2_end("패배", "스테이지 %s" % Rules.stage_name(D, S.stage))
+		"clear": _p2_end("완료!", "%d장 %s %s" % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper()])
 		"prep":
 			if dex_open:
 				btns = []
@@ -3840,3 +3716,189 @@ func _p2_side() -> void:
 		var on: bool = idle or e[1] == "mute"
 		_ib("b_" + str(e[0]) + ("" if on else "_dis"), Vector2(1187, y), e[1], on)
 		y += 60
+
+
+# ───── 창·팝업 공통 (HTML판 1280x720 자리) ─────
+## 도트 9-slice 버튼을 2배로, 글자는 굵은 글꼴
+func _btn2(r: Rect2, label: String, id: String, on := true, col := "yellow", size := 21) -> void:
+	var over := on and r.has_point(get_local_mouse_position())
+	var down := over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var state := "disabled" if not on else ("pressed" if down else ("hover" if over else "normal"))
+	var p := 1 if state == "pressed" else 0
+	draw_set_transform(Vector2.ZERO, 0, Vector2(2, 2))
+	draw_style_box(_sb("btn_%s_%s" % [col, state], 30, 8 + p, 4, 8 - p), Rect2(r.position / 2, r.size / 2))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var bp := Vector2(r.position.x, roundf(r.position.y + r.size.y / 2 + size * 0.36 - 2 + p * 2))
+	if col == "yellow":
+		_t2(bp, label, size, Color("3a2208") if on else Color("191919"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
+	else:
+		_t2(bp, label, size, Color.WHITE if on else Color("b3b3b3"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	if on:
+		btns.append({"rect": r, "id": id})
+
+
+## 창 왼쪽 위에 붙는 빨간 X
+func _x2(p: Vector2, id: String) -> void:
+	var r := Rect2(p, Vector2(48, 48))
+	var over := r.has_point(get_local_mouse_position())
+	draw_rect(r, Color("17141d"))
+	draw_rect(r.grow(-3), Color("d9535f") if over else Color("c2414a"))
+	draw_rect(Rect2(p + Vector2(3, 38), Vector2(42, 7)), Color("8a1f2e"))
+	draw_rect(Rect2(p + Vector2(10, 6), Vector2(10, 3)), Color(1, 1, 1, 0.7))
+	draw_line(p + Vector2(15, 13), p + Vector2(33, 31), Color.WHITE, 6.0)
+	draw_line(p + Vector2(33, 13), p + Vector2(15, 31), Color.WHITE, 6.0)
+	btns.append({"rect": r, "id": id})
+
+
+func _panel2(r: Rect2, fill := Color("2a2533"), line := Color("4a4259")) -> void:
+	draw_rect(r, Color("17141d"))
+	draw_rect(r.grow(-3), line)
+	draw_rect(r.grow(-6), Color("17141d"))
+	draw_rect(r.grow(-7), fill)
+
+
+func _chip2(right: float, y: float, label: String, col: Color) -> float:
+	var w := ceilf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 18
+	var r := Rect2(right - w, y, w, 24)
+	draw_rect(r, Color("17141d"))
+	draw_rect(r.grow(-1), col, false, 2.0)
+	_t2(Vector2(r.position.x, y + 18), label, 16, col.lightened(0.25), w, HORIZONTAL_ALIGNMENT_CENTER, false)
+	return r.position.x - 7
+
+
+## 룰렛 칸 하나의 그림 (큰 칸·아래 띠 공용)
+func _key_pic(key: String, r: Rect2) -> void:
+	var lb := _key_label(key)
+	if lb.has("id"):
+		var t := _tex("res://assets/heroes/%s.png" % lb.id)
+		if t:
+			draw_texture_rect(t, r, false)
+	elif lb.has("pad"):
+		var pts := PackedVector2Array()
+		for q in HEX:
+			pts.append(r.get_center() + q * r.size.x / 88.0)
+		draw_colored_polygon(pts, Color(_pad_col(lb.pad), 0.7))
+		pts.append(pts[0])
+		draw_polyline(pts, _pad_col(lb.pad).lightened(0.3), 2.0)
+	elif key.begins_with("g:"):
+		var gt := _tex("res://assets/ui/hud_gold.png")
+		if gt:
+			draw_texture_rect(gt, r.grow(-r.size.x * 0.12), false)
+	else:
+		var id = Rules.loot_parse(key).id
+		_relic_icon(id, r, Rules.skill_grade(D, id))
+
+
+## 룰렛형 틀(화면규칙 전10): 큰 칸 + 받침 + 이름 딱지 + 후보 띠. keys[at]가 가운데
+func _p2_rbox(title: String, keys: Array, at: int, f: float, gone: Array, extra: String) -> void:
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.45))
+	var box := Rect2(373, 161, 533, 463)
+	_panel2(box, Color(0.165, 0.145, 0.2, 0.92))
+	if title != "":
+		var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 36
+		var tr := Rect2(roundf(640 - tw / 2), 627, tw, 30)
+		draw_rect(tr, Color(0.09, 0.08, 0.114, 0.88))
+		_t2(Vector2(tr.position.x, 648), title, 17, Color("ffe27a"), tw, HORIZONTAL_ALIGNMENT_CENTER)
+	var cur: String = keys[at]
+	var lb := _key_label(cur)
+	var gc: Color = GRADE_COL[int(lb.grade) - 1] if int(lb.grade) > 0 else Color("ffd54a")
+	var stg := Rect2(403, 185, 475, 267)
+	draw_rect(stg.grow(3), Color("17141d"))
+	draw_rect(stg, Color(0.2, 0.15, 0.06))
+	for k in 9:
+		var gr := stg.grow_individual(-24 - k * 22, -12 - k * 13, -24 - k * 22, -12 - k * 13)
+		draw_rect(gr, Color(0.62, 0.5, 0.2, 0.075))
+	var ped := _tex("res://assets/ui/pedestal.png")
+	if ped:
+		draw_texture_rect(ped, Rect2(544, 335, 192, 66), false)
+	if lb.has("id"):
+		_key_pic(cur, Rect2(576, 232, 128, 128))
+		var h := Rules.hero(D, lb.id)
+		var rx := _chip2(867, 196, str(D.elements.names.get(h.get("el"), "")), Color("ff9a5a"))
+		rx = _chip2(rx, 196, str(D.jobs.get(h.get("job"), "")), Color("5fb0ff"))
+		_chip2(rx, 196, str(D.races.get(h.get("race"), "")), Color("5fcf6a"))
+	else:
+		_key_pic(cur, Rect2(592, 261, 96, 96))
+		if int(lb.grade) > 0:
+			_chip2(867, 196, "티어%d" % int(lb.grade), gc)
+	draw_rect(stg.grow(-2), gc, false, 4.0)
+	if extra != "":
+		_t2(Vector2(418, 222), extra, 22, Color("7effa0"))
+	var nm := str(lb.name)
+	var nw := maxf(108, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40)
+	var tag := Rect2(roundf(640 - nw / 2), 407, nw, 36)
+	draw_rect(tag, Color(0.09, 0.08, 0.114, 0.88))
+	_t2(Vector2(tag.position.x, 434), nm, 24, INK, nw, HORIZONTAL_ALIGNMENT_CENTER)
+	var n := keys.size()
+	for j in range(-3, 5):
+		var i := posmod(at + j, n)
+		var x := roundf(612 + (j - f) * 64.0)
+		if x < 418 or x + 56 > 862:
+			continue
+		var r := Rect2(x, 467, 56, 56)
+		draw_rect(r, Color("1b1d30"))
+		_key_pic(keys[i], r.grow(-4))
+		if j != 0 or gone.has(keys[i]):
+			draw_rect(r, Color(0, 0, 0, 0.75 if gone.has(keys[i]) else 0.38))
+		var kl := _key_label(keys[i])
+		draw_rect(r.grow(-1), GRADE_COL[int(kl.grade) - 1] if int(kl.grade) > 0 else Color("9a94a6"), false, 2.0)
+	draw_rect(Rect2(611, 466, 58, 58), Color("ffd34d"), false, 3.0)
+
+
+func _p2_roul() -> void:
+	var keys: Array = R.keys
+	var f := 0.0
+	var at := int(R.target)
+	if not R.done:
+		f = clampf(float(R.t) / maxf(0.01, float(R.get("w", 0.1))), 0, 1)
+		at = int(R.idx)
+	var lb := _key_label(keys[at])
+	_p2_rbox(str(R.title), keys, at, f, R.get("gone", []), "덤" if lb.has("id") and R.bonus.has(lb.id) else "")
+	if R.done:
+		if not R.has("fw0"):
+			R.fw0 = Time.get_ticks_msec()
+		draw_set_transform(Vector2(640, 280) * (1.0 - 1.7), 0, Vector2(1.7, 1.7))
+		_fireworks(Vector2(640, 280), (Time.get_ticks_msec() - int(R.fw0)) / 1000.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	else:
+		R.erase("fw0")
+	if not R.done:
+		_btn2(Rect2(553, 547, 175, 52), "두구두구…", "", false, "gray", 19)
+		return
+	var L := _roul_left()
+	if int(L.mx) <= 0:
+		_btn2(Rect2(563, 547, 155, 52), "받기", "take")
+	else:
+		var p := _roul_price()
+		var ok: bool = int(L.n) > 0 and S.gold >= p and (R.mode == "dais" or not _roul_pool().is_empty())
+		_btn2(Rect2(471, 547, 165, 52), "받기", "take")
+		_btn2(Rect2(644, 547, 165, 52), "리셋 %dG" % p, "roulre", ok, "blue", 19)
+		_t2(Vector2(812, 580), "%d/%d" % [int(L.n), int(L.mx)], 16, Color("ffd34d"), 60, HORIZONTAL_ALIGNMENT_CENTER)
+	if R.mode != "camp":
+		_x2(Vector2(325, 161), "pass")
+
+
+func _p2_groll() -> void:
+	var ev: Dictionary = S.event
+	var pool: Array = ev.pool
+	var at := int(Time.get_ticks_msec() / 900) % maxi(1, pool.size())
+	_p2_rbox("골드 칸이 나오면 낸 골드의 2배를 받아요", pool, at, 0.0, [], "")
+	var cost := Rules.groll_cost(D, S.stage, _plv())
+	var left := int(ev.left)
+	_btn2(Rect2(543, 549, 193, 48), "돌리기 %dG" % cost, "spin", left > 0 and S.gold >= cost)
+	_t2(Vector2(770, 579), "횟수 %d/%d" % [left, maxi(left, Rules.groll_spins(D, _plv()))], 16, Color("ffd34d"), 108, HORIZONTAL_ALIGNMENT_RIGHT)
+	_x2(Vector2(325, 163), "close")
+	_ib("leave", Vector2(757, 627), "leave")
+
+
+func _p2_end(title: String, sub: String) -> void:
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.62))
+	draw_texture_rect(_h("defeat_banner"), Rect2(479, 317, 323, 363), false)
+	draw_texture_rect(_h("defeat_sign"), Rect2(408, 200, 464, 144), false)
+	draw_texture_rect(_h("defeat_star"), Rect2(505, 104, 269, 125), false)
+	_t2(Vector2(408, 288), "패  배" if title == "패배" else title, 58, Color("f4efe2"), 464, HORIZONTAL_ALIGNMENT_CENTER)
+	_t2(Vector2(500, 396), sub, 19, Color("f4efe2"), 281, HORIZONTAL_ALIGNMENT_CENTER)
+	_btn2(Rect2(567, 435, 146, 51), "챕터로", "new")
+	if S.get("medalPaid") != null:
+		_t2(Vector2(500, 530), "훈장 +%d" % int(S.medalPaid), 19, Color("ffd34d"), 281, HORIZONTAL_ALIGNMENT_CENTER)
+		_t2(Vector2(500, 558), "가진 훈장 %d" % _prog().medals, 16, Color("e8d9b0"), 281, HORIZONTAL_ALIGNMENT_CENTER)
