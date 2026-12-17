@@ -53,8 +53,9 @@ func after(sec: float, fn: Callable) -> void:
 	later.append({"t": sec, "fn": fn})
 
 
-func shoot(from: Vector2, to: Vector2, col: Color, land: Callable) -> void:
-	shots.append({"from": from, "to": to, "t": 0.0, "dur": clampf(from.distance_to(to) / 900.0, 0.08, 0.3), "col": col, "land": land})
+## wait: 동작 그림의 쏘는 칸까지 기다렸다 출발
+func shoot(from: Vector2, to: Vector2, col: Color, land: Callable, wait := 0.0) -> void:
+	shots.append({"from": from, "to": to, "t": -wait, "dur": clampf(from.distance_to(to) / 900.0, 0.08, 0.3), "col": col, "land": land})
 
 
 func update(dt: float) -> void:
@@ -99,15 +100,18 @@ func _tex(name: String) -> Texture2D:
 
 
 ## off·z: 전장 좌표를 화면으로 옮기는 값 (1280x720 판 화면)
-func draw(ci: CanvasItem, font: Font, off := Vector2.ZERO, z := 1.0) -> void:
+## s: 그림 크기 배율 (자리는 1.2배로 벌어지지만 그림은 그대로)
+func draw(ci: CanvasItem, font: Font, off := Vector2.ZERO, z := 1.0, s_k := 1.0) -> void:
 	ci.draw_set_transform(off, 0, Vector2(z, z))
 	for d in dots:
 		var dc: Color = d.col
 		dc.a = clampf(d.t / d.max * 2.0, 0, 1)
 		ci.draw_rect(Rect2(d.pos.round() - Vector2(1.5, 1.5), Vector2(3, 3)), dc)
 	for s in shots:
+		if s.t < 0:
+			continue
 		var k: float = clampf(s.t / s.dur, 0, 1)
-		var p: Vector2 = s.from.lerp(s.to, k) + Vector2(0, -24 - sin(k * PI) * 18)
+		var p: Vector2 = s.from.lerp(s.to, k) + Vector2(0, -24 - sin(k * PI) * 18) * s_k
 		ci.draw_circle(p, 4, s.col)
 		ci.draw_circle(p, 2, Color.WHITE)
 	for f in list:
@@ -118,7 +122,7 @@ func draw(ci: CanvasItem, font: Font, off := Vector2.ZERO, z := 1.0) -> void:
 		var n := maxi(1, int(floor(float(sh.n) * float(sh.cut))))
 		var fr := mini(n - 1, int(floor(float(f.t) * float(sh.fps))))
 		var src := Rect2((fr % int(sh.cols)) * float(sh.w), (fr / int(sh.cols)) * float(sh.h), sh.w, sh.h)
-		var k := float(f.scale) * float(sh.k)
+		var k := float(f.scale) * float(sh.k) * s_k
 		var flip := -1.0 if f.flip else 1.0
 		ci.draw_set_transform(off + f.pos * z, 0, Vector2(flip, 1) * z)
 		ci.draw_texture_rect_region(t, Rect2(-float(sh.px) * k, -float(sh.py) * k, float(sh.w) * k, float(sh.h) * k), src)

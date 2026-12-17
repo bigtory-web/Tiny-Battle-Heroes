@@ -39,6 +39,7 @@ var log_i := 0             # 전투 기록에서 이미 그린 곳
 var ts_ult := {}           # 방금 쓴 보호막 궁극기 {uid, t}
 var hstop := {}            # 맞을 때 멈칫 uid -> {t, max, flash}
 var knocks := {}           # 넉백 미끄러짐 uid -> {dx, t}
+var motion := {}           # 동작 uid -> {atk, lunge, cast, lean, dust, dt}
 var brk := {}              # 보호막 방울 깨짐 uid -> 남은 초
 var had_sh := {}           # 지난 프레임에 보호막이 있었는지
 var pzones := []           # 바닥 효과 {k: ember/thorn, src, x, y, r, t0, dur}
@@ -1894,6 +1895,12 @@ func _bu(uid) -> BattleUnit:
 	return null
 
 
+func _mo(uid: int) -> Dictionary:
+	if not motion.has(uid):
+		motion[uid] = {"atk": 0.0, "lunge": 0.0, "cast": 0.0, "lean": 0.0, "dust": [], "dt": 0.0}
+	return motion[uid]
+
+
 func _bfoot(u: BattleUnit) -> Vector2:
 	return Vector2(u.x, u.y + OFF + FOOT + FY)
 
@@ -1920,11 +1927,11 @@ func _battle_fx() -> void:
 				var mag := JS.truthy(ev.get("mag"))
 				var bp := _bfoot(b)
 				if JS.truthy(ev.get("burn")):
-					fx.pop(bp + Vector2(0, -48), str(amt), Color("ffd04a"), 13)
+					fx.pop(bp + Vector2(0, -48) / 1.2, str(amt), Color("ffd04a"), 13)
 					continue
 				var zsrc := pzones.filter(func(z): return int(z.src) == a.uid)
 				if not zsrc.is_empty():   # 바닥 효과 피해: 화살·베기 없이 숫자만
-					fx.pop(bp + Vector2(0, -56), str(amt), Color("ff9a3a") if zsrc[0].k == "ember" else Color("8ee06a"), 16, 0.85)
+					fx.pop(bp + Vector2(0, -56) / 1.2, str(amt), Color("ff9a3a") if zsrc[0].k == "ember" else Color("8ee06a"), 16, 0.85)
 					_hit_stop(b.uid, 0.09, 0.6)
 					continue
 				var ck := "%d>%d" % [a.uid, b.uid]
@@ -1948,19 +1955,25 @@ func _battle_fx() -> void:
 					_hit_stop(buid, 0.18 if crit else 0.13, 1.0)   # 맞은 쪽 멈칫+번쩍
 					if melee:
 						_hit_stop(auid, 0.07, 0.0)                  # 근접 공격자도 짧게 멈칫
-					_combo_pop(cg, cn, amt, bp + Vector2(0, -56), txt, col, size, crit)
+					_combo_pop(cg, cn, amt, bp + Vector2(0, -56) / 1.2, txt, col, size, crit)
+				_mo(auid).atk = 0.4
 				if a.range == "melee":
+					_mo(auid).lunge = 0.18
 					sfx.play("slash", -6.0)
 					fx.play("slash", bp, 1.0, a.x > b.x, 1.4)
 					land.call()
 				else:
 					sfx.play("shoot", -8.0)
-					fx.shoot(_bfoot(a), bp, ELC.get(str(a.el), Color("ffd34d")), land)
+					var shot := str(a.h.get("shot", ""))
+					var wait := 0.0
+					if _tex("res://assets/heroes/%s_anim.png" % a.id) != null:
+						wait = 0.2 if shot in ["arrow", "firearrow", "bullet"] else 0.1
+					fx.shoot(_bfoot(a), bp, ELC.get(str(a.el), Color("ffd34d")), land, wait)
 			"heal":
 				var hu := _bu(ev.get("to"))
 				if hu and int(JS.num(ev.get("amt"))) > 0:
 					sfx.play("heal", -8.0)
-					fx.pop(_bfoot(hu) + Vector2(0, -60), "+%d" % int(JS.num(ev.amt)), Color("7fe08a"), 14)
+					fx.pop(_bfoot(hu) + Vector2(0, -60) / 1.2, "+%d" % int(JS.num(ev.amt)), Color("7fe08a"), 14)
 			"shield":
 				var su := _bu(ev.get("to"))
 				if su and not ts_ult.is_empty() and ev.get("from") == ts_ult.uid and is_equal_approx(float(ev.t), float(ts_ult.t)):
@@ -2010,20 +2023,22 @@ func _battle_fx() -> void:
 				var eu := _bu(ev.get("uid"))
 				if eu:
 					fx.play("poof", _bfoot(eu), 1.4)
-					fx.pop(_bfoot(eu) + Vector2(0, -66), "펑!", Color("d8d2c4"), 15)
+					fx.pop(_bfoot(eu) + Vector2(0, -66) / 1.2, "펑!", Color("d8d2c4"), 15)
 			"crystalOff":
 				var cu := _bu(ev.get("uid"))
 				if cu:
 					fx.play("poof", _bfoot(cu), 0.9)
-					fx.pop(_bfoot(cu) + Vector2(0, -72), "수정 꺼짐", Color("b9b4c6"), 14, 1.1)
+					fx.pop(_bfoot(cu) + Vector2(0, -72) / 1.2, "수정 꺼짐", Color("b9b4c6"), 14, 1.1)
 			"ult":
 				var u := _bu(ev.get("uid"))
 				if u == null:
 					continue
 				var uk := str(ev.get("ult", ""))
 				_hit_stop(u.uid, 0.11, 0.3)
+				_mo(u.uid).atk = 0.4
+				_mo(u.uid).cast = 0.32
 				sfx.play("ult", -3.0)
-				fx.pop(_bfoot(u) + Vector2(0, -80), str(JS.g(u.h, "ult", {}).get("name", "")) if u.h.get("ult") is Dictionary else "", Color("ffe27a"), 13, 1.0)
+				fx.pop(_bfoot(u) + Vector2(0, -80) / 1.2, str(JS.g(u.h, "ult", {}).get("name", "")) if u.h.get("ult") is Dictionary else "", Color("ffe27a"), 13, 1.0)
 				if uk == "teamShield":
 					ts_ult = {"uid": u.uid, "t": ev.t}
 				elif uk == "healAll":
@@ -2057,6 +2072,7 @@ func _fx_reset() -> void:
 	fx.clear()
 	hstop = {}
 	knocks = {}
+	motion = {}
 	brk = {}
 	had_sh = {}
 	pzones = []
@@ -2071,6 +2087,21 @@ func _fx_tick(el: float) -> void:
 	for k in brk.keys():
 		brk[k] = float(brk[k]) - el
 	for u in battle.A + battle.E:
+		var M := _mo(u.uid)
+		var hs = hstop.get(u.uid)
+		if hs == null or float(hs.t) <= 0:
+			M.lunge = float(M.lunge) - el
+		M.atk = float(M.atk) - el
+		M.cast = float(M.cast) - el
+		var mv: bool = u.moving and u.alive
+		M.lean = clampf(float(M.lean) + el * (9.0 if mv else -9.0), 0.0, 1.0)
+		M.dt = float(M.dt) - el
+		for d in M.dust:
+			d.t = float(d.t) - el
+		M.dust = M.dust.filter(func(d): return d.t > 0)
+		if mv and float(M.dt) <= 0:
+			M.dt = 0.05
+			M.dust.append({"p": (BT + _bfoot(u) * BK) + Vector2(-u.face * (8 + randf() * 11), -1 - randf() * 4), "t": 0.38, "vy": -13 - randf() * 11})
 		var has: bool = u.shield > 1 and u.alive
 		if had_sh.get(u.uid, false) and not has and u.alive:
 			brk[u.uid] = 0.24   # 보호막이 깨지는 4장
@@ -2542,7 +2573,7 @@ func _p2_board(dragging: bool) -> void:
 		_spr2(x.id, x.foot, x.flip, x.g, x.sz)
 	if _ev_stage():
 		_draw_npc()
-	fx.draw(self, font, BT, BK)
+	fx.draw(self, font, BT, BK, 1.0 / 1.2)
 	_p2_front()
 	for x in list:
 		_feet_bar(x.foot, not x.flip)
@@ -2563,6 +2594,44 @@ func _p2_board(dragging: bool) -> void:
 
 func _p2_front() -> void:
 	draw_texture_rect(_h("fg%d" % clampi(int(S.ch), 1, 3)), Rect2(130, 563, 1020, 113), false)
+
+
+## 전투 캐릭터 한 명: 동작 시트가 있으면 그 칸을, 움직일 땐 발밑 기준으로 앞으로 숙여서
+func _unit_sprite(u: BattleUnit, sid: String, foot: Vector2, dir: float, sz: float, grade: int, hs) -> void:
+	var M := _mo(u.uid)
+	var name := sid
+	var src := Rect2()
+	var ms := Time.get_ticks_msec()
+	var an := _tex("res://assets/heroes/%s_anim.png" % sid)
+	if an:
+		name = sid + "_anim"
+		var atk := float(M.atk)
+		var fr: int = 4 + mini(3, int((0.4 - atk) / 0.1)) if atk > 0 else int(ms / (85.0 if u.moving else 180.0) + u.uid) % 4
+		if u.moving and atk <= 0 and _tex("res://assets/heroes/%s_walk.png" % sid):
+			name = sid + "_walk"
+		src = Rect2(fr * 64, 0, 64, 64)
+	var t := _tex("res://assets/heroes/%s.png" % name)
+	if t == null:
+		return
+	if not an:
+		src = Rect2(Vector2.ZERO, t.get_size())
+	_hero_white(name, Vector2.ZERO, false, 0.0)
+	var w: Texture2D = wsil.get("res://assets/heroes/%s.png" % name)
+	var a := 0.4 if u.stealth > 0 else 1.0
+	draw_set_transform_matrix(Transform2D(Vector2(dir, 0), Vector2(-0.07 * float(M.lean) * dir, 1), foot))
+	var r := Rect2(-sz / 2, -sz + 3, sz, sz)
+	if w and grade > 0:
+		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			draw_texture_rect_region(w, Rect2(r.position + d, r.size), src, Color(GRADE_COL[grade - 1], 0.75 * a))
+	draw_texture_rect_region(t, r, src, Color(1, 1, 1, a))
+	if w:
+		if u.chill > 0:
+			draw_texture_rect_region(w, r, src, Color(Color("6fc3ff"), 0.45 * a))
+		if u.stone > 0:
+			draw_texture_rect_region(w, r, src, Color(Color("8d8a92"), 0.8 * a))
+		if hs != null and float(hs.flash) > 0:
+			draw_texture_rect_region(w, r, src, Color(1, 1, 1, float(hs.flash) * minf(1.0, 1.6 * float(hs.t) / float(hs.max))))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
 func _p2_battle() -> void:
@@ -2595,18 +2664,27 @@ func _p2_battle() -> void:
 				if int(e.slot) == u.slot:
 					sid = _eid(e)
 					mob = JS.truthy(e.get("mob"))
+		var M := _mo(u.uid)
+		var dir := -1.0 if u.face < 0 else 1.0
 		var sz := 115.0 if u.boss else 77.0
+		if float(M.cast) > 0:
+			sz *= 1.0 + 0.28 * sin(PI * (1.0 - float(M.cast) / 0.32))
+		if float(M.lunge) > 0:
+			foot.x += roundf(dir * sin((1.0 - float(M.lunge) / 0.18) * PI) * 21)
+		if u.stun > 0 and not stop:
+			foot.x += roundf(sin(Time.get_ticks_msec() / 110.0) * 5)
 		draw_set_transform(foot, 0, Vector2(1, 0.24))
 		draw_circle(Vector2.ZERO, sz * 0.34, Color(0, 0, 0, 0.4))
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		_spr2(sid, foot, flip, 0 if mob else clampi(u.grade, 1, 4), sz)
-		if stop and float(hs.flash) > 0:
-			var w: Texture2D = wsil.get("res://assets/heroes/%s.png" % sid)
-			if w:
-				var r := Rect2(foot.x - sz / 2, foot.y - sz + 3, sz, sz)
-				if flip:
-					r.size.x = -sz
-				draw_texture_rect(w, r, false, Color(1, 1, 1, float(hs.flash) * minf(1.0, 1.6 * float(hs.t) / float(hs.max))))
+		for d in M.dust:
+			var dk: float = float(d.t) / 0.38
+			draw_circle(d.p + Vector2(0, float(d.vy) * (1 - dk) * 0.08), 7 + (1 - dk) * 11, Color(0.92, 0.87, 0.77, 0.2 * dk))
+		if u.moving:
+			for li in 2:
+				var ly := foot.y - sz * (0.34 if li == 0 else 0.58)
+				var lx := foot.x - dir * (sz * 0.22 + sin(Time.get_ticks_msec() / 60.0 + u.uid + li * 2) * 3)
+				draw_polyline_colors(PackedVector2Array([Vector2(lx, ly), Vector2(lx - dir * (29 if li == 0 else 21), ly)]), PackedColorArray([Color(1, 1, 1, 0.42), Color(1, 1, 1, 0)]), 3.0)
+		_unit_sprite(u, sid, foot, dir, sz, 0 if mob else clampi(u.grade, 1, 4), hs if stop else null)
 		if (u.shield > 1 and u.alive) or float(brk.get(u.uid, 0.0)) > 0:
 			draw_set_transform(BT, 0, Vector2(BK, BK))
 			_draw_bubble(u, of)
@@ -2620,7 +2698,7 @@ func _p2_battle() -> void:
 	draw_set_transform(BT, 0, Vector2(BK, BK))
 	_draw_embers()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	fx.draw(self, font, BT, BK)
+	fx.draw(self, font, BT, BK, 1.0 / 1.2)
 
 
 ## 전투 중 영웅별 피해량 (HTML판 DPS 창)
