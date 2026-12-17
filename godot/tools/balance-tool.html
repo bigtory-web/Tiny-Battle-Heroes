@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>타이니 배틀 히어로즈 밸런스 툴</title>
+<style>
+  /* 모험가 길드 balance-tool.html 모양을 그대로 씀 */
+  :root {
+    --bg: #0c0e14; --card: #141822; --sec: #1c2130; --sec2: #23293c; --border: #2a3146;
+    --fg: #edf0f7; --muted: #8b97b0; --pri: #5b86ff; --pri-fg: #fff;
+    --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.45 "Malgun Gothic", system-ui, sans-serif; }
+  button, input, select { font-family: inherit; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 14px 14px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .mono, .num, .kpi-val { font-variant-numeric: tabular-nums; }
+  .brand { font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; gap: 7px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pri); }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sec-title { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+  .sec-title::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: var(--pri); }
+  .sub-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--sec); border: 1px solid var(--border); }
+  .tag.ok { color: var(--ok); border-color: rgba(34,197,94,.4); }
+  .tag.warn { color: var(--warn); border-color: rgba(245,158,11,.4); }
+  .tag.err { color: var(--err); border-color: rgba(239,68,68,.45); }
+  .btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--sec); color: var(--fg); font-size: 12px; cursor: pointer; }
+  .btn:hover { background: var(--sec2); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.active { background: var(--pri); color: var(--pri-fg); border-color: var(--pri); font-weight: 600; }
+  .btn.run { background: var(--pri); color: var(--pri-fg); border-color: var(--pri); font-weight: 700; padding: 5px 12px; }
+  .grp { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  select, input[type="text"], input[type="number"] { background: var(--sec); border: 1px solid var(--border); color: var(--fg); border-radius: 6px; padding: 5px 9px; font-size: 12px; }
+  input[type="number"] { width: 80px; }
+  .run-drawer { margin-top: 10px; padding: 12px; background: var(--sec); border: 1px solid var(--border); border-radius: 8px; display: none; }
+  .run-drawer.open { display: block; }
+  .cond-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+  .cond-item { background: var(--card); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+  .cond-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--sec); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; border-top: 3px solid var(--pri); }
+  .kpi-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .kpi-val { font-size: 21px; font-weight: 800; margin: 2px 0; }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+  .up { color: var(--ok); font-size: 11px; font-weight: 700; }
+  .dn { color: var(--err); font-size: 11px; font-weight: 700; }
+  .alerts { display: flex; flex-direction: column; gap: 5px; }
+  .alert { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border-radius: 7px; font-size: 12px; background: rgba(245,158,11,.09); border: 1px solid rgba(245,158,11,.38); }
+  .alert.err { background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.42); }
+  .alert.ok { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.35); }
+  .alert-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(245,158,11,.22); color: var(--warn); flex-shrink: 0; }
+  .alert.err .alert-badge { background: rgba(239,68,68,.24); color: var(--err); }
+  .alert.ok .alert-badge { background: rgba(34,197,94,.22); color: var(--ok); }
+  .t-wrap { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { font-size: 11px; color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--card); }
+  tr.total td { font-weight: 700; background: var(--sec); }
+  .num { text-align: right; }
+  .tabs { display: flex; gap: 5px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs .btn { padding: 6px 12px; }
+  .chart { width: 100%; height: 220px; }
+  .chart svg { width: 100%; height: 100%; display: block; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+  .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+  .prog-bar { background: rgba(91,134,255,.12); border: 1px solid var(--pri); border-radius: 7px; padding: 8px 11px; margin-top: 8px; display: none; }
+  .empty-state { text-align: center; padding: 36px 16px; color: var(--muted); }
+  .ai-card { background: var(--sec); border: 1px solid var(--border); border-left: 3px solid var(--pri); border-radius: 8px; padding: 11px 13px; display: flex; flex-direction: column; gap: 5px; }
+  .ai-card.ok { border-left-color: var(--ok); }
+  .ai-card.warn { border-left-color: var(--warn); }
+  .ai-card.err { border-left-color: var(--err); }
+  .ai-action { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+  .st-tip { border-bottom: 1px dotted var(--muted); cursor: help; }
+  #hoverCard { position: fixed; z-index: 9999; pointer-events: none; display: none; min-width: 240px; max-width: 320px; padding: 12px 14px;
+    background: #161b26; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.55); font-size: 13px; line-height: 1.5; }
+  #hoverCard .h { font-size: 14px; font-weight: 800; padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid var(--border); }
+  #hoverCard ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: #cbd5e1; font-size: 12.5px; }
+  #hoverCard li::before { content: '• '; color: var(--pri); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="box" style="padding:11px 14px;">
+    <div class="between">
+      <div class="row">
+        <span class="brand"><span class="brand-dot"></span>타이니 밸런스 툴</span>
+        <select id="runSelect" onchange="onSelectChange()" title="보고 있는 판"></select>
+        <span class="muted">vs</span>
+        <select id="baseSelect" onchange="onSelectChange()" title="비교할 이전 판"></select>
+        <span class="muted" id="condMeta"></span>
+      </div>
+      <button class="btn run" onclick="toggleDrawer()">+ 실행</button>
+    </div>
+    <div class="run-drawer" id="runDrawer">
+      <div class="between" style="margin-bottom:8px;">
+        <strong style="font-size:12px;">새 테스트 조건 <span class="muted">(봇 성향: <span class="st-tip" data-tip="spender">적극 투자</span>)</span></strong>
+        <div class="row">
+          <input type="text" id="memoInput" placeholder="메모 (선택)" style="width:200px;" />
+          <button class="btn run" id="btnRun" onclick="startTest()">▶ 실행</button>
+        </div>
+      </div>
+      <div class="cond-grid">
+        <div class="cond-item"><div class="cond-label">챕터</div><select id="fC"></select></div>
+        <div class="cond-item"><div class="cond-label">난이도</div>
+          <div class="grp" id="fT">
+            <button class="btn active" data-v="easy" onclick="pickT(this)">쉬움</button>
+            <button class="btn" data-v="normal" onclick="pickT(this)">보통</button>
+            <button class="btn" data-v="hard" onclick="pickT(this)">어려움</button>
+          </div>
+        </div>
+        <div class="cond-item"><div class="cond-label">시드 (예: 1-5, 1,3,7)</div><input type="text" id="fSeeds" value="1-5" style="width:120px;" /></div>
+        <div class="cond-item"><div class="cond-label">봇 최대 시간(게임 속 시간)</div><input type="number" id="fHours" value="2" min="0.1" max="48" step="0.5" /> 시간</div>
+      </div>
+    </div>
+    <div class="prog-bar" id="progBar">
+      <div class="between"><strong id="progTitle">실행 중...</strong><span class="mono muted" id="progTime"></span></div>
+    </div>
+  </div>
+
+  <div id="emptyBox" class="box empty-state" style="display:none;">저장된 기록이 없습니다. 오른쪽 위 <strong>+ 실행</strong>을 눌러 시작하세요.</div>
+
+  <div id="mainContent" style="display:none;flex-direction:column;gap:12px;">
+    <div class="box">
+      <div class="sec-head"><h2 class="sec-title">요약 <span class="muted">(시드 한 판 평균)</span></h2><span class="muted" id="compareNote"></span></div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="alerts" id="alertList"></div>
+    </div>
+
+    <div class="box">
+      <div class="tabs">
+        <button class="btn active" onclick="switchTab('ai', this)">AI 분석</button>
+        <button class="btn" onclick="switchTab('money', this)">수입 · 지출</button>
+        <button class="btn" onclick="switchTab('stage', this)">스테이지</button>
+        <button class="btn" onclick="switchTab('seed', this)">시드별</button>
+        <button class="btn" onclick="switchTab('raw', this)">원본</button>
+      </div>
+
+      <div id="tab-ai">
+        <div class="between" style="margin-bottom:10px;">
+          <strong>지금 상태 요약</strong>
+          <div class="row"><span class="muted" id="copyStatus"></span><button class="btn run" onclick="copyAiPrompt()">AI 질문용 요약 복사</button></div>
+        </div>
+        <div id="aiList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <div id="tab-money" style="display:none;">
+        <div class="between" style="margin-bottom:8px;">
+          <span class="muted">스테이지별 · 시드 한 판 평균 · 1-1로 돌아간 뒤 다시 깬 것까지 합침</span>
+          <div class="grp">
+            <button class="btn active" id="btnFlowIn" onclick="setFlow('in')">수입</button>
+            <button class="btn" id="btnFlowOut" onclick="setFlow('out')">지출</button>
+          </div>
+        </div>
+        <div class="sub-panel">
+          <div class="legend" id="flowLegend"></div>
+          <div class="chart" id="stackChart"></div>
+        </div>
+        <div class="t-wrap" style="margin-top:12px;">
+          <table><thead><tr><th>항목</th><th class="num">골드</th><th class="num">비중</th><th class="num">비교 판 대비</th></tr></thead><tbody id="flowBody"></tbody></table>
+        </div>
+      </div>
+
+      <div id="tab-stage" style="display:none;">
+        <div class="t-wrap" style="max-height:520px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>스테이지</th><th class="num">기록 줄</th><th class="num">첫 도전 승률</th><th class="num">평균 도전</th><th class="num">힘 비율(내/적)</th><th class="num">이겼을 때 남은 체력</th><th class="num">플레이어 레벨</th></tr></thead>
+            <tbody id="stageBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-seed" style="display:none;">
+        <div class="t-wrap">
+          <table>
+            <thead><tr><th>시드</th><th class="num">깬 스테이지</th><th class="num">1-1로</th><th class="num">첫 판 최고</th><th class="num">끝 골드</th><th class="num">수입</th><th class="num">지출</th><th class="num">플레이어 레벨</th><th class="num">최다 도전</th><th>기록</th></tr></thead>
+            <tbody id="seedBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-raw" style="display:none;">
+        <div class="row" style="margin-bottom:8px;"><span class="muted">시드</span><select id="rawSeed" onchange="renderRaw()"></select></div>
+        <div class="t-wrap" style="max-height:520px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>판</th><th>스테이지</th><th class="num">도전</th><th class="num">첫 도전</th><th class="num">수입</th><th class="num">지출</th><th class="num">잔고(최저)</th><th class="num">힘(내/적)</th><th class="num">레벨</th><th class="num">체력</th><th>갈래</th><th>사건</th></tr></thead>
+            <tbody id="rawBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f87171', '#38bdf8', '#fb923c', '#a3e635', '#f472b6', '#94a3b8', '#2dd4bf', '#e879f9'];
+const STYLE_DESC = { spender: ['지금 봇 그대로(bot.gd)', '이기면 상점에서 살 수 있는 것부터 바로 삼', '살 게 없으면 방치 보상을 기다림'] };
+let LB = { chapters: {}, events: {}, sources: {}, diffs: {}, styles: {} };
+let savedList = [], curData = null, baseData = null, flowMode = 'in', pollTimer = null;
+const state = { t: 'easy' };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => n == null ? '-' : Number(n).toLocaleString();
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const srcKo = k => LB.sources[k] || k;
+const evKo = k => LB.events[k] || k;
+const fmtDate = id => `${id.slice(4, 6)}/${id.slice(6, 8)} ${id.slice(9, 11)}:${id.slice(11, 13)}`;
+const condTxt = c => `${c.c}장 ${LB.chapters[c.c] || ''} · ${LB.diffs[c.t] || c.t} · 시드 ${c.seeds.length}개 · ${c.hours}시간`;
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || '요청 실패');
+  return j;
+}
+function toggleDrawer(force) { document.getElementById('runDrawer').classList.toggle('open', force); }
+function pickT(btn) { state.t = btn.dataset.v; document.querySelectorAll('#fT .btn').forEach(b => b.classList.toggle('active', b === btn)); }
+function switchTab(id, btn) {
+  for (const t of ['ai', 'money', 'stage', 'seed', 'raw']) document.getElementById('tab-' + t).style.display = t === id ? '' : 'none';
+  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.toggle('active', b === btn));
+}
+function setFlow(m) {
+  flowMode = m;
+  document.getElementById('btnFlowIn').classList.toggle('active', m === 'in');
+  document.getElementById('btnFlowOut').classList.toggle('active', m === 'out');
+  renderFlow();
+}
+
+async function loadList(selectId = null) {
+  savedList = (await api('/api/runs')).runs;
+  const empty = !savedList.length;
+  document.getElementById('emptyBox').style.display = empty ? '' : 'none';
+  document.getElementById('mainContent').style.display = empty ? 'none' : 'flex';
+  if (empty) { renderSelectors(); toggleDrawer(true); return; }
+  const cur = selectId || (curData && savedList.some(r => r.id === curData.id) ? curData.id : savedList[0].id);
+  // 비교 판: 고른 것 그대로, 없으면 같은 조건의 바로 앞 판
+  let base = baseData && baseData.id !== cur ? baseData.id : null;
+  if (!base) {
+    const c = savedList.find(r => r.id === cur).cond;
+    const prev = savedList.find(r => r.id < cur && r.cond.c === c.c && r.cond.t === c.t && r.cond.hours === c.hours && String(r.cond.seeds) === String(c.seeds));
+    base = prev ? prev.id : null;
+  }
+  await selectRuns(cur, base);
+}
+async function onSelectChange() {
+  const cur = document.getElementById('runSelect').value;
+  let base = document.getElementById('baseSelect').value || null;
+  if (base === cur) base = null;
+  if (cur) await selectRuns(cur, base);
+}
+async function selectRuns(curId, baseId) {
+  curData = await api('/api/runs/' + curId);
+  baseData = baseId ? await api('/api/runs/' + baseId) : null;
+  renderSelectors();
+  renderAll();
+}
+function renderSelectors() {
+  const opt = (r, sel) => `<option value="${r.id}" ${sel ? 'selected' : ''}>${fmtDate(r.id)} · ${esc(r.cond.c)}장 ${esc(LB.diffs[r.cond.t] || r.cond.t)}${r.memo ? ' · ' + esc(r.memo) : ''}</option>`;
+  document.getElementById('runSelect').innerHTML = savedList.length ? savedList.map(r => opt(r, curData && r.id === curData.id)).join('') : '<option value="">기록 없음</option>';
+  document.getElementById('baseSelect').innerHTML = '<option value="">비교 안 함</option>' + savedList.filter(r => !curData || r.id !== curData.id).map(r => opt(r, baseData && r.id === baseData.id)).join('');
+}
+
+// ───── 묶음 수치 ─────
+function summary(d) {
+  const R = d.runs, m = k => avg(R.map(r => r.metrics[k] || 0));
+  const inT = m('inTotal'), outT = m('outTotal');
+  return {
+    cleared: m('cleared'), firstBest: m('firstBest'), resets: avg(R.map(r => r.resets.length)), gold: m('gold'),
+    inT, outT, rate: inT ? outT / inT * 100 : 0, maxTries: Math.max(0, ...R.map(r => r.metrics.maxTries)), total: R[0] && R[0].metrics.total
+  };
+}
+function flowTotals(d, side) {
+  const o = {};
+  for (const r of d.runs) for (const [k, v] of Object.entries(side === 'in' ? r.metrics.inBy : r.metrics.outBy)) o[k] = (o[k] || 0) + v / d.runs.length;
+  return o;
+}
+function deltaHtml(now, prev, digits = 1, lowerBetter = false, suffix = '') {
+  if (now == null || prev == null) return '';
+  const diff = Math.round((now - prev) * 10 ** digits) / 10 ** digits;
+  if (diff === 0) return '';
+  return ` <span class="${(lowerBetter ? diff < 0 : diff > 0) ? 'up' : 'dn'}">(${diff > 0 ? '+' : ''}${diff}${suffix})</span>`;
+}
+function sameCond(a, b) { return a.c === b.c && a.t === b.t && a.hours === b.hours && String(a.seeds) === String(b.seeds); }
+
+function renderAll() {
+  const c = curData.cond;
+  document.getElementById('condMeta').innerHTML = `${esc(condTxt(c))} · <span class="st-tip" data-tip="${esc(c.style)}">${esc(LB.styles[c.style] || c.style)}</span>`;
+  document.getElementById('compareNote').textContent = baseData ? `${fmtDate(baseData.id)} 대비` + (sameCond(c, baseData.cond) ? '' : ' (조건 다름: 참고만)') : '';
+  const s = summary(curData), b = baseData ? summary(baseData) : null;
+  const kpi = (lbl, v, bv, sub, digits = 1, lowerBetter = false, unit = '') =>
+    `<div class="kpi"><div class="kpi-lbl">${lbl}</div><div class="kpi-val">${fmt(Math.round(v * 10 ** digits) / 10 ** digits)}${unit}${b ? deltaHtml(v, bv, digits, lowerBetter) : ''}</div><div class="kpi-sub">${sub}</div></div>`;
+  document.getElementById('kpiGrid').innerHTML = [
+    kpi('깬 스테이지', s.cleared, b && b.cleared, `전체 ${s.total ?? '-'}`),
+    kpi('첫 판 최고', s.firstBest, b && b.firstBest, '1-1로 돌아가기 전'),
+    kpi('1-1로 돌아감', s.resets, b && b.resets, '체력 0', 1, true, '번'),
+    kpi('끝 골드', s.gold, b && b.gold, 'G', 0),
+    kpi('총수입', s.inT, b && b.inT, 'G', 0),
+    kpi('총지출', s.outT, b && b.outT, 'G', 0),
+    kpi('지출률', s.rate, b && b.rate, '지출 ÷ 수입', 0, false, '%'),
+    kpi('최다 도전', s.maxTries, b && b.maxTries, `같은 스테이지 (기준 ${curData.thresholds.stallTries}번)`, 0, true, '번')
+  ].join('');
+  const badge = { err: '위험', warn: '주의', ok: '양호' };
+  document.getElementById('alertList').innerHTML = (curData.alerts.length ? curData.alerts : [{ level: 'ok', title: '경고 없음', text: '기준(임시)에 걸린 것이 없습니다.' }])
+    .map(a => `<div class="alert ${a.level}"><span class="alert-badge">${badge[a.level] || ''} ${esc(a.title)}</span><span>${esc(a.text)}</span></div>`).join('')
+    + `<div class="muted">경고 기준은 임시값입니다(balance-tool.js 맨 위 TH). 성향 역전 경고는 봇 성향이 2개 이상일 때 켜집니다.</div>`;
+  renderAi(); renderFlow(); renderStages(); renderSeeds();
+  document.getElementById('rawSeed').innerHTML = curData.runs.map(r => `<option value="${r.seed}">${r.seed}</option>`).join('');
+  renderRaw();
+}
+
+function renderAi() {
+  const cls = { ok: 'ok', warn: 'warn', err: 'err' };
+  const items = [...curData.alerts.map(a => ({ level: a.level, topic: a.title, finding: a.text })), ...curData.analysis];
+  document.getElementById('aiList').innerHTML = items.map(it => `
+    <div class="ai-card ${cls[it.level] || ''}"><div class="between"><strong>${esc(it.topic)}</strong><span class="tag ${cls[it.level] || ''}">${{ ok: '양호', warn: '볼 곳', err: '먼저 볼 곳' }[it.level] || '참고'}</span></div>
+    <div class="muted">${esc(it.finding)}</div>${it.action ? `<div class="ai-action">${esc(it.action)}</div>` : ''}</div>`).join('');
+}
+
+function renderFlow() {
+  const keys = [...new Set(curData.runs.flatMap(r => Object.keys(flowMode === 'in' ? r.metrics.inBy : r.metrics.outBy)))];
+  const tot = flowTotals(curData, flowMode), btot = baseData ? flowTotals(baseData, flowMode) : null;
+  keys.sort((a, b) => (tot[b] || 0) - (tot[a] || 0));
+  const col = k => PALETTE[keys.indexOf(k) % PALETTE.length];
+  document.getElementById('flowLegend').innerHTML = keys.map(k => `<span><span class="sw" style="background:${col(k)}"></span>${esc(srcKo(k))}</span>`).join('');
+  // 스택 막대: 스테이지별
+  const T = curData.table, el = document.getElementById('stackChart');
+  const val = (t, k) => { const v = t.ex[k] || 0; return flowMode === 'in' ? Math.max(0, v) : Math.max(0, -v); };
+  const sums = T.map(t => keys.reduce((s, k) => s + val(t, k), 0));
+  const maxV = Math.max(10, ...sums);
+  if (!T.length) { el.innerHTML = '<div class="empty-state">데이터 없음</div>'; return; }
+  const W = 960, H = 215, pL = 46, pR = 10, pT = 14, pB = 20, bw = (W - pL - pR) / T.length * 0.7;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = pT + (H - pT - pB) * i / 4;
+    svg += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="var(--border)"/><text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(maxV * (1 - i / 4))}</text>`;
+  }
+  T.forEach((t, i) => {
+    const cx = pL + (W - pL - pR) * (i + 0.5) / T.length;
+    let y = H - pB;
+    for (const k of keys) {
+      const v = val(t, k); if (!v) continue;
+      const h = v / maxV * (H - pT - pB); y -= h;
+      svg += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${col(k)}"><title>${esc(t.name)} ${esc(srcKo(k))}: ${v}G</title></rect>`;
+    }
+    if (T.length <= 30 || i % 5 === 0) svg += `<text x="${cx}" y="${H - 5}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(t.name)}</text>`;
+  });
+  el.innerHTML = svg + '</svg>';
+  const all = keys.reduce((s, k) => s + (tot[k] || 0), 0);
+  const ball = btot ? Object.values(btot).reduce((a, b) => a + b, 0) : null;
+  document.getElementById('flowBody').innerHTML =
+    `<tr class="total"><td>합계</td><td class="num">${fmt(Math.round(all))}</td><td class="num">100%</td><td class="num">${btot ? deltaHtml(all, ball, 0, flowMode === 'out') : ''}</td></tr>` +
+    keys.map(k => `<tr><td><span class="sw" style="background:${col(k)}"></span>${esc(srcKo(k))}</td><td class="num">${fmt(Math.round(tot[k]))}</td><td class="num">${all ? Math.round(tot[k] / all * 100) : 0}%</td><td class="num">${btot ? deltaHtml(tot[k], btot[k] || 0, 0, flowMode === 'out') : ''}</td></tr>`).join('');
+}
+
+function renderStages() {
+  const B = baseData ? Object.fromEntries(baseData.table.map(t => [t.n, t])) : {};
+  document.getElementById('stageBody').innerHTML = curData.table.map(t => {
+    const b = B[t.n];
+    return `<tr><td>${esc(t.name)}</td><td class="num">${t.lines}</td>
+      <td class="num">${t.firstWin == null ? '-' : t.firstWin + '%'}${b ? deltaHtml(t.firstWin, b.firstWin, 0, false, '%p') : ''}</td>
+      <td class="num">${t.tries ?? '-'}${b ? deltaHtml(t.tries, b.tries, 1, true) : ''}</td>
+      <td class="num">${t.ratio ?? '-'}${b ? deltaHtml(t.ratio, b.ratio, 2) : ''}</td>
+      <td class="num">${t.hp == null ? '-' : t.hp + '%'}</td><td class="num">${t.plv}</td></tr>`;
+  }).join('');
+}
+
+function renderSeeds() {
+  const B = baseData ? Object.fromEntries(baseData.runs.map(r => [r.seed, r])) : {};
+  document.getElementById('seedBody').innerHTML = curData.runs.map(r => {
+    const m = r.metrics, b = B[r.seed] && B[r.seed].metrics;
+    return `<tr><td>${r.seed}</td><td class="num">${m.cleared ?? '-'}/${m.total ?? '-'}${b ? deltaHtml(m.cleared, b.cleared, 0) : ''}</td>
+      <td class="num">${r.resets.length}${b ? deltaHtml(r.resets.length, B[r.seed].resets.length, 0, true) : ''}</td><td class="num">${m.firstBest ?? '-'}</td>
+      <td class="num">${fmt(m.gold)}</td><td class="num">${fmt(m.inTotal)}</td><td class="num">${fmt(m.outTotal)}</td><td class="num">${m.plv ?? '-'}</td><td class="num">${m.maxTries}</td>
+      <td>${r.errors.length ? '<span class="tag err">오류</span>' : !r.end ? '<span class="tag err">미완료</span>' : r.chainOk ? '<span class="tag ok">맞음</span>' : '<span class="tag err">안 맞음</span>'}</td></tr>`;
+  }).join('');
+}
+
+function renderRaw() {
+  const r = curData.runs.find(x => String(x.seed) === document.getElementById('rawSeed').value) || curData.runs[0];
+  if (!r) return;
+  const rows = [];
+  let ri = 0;
+  for (const s of r.stages) {
+    rows.push(`<tr><td>${s.run + 1}</td><td>${esc(s.name || s.n)}${s.boss ? ' <span class="tag warn">보스</span>' : ''}</td><td class="num">${s.tries}</td><td class="num">${s.first == null ? '-' : s.first ? '승' : '패'}</td>
+      <td class="num">${fmt(s.in)}</td><td class="num">${fmt(s.out)}</td><td class="num">${fmt(s.wallet)} (${fmt(s.lo)})</td><td class="num">${fmt(s.myPow)}/${fmt(s.foePow)}</td><td class="num">${s.plv}</td><td class="num">${s.life ?? '-'}</td>
+      <td class="muted">${Object.entries(s.ex).map(([k, v]) => `${esc(srcKo(k))} ${v > 0 ? '+' : ''}${v}`).join(', ')}</td><td>${s.ev.map(e => esc(evKo(e))).join(', ')}</td></tr>`);
+    const rs = r.resets[ri];
+    if (rs && rs.run === s.run && (r.stages[r.stages.indexOf(s) + 1] || {}).run !== s.run) {
+      rows.push(`<tr><td colspan="12"><span class="tag err">1-1로 돌아감</span> 최고 ${rs.best}판 깸 · 잃은 골드 ${fmt(rs.lost)}G</td></tr>`);
+      ri++;
+    }
+  }
+  document.getElementById('rawBody').innerHTML = rows.join('');
+}
+
+async function copyAiPrompt() {
+  const c = curData.cond, s = summary(curData);
+  const fl = side => { const t = flowTotals(curData, side); return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${srcKo(k)} ${Math.round(v)}`).join(', '); };
+  const lines = [
+    `## 타이니 배틀 히어로즈 밸런스 요약 (${fmtDate(curData.id)})`,
+    `- 조건: ${condTxt(c)} · 봇 ${LB.styles[c.style] || c.style}${curData.memo ? ' · ' + curData.memo : ''}`,
+    `- 시드 한 판 평균: 깬 스테이지 ${s.cleared.toFixed(1)}/${s.total} · 첫 판 최고 ${s.firstBest.toFixed(1)} · 1-1로 ${s.resets.toFixed(1)}번 · 끝 골드 ${Math.round(s.gold)}G`,
+    `- 수입 ${Math.round(s.inT)}G: ${fl('in')}`,
+    `- 지출 ${Math.round(s.outT)}G (지출률 ${Math.round(s.rate)}%): ${fl('out')}`,
+    `- 경고: ${curData.alerts.map(a => `[${a.title}] ${a.text}`).join(' / ') || '없음'}`,
+    `- 스테이지(첫 도전 승률·평균 도전·힘 비율): ${curData.table.map(t => `${t.name} ${t.firstWin ?? '-'}%·${t.tries ?? '-'}·${t.ratio ?? '-'}`).join(' | ')}`
+  ];
+  if (baseData) {
+    const b = summary(baseData);
+    lines.push(`- 비교 판 ${fmtDate(baseData.id)}${sameCond(c, baseData.cond) ? '' : '(조건 다름)'}: 깬 스테이지 ${b.cleared.toFixed(1)} · 1-1로 ${b.resets.toFixed(1)}번 · 수입 ${Math.round(b.inT)}G · 지출 ${Math.round(b.outT)}G`);
+  }
+  lines.push('', '위 데이터를 보고 밸런스 문제와 바꿀 수치를 제안해 줘. 경고 기준은 임시값이야.');
+  const txt = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(txt);
+    document.getElementById('copyStatus').textContent = '복사됨! 채팅창에 붙여넣기 하세요.';
+    setTimeout(() => { document.getElementById('copyStatus').textContent = ''; }, 3000);
+  } catch { prompt('아래 글을 복사하세요:', txt); }
+}
+
+async function startTest() {
+  try {
+    const body = { c: Number(document.getElementById('fC').value), t: state.t, seeds: document.getElementById('fSeeds').value, hours: Number(document.getElementById('fHours').value), style: 'spender', memo: document.getElementById('memoInput').value.trim() };
+    await api('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    document.getElementById('memoInput').value = '';
+    toggleDrawer(false);
+    beginPolling();
+  } catch (e) { alert(e.message); }
+}
+function beginPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  const tick = async () => {
+    const st = await api('/api/status');
+    document.getElementById('btnRun').disabled = st.running;
+    document.getElementById('progBar').style.display = st.running ? 'block' : 'none';
+    if (st.running) {
+      document.getElementById('progTitle').textContent = `실행 중: ${condTxt(st.cond)} — 시드 ${st.done}/${st.total} 끝남`;
+      document.getElementById('progTime').textContent = `${st.elapsedSec}초`;
+    } else {
+      clearInterval(pollTimer); pollTimer = null;
+      await loadList(st.id || null);
+    }
+  };
+  tick();
+  pollTimer = setInterval(tick, 2000);
+}
+
+(async () => {
+  LB = (await api('/api/labels')).labels;
+  document.getElementById('fC').innerHTML = [1, 2, 3].map(n => `<option value="${n}">${n}장 ${esc(LB.chapters[n] || '')}</option>`).join('');
+  await loadList();
+  if ((await api('/api/status')).running) beginPolling();
+})();
+
+// 넓은 호버 카드(성향 설명)
+(() => {
+  const tip = document.createElement('div');
+  tip.id = 'hoverCard';
+  document.body.appendChild(tip);
+  let curEl = null;
+  const move = e => {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(innerWidth - w - 10, e.clientX + 14) + 'px';
+    tip.style.top = (e.clientY + 14 + h > innerHeight - 10 ? Math.max(10, e.clientY - h - 14) : e.clientY + 14) + 'px';
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest('[data-tip]');
+    if (!el || el === curEl) return;
+    curEl = el;
+    const k = el.dataset.tip;
+    tip.innerHTML = `<div class="h">${esc(LB.styles[k] || k)}</div><ul>${(STYLE_DESC[k] || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    tip.style.display = 'block';
+    move(e);
+  });
+  document.addEventListener('mousemove', e => { if (curEl) move(e); });
+  document.addEventListener('mouseout', e => {
+    if (curEl && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-tip]') === curEl)) { curEl = null; tip.style.display = 'none'; }
+  });
+})();
+</script>
+</body>
+</html>

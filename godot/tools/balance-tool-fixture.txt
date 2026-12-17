@@ -1,0 +1,36 @@
+STYLE spender
+COND c=1 t=easy seed=1 hours=0.5 style=spender wallet0=0
+KINDS groll,merchant,mimic,altar,fairy,dais
+S01 run=0 in=130 out=0 wallet=130 lo=0 name=1-1 boss=0 tries=1 first=1 win=1 hp=85 myPow=654 foePow=204 plv=1 life=10 hearts=0 owned=2 relics=1 | kill 10, reward 120 | ev 
+S02 run=0 in=260 out=130 wallet=260 lo=0 name=1-2 boss=0 tries=1 first=1 win=1 hp=76 myPow=1078 foePow=531 plv=2 life=10 hearts=0 owned=2 relics=2 | relic -130, kill 20, reward 120, loot 120 | ev fairy
+S03 run=0 in=140 out=260 wallet=140 lo=0 name=1-3 boss=0 tries=1 first=1 win=1 hp=56 myPow=1405 foePow=1306 plv=3 life=10 hearts=0 owned=3 relics=3 | relic -140, equip -120, kill 20, reward 120 | ev dais
+S04 run=0 in=150 out=130 wallet=160 lo=10 name=1-4 boss=0 tries=1 first=1 win=1 hp=2 myPow=2431 foePow=3628 plv=3 life=10 hearts=0 owned=4 relics=3 | relic -130, kill 30, reward 120 | ev 
+S05 run=0 in=150 out=150 wallet=160 lo=10 name=1-5 boss=0 tries=1 first=1 win=1 hp=74 myPow=3147 foePow=1910 plv=4 life=10 hearts=0 owned=5 relics=4 | relic -150, kill 30, reward 120 | ev 
+S06 run=0 in=270 out=240 wallet=190 lo=40 name=1-6 boss=0 tries=1 first=1 win=1 hp=43 myPow=5061 foePow=3390 plv=5 life=10 hearts=0 owned=6 relics=4 | sell 120, relic -180, equip -60, kill 30, reward 120 | ev 
+S07 run=0 in=545 out=420 wallet=315 lo=35 name=1-7 boss=0 tries=2 first=0 win=1 hp=27 myPow=6171 foePow=5655 plv=5 life=7 hearts=3 owned=7 relics=4 | sell 205, relic -360, kill 50, consolation 50, equip -60, reward 120, loot 120 | ev 
+S08 run=0 in=386 out=440 wallet=261 lo=55 name=1-8 boss=0 tries=4 first=0 win=1 hp=43 myPow=6227 foePow=10434 plv=7 life=1 hearts=8 owned=8 relics=4 | equip -440, kill 80, consolation 186, reward 120 | ev 
+S09 run=0 in=160 out=240 wallet=181 lo=21 name=1-9 boss=0 tries=1 first=1 win=1 hp=41 myPow=14139 foePow=30452 plv=7 life=1 hearts=0 owned=9 relics=4 | relic -180, equip -60, kill 40, reward 120 | ev 
+S10 run=0 in=340 out=320 wallet=201 lo=131 name=1-10 boss=1 tries=1 first=0 win=0 hp=0 myPow=14567 foePow=31196 plv=7 life=1 hearts=3 owned=9 relics=4 | bonus 60, sell 210, relic -200, equip -120, kill 20, consolation 50 | ev 
+RESET run=0 best=9 lost=201 wallet=0
+S01 run=1 in=130 out=0 wallet=130 lo=0 name=1-1 boss=0 tries=1 first=1 win=1 hp=85 myPow=508 foePow=204 plv=1 life=10 hearts=0 owned=2 relics=0 | kill 10, reward 120 | ev 
+S02 run=1 in=140 out=120 wallet=150 lo=10 name=1-2 boss=0 tries=1 first=1 win=1 hp=78 myPow=904 foePow=531 plv=2 life=10 hearts=0 owned=3 relics=1 | relic -120, kill 20, reward 120 | ev fairy
+S03 run=1 in=140 out=130 wallet=160 lo=20 name=1-3 boss=0 tries=1 first=1 win=1 hp=72 myPow=1797 foePow=1306 plv=3 life=10 hearts=0 owned=4 relics=2 | relic -130, kill 20, reward 120 | ev 
+S04 run=1 in=332 out=200 wallet=292 lo=20 name=1-4 boss=0 tries=2 first=0 win=1 hp=83 myPow=2491 foePow=3628 plv=4 life=8 hearts=2 owned=4 relics=3 | relic -140, kill 40, consolation 52, equip -60, reward 120, loot 120 | ev 
+S05 run=1 in=215 out=350 wallet=157 lo=7 name=1-5 boss=0 tries=1 first=1 win=1 hp=95 myPow=4852 foePow=2632 plv=4 life=8 hearts=0 owned=5 relics=4 | relic -350, sell 65, kill 30, reward 120 | ev 
+S06 run=1 in=340 out=340 wallet=157 lo=7 name=1-6 boss=0 tries=1 first=1 win=1 hp=98 myPow=5372 foePow=3390 plv=5 life=8 hearts=0 owned=6 relics=4 | sell 190, relic -340, kill 30, reward 120 | ev 
+S07 run=1 in=245 out=210 wallet=192 lo=32 name=1-7 boss=0 tries=1 first=1 win=1 hp=85 myPow=6341 foePow=5655 plv=5 life=8 hearts=0 owned=7 relics=4 | sell 85, relic -150, equip -60, kill 40, reward 120 | ev 
+S08 run=1 in=413 out=336 wallet=269 lo=56 name=1-8 boss=0 tries=4 first=0 win=1 hp=30 myPow=6628 foePow=10434 plv=7 life=1 hearts=8 owned=9 relics=4 | merchant -136, kill 80, consolation 213, equip -200, reward 120 | ev merchant
+S09 run=1 in=60 out=240 wallet=89 lo=29 name=1-9 boss=0 tries=1 first=0 win=0 hp=0 myPow=11695 foePow=30452 plv=7 life=1 hearts=3 owned=9 relics=4 | equip -240, kill 10, consolation 50 | ev groll
+RESET run=1 best=8 lost=89 wallet=0
+S01 run=2 in=130 out=0 wallet=130 lo=0 name=1-1 boss=0 tries=1 first=1 win=1 hp=63 myPow=314 foePow=204 plv=1 life=10 hearts=0 owned=2 relics=0 | kill 10, reward 120 | ev 
+S02 run=2 in=140 out=130 wallet=140 lo=0 name=1-2 boss=0 tries=1 first=1 win=1 hp=62 myPow=691 foePow=531 plv=2 life=10 hearts=0 owned=3 relics=2 | relic -130, kill 20, reward 120 | ev fairy
+S03 run=2 in=140 out=140 wallet=140 lo=0 name=1-3 boss=0 tries=1 first=1 win=1 hp=50 myPow=1519 foePow=1306 plv=3 life=10 hearts=0 owned=4 relics=3 | relic -140, kill 20, reward 120 | ev 
+S04 run=2 in=210 out=190 wallet=160 lo=10 name=1-4 boss=0 tries=2 first=0 win=1 hp=34 myPow=1984 foePow=3628 plv=4 life=8 hearts=2 owned=6 relics=3 | relic -130, kill 40, consolation 50, equip -60, reward 120 | ev 
+S05 run=2 in=150 out=150 wallet=160 lo=10 name=1-5 boss=0 tries=1 first=1 win=1 hp=87 myPow=4686 foePow=2632 plv=4 life=8 hearts=0 owned=5 relics=4 | relic -150, kill 30, reward 120 | ev altar
+S06 run=2 in=400 out=360 wallet=200 lo=50 name=1-6 boss=0 tries=1 first=1 win=1 hp=32 myPow=5021 foePow=3390 plv=5 life=8 hearts=0 owned=5 relics=4 | sell 250, relic -360, kill 30, reward 120 | ev 
+S07 run=2 in=160 out=200 wallet=160 lo=0 name=1-7 boss=0 tries=1 first=1 win=1 hp=55 myPow=6555 foePow=5655 plv=5 life=8 hearts=0 owned=5 relics=4 | relic -140, equip -60, kill 40, reward 120 | ev 
+S08 run=2 in=235 out=200 wallet=195 lo=35 name=1-8 boss=0 tries=1 first=1 win=1 hp=17 myPow=8280 foePow=10434 plv=6 life=8 hearts=0 owned=6 relics=4 | sell 75, relic -200, kill 40, reward 120 | ev dais
+S09 run=2 in=440 out=420 wallet=215 lo=15 name=1-9 boss=0 tries=4 first=0 win=1 hp=44 myPow=10821 foePow=42284 plv=7 life=1 hearts=8 owned=8 relics=4 | bonus 60, relic -180, kill 80, consolation 180, equip -240, reward 120 | ev 
+S10 run=2 in=230 out=180 wallet=265 lo=95 name=1-10 boss=1 tries=1 first=1 win=1 hp=17 myPow=18723 foePow=31196 plv=8 life=10 hearts=0 owned=9 relics=4 | bonus 60, relic -180, kill 50, reward 120 | ev 
+S11 run=2 in=249 out=320 wallet=194 lo=25 name=1-11 boss=0 tries=3 first=0 win=0 hp=0 myPow=23161 foePow=81280 plv=9 life=2 hearts=8 owned=9 relics=4 | equip -320, kill 70, consolation 179 | ev 
+END cleared=10 total=20 runs=3 gold=194 plv=9 hours=0.50
