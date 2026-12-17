@@ -24,7 +24,7 @@ const TH = {
   resetPerSeed: 1,      // 임시 // 시드 한 판에서 1-1로 돌아간 횟수가 이 이상이면 경고
   stallTries: 4,        // 임시 // 같은 스테이지 도전 수가 이 이상이면 진행 정체
   concentration: 0.8,   // 임시 // 한 수입원이 전체 수입의 이 비율 이상이면 편중
-  reversal: 0.15        // 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘") // 성향 역전: 느긋함이 적극 투자보다 첫 판 최고 또는 끝 골드가 이 비율 이상 앞섬
+  reversal: 0.15        // 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘") // 성향 역전: 느긋함이 적극 투자보다 첫 판 최고가 이 비율 이상 앞섬
 };
 const STYLES = ['spender', 'saver', 'core', 'lazy']; // 규칙은 scripts/core/bot.gd 맨 위
 const MAX_PAR = Math.max(1, os.cpus().length - 1); // 동시에 띄우는 Godot 수
@@ -151,11 +151,11 @@ function buildAlerts(runs) {
   if (top && inTot > 0 && top[1] / inTot >= TH.concentration) {
     alerts.push({ level: 'warn', title: '수입 편중', text: `${srcKo(top[0])}이(가) 수입의 ${Math.round(top[1] / inTot * 100)}%` });
   }
-  // 5. 성향 역전: 느긋함이 적극 투자보다 첫 판 최고(깬 스테이지) 또는 끝 골드가 TH.reversal 이상 앞서면
+  // 5. 성향 역전: 느긋함이 적극 투자보다 첫 판 최고(깬 스테이지)가 TH.reversal 이상 앞서면. 끝 골드는 안 봄(적극 투자는 돈을 다 쓰는 성향이라 늘 뜸, 2026-12-17 기획이 정함: 사용자 "너가임의로해줘")
   const sp = runs.filter(r => r.style === 'spender'), lz = runs.filter(r => r.style === 'lazy');
   if (sp.length && lz.length) {
     const avg = (a, k) => a.reduce((x, r) => x + (r.metrics[k] || 0), 0) / a.length;
-    const rev = [['firstBest', '첫 판 최고', '판'], ['gold', '끝 골드', 'G']].filter(([k]) => avg(lz, k) > avg(sp, k) && avg(lz, k) >= avg(sp, k) * (1 + TH.reversal))
+    const rev = [['firstBest', '첫 판 최고', '판']].filter(([k]) => avg(lz, k) > avg(sp, k) && avg(lz, k) >= avg(sp, k) * (1 + TH.reversal))
       .map(([k, ko, u]) => `${ko} 느긋함 ${avg(lz, k).toFixed(1)}${u} vs 적극 투자 ${avg(sp, k).toFixed(1)}${u}`);
     if (rev.length) alerts.push({ level: 'err', title: '성향 역전', text: rev.join(' · ') });
   }
@@ -344,12 +344,12 @@ function runSelfTest() {
   assert.ok(LABELS.chapters[1], '챕터 이름(data/chapters.json)');
   assert.ok(LABELS.events.mimic, '사건 이름(base_c1_easy events.info)');
   assert.deepStrictEqual(parseSeeds('1-3,7'), [1, 2, 3, 7]);
-  // 성향 역전: 느긋함이 첫 판 최고나 끝 골드로 TH.reversal 이상 앞서면 켜짐, 같으면 안 켜짐
+  // 성향 역전: 느긋함이 첫 판 최고로 TH.reversal 이상 앞서면 켜짐, 같거나 끝 골드만 앞서면 안 켜짐
   const lazyOf = (k, mul) => ({ ...p, style: 'lazy', metrics: { ...p.metrics, [k]: p.metrics[k] * mul + 1 } });
   const rev = rs2 => buildAlerts(rs2).some(a => a.title === '성향 역전');
   assert.ok(!rev([p, { ...p, style: 'lazy' }]), '같으면 역전 아님');
   assert.ok(rev([p, lazyOf('firstBest', 1 + TH.reversal)]), '첫 판 최고 역전');
-  assert.ok(rev([p, lazyOf('gold', 1 + TH.reversal)]), '끝 골드 역전');
+  assert.ok(!rev([p, lazyOf('gold', 3)]), '끝 골드만 앞서면 역전 아님');
   assert.ok(!rev([lazyOf('gold', 3)]), '적극 투자가 없으면 안 켜짐');
   // 저장 폴더: 예전 out1.txt(적극 투자)와 out1_lazy.txt를 같이 읽고 성향별 표를 만듦
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tiny_bt_'));
