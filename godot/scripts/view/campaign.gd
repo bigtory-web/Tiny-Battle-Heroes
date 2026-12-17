@@ -1017,8 +1017,8 @@ func _hire() -> void:
 # ───── 매 프레임 ─────
 func _layout() -> void:
 	var full: bool = phase in ["slots", "chsel", "meta"] or D.is_empty()
-	position = Vector2.ZERO if full else GAME_POS
-	var sz := Vector2i(720, 680) if full else GAME_SIZE
+	position = Vector2.ZERO if full or _p2() else GAME_POS
+	var sz := Vector2i(720, 680) if full else (Vector2i(1280, 720) if _p2() else GAME_SIZE)
 	if get_window().content_scale_size != sz:
 		get_window().content_scale_size = sz
 
@@ -1049,17 +1049,21 @@ func _process(delta: float) -> void:
 # ───── 입력 ─────
 func _cell_pos(c: int) -> Vector2:
 	var p: Array = D.battle.arena.pos[c]
+	if _p2():
+		return _arena(float(p[0]), float(p[1]))
 	return Vector2(float(p[0]), float(p[1]) + OFF + FOOT + FY)
 
 
 func _bench_rect(i: int) -> Rect2:
+	if _p2():
+		return Rect2(24, roundf(129 + i * 77.25), 67, 67)
 	return Rect2(-67, FY + 26 + i * 56, 52, 52)
 
 
 func _hit_unit(pos: Vector2) -> Dictionary:
 	for k in S.cells:
 		var fp := _cell_pos(int(k))
-		if Rect2(fp.x - 24, fp.y - 50, 48, 56).has_point(pos):
+		if (Rect2(fp.x - 38, fp.y - 74, 76, 84) if _p2() else Rect2(fp.x - 24, fp.y - 50, 48, 56)).has_point(pos):
 			return {"uid": int(S.cells[k]), "from": int(k)}
 	var b := _bench()
 	for i in b.size():
@@ -1071,7 +1075,7 @@ func _hit_unit(pos: Vector2) -> Dictionary:
 func _drop(pos: Vector2) -> void:
 	var uid: int = drag.uid
 	for c in D.battle.arena.pos.size():
-		if _cell_pos(c).distance_to(pos) < 30:
+		if _cell_pos(c).distance_to(pos) < (46 if _p2() else 30):
 			var from := _cell_of(uid)
 			var other = S.cells.get(str(c))
 			if from < 0 and other == null and _field_count() >= int(_perk().field):
@@ -1084,7 +1088,7 @@ func _drop(pos: Vector2) -> void:
 			S.cells[str(c)] = uid
 			_save()
 			return
-	if pos.x < 0 and _cell_of(uid) >= 0:
+	if pos.x < (118 if _p2() else 0) and _cell_of(uid) >= 0:
 		if _bench().size() >= int(_perk().bag):
 			_say("백팩이 꽉 찼어요")
 			return
@@ -1101,7 +1105,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 					_press(b.id)
 					return
 			if phase == "prep" and not dex_open:
-				if _detail_open() and _detail_rect(true).has_point(pos):
+				if _detail_open() and (_detail_screen() if _p2() else _detail_rect(true)).has_point(pos):
 					return
 				var h := _hit_unit(pos)
 				sel_uid = 0
@@ -1114,6 +1118,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 			drag = null
 	elif ev is InputEventMouseMotion and drag != null:
 		drag.pos = make_input_local(ev).position
+	elif ev is InputEventKey and ev.pressed and not ev.echo and KEYS.has(ev.keycode):
+		for b in btns:
+			if b.id == KEYS[ev.keycode]:
+				_press(b.id)
+				return
 	elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9 and phase == "prep" and OS.is_debug_build():
 		_cheat()
 
@@ -1416,6 +1425,9 @@ func _draw() -> void:
 		_draw_slots()
 		return
 	if D.is_empty():
+		return
+	if _p2():
+		_draw_prep2()
 		return
 	_draw_bg()
 	if phase == "battle" and battle:
@@ -2433,8 +2445,8 @@ func _draw_marks() -> void:
 	if sw is Array and sw.size() > 0:
 		var t := _tex("res://assets/chapter/swamp_cell.png")
 		for sl in sw:
-			var p: Array = D.battle.arena.pos[int(sl)]
-			var fp := Vector2(W - float(p[0]), float(p[1]) + OFF + FOOT + FY)
+			var fp := _cell_pos(int(sl))
+			fp.x = (1280.0 if _p2() else W) - fp.x
 			if t:
 				draw_texture_rect(t, Rect2(fp.x - 34, fp.y - 16, 68, 32), false, Color(1, 1, 1, 0.9))
 			else:
@@ -3300,3 +3312,354 @@ func _merch_reroll() -> void:
 		ev.stock = Rules.roll_merchant(D, S.stage, rf, _plv(), S.skills)
 		ev.sold = []
 	_save()
+
+
+# ───── 준비 화면: HTML판(1280x720) 그대로. 틀·버튼·배경은 HTML판에서 뽑은 그림(assets/ui/html) ─────
+const KEYS := {KEY_SPACE: "fight", KEY_Q: "speed", KEY_W: "skip", KEY_E: "punch"}
+const AK := Vector2(1020.0 / 720.0, 567.0 / 400.0)   # 전장 좌표 → 화면
+const INK := Color("f3e6c4")
+var font_b: Font
+var aim_key := -1
+var aims: Array = []   # [{side, slot, from, foe}] 첫 공격 대상 머리 위 얼굴
+
+
+func _p2() -> bool:
+	return phase == "prep" and not dex_open and not D.is_empty()
+
+
+func _arena(x: float, y: float) -> Vector2:
+	return Vector2(130 + (360 + (x - 360) * 1.2) * AK.x, 109 + (184 + (y - 184) * 1.2 - 10 + OFF + FOOT) * AK.y)
+
+
+func _h(n: String) -> Texture2D:
+	return _tex("res://assets/ui/html/%s.png" % n)
+
+
+func _t2(p: Vector2, txt: String, size: int, col := INK, w := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, shadow := true) -> void:
+	if font_b == null:
+		var ff: FontFile = load("res://fonts/Galmuri11-Bold.woff2").duplicate()
+		ff.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		font_b = ff
+	if shadow:
+		draw_string_outline(font_b, p, txt, align, w, size, 3, Color("17141d"))
+		draw_string(font_b, p + Vector2(0, 2), txt, align, w, size, Color("17141d"))
+	draw_string(font_b, p, txt, align, w, size, col)
+
+
+## 그림 버튼 (공6: 올리면 밝게, 누르면 아래로)
+func _ib(n: String, p: Vector2, id: String, on := true) -> void:
+	var t := _h(n)
+	var r := Rect2(p, t.get_size())
+	var over := on and r.has_point(get_local_mouse_position())
+	var down := over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var m := Color(1.12, 1.12, 1.12) if over and not down else Color.WHITE
+	draw_texture(t, p + Vector2(0, 2 if down else 0), m)
+	if on:
+		btns.append({"rect": r, "id": id})
+
+
+func _comma(v: int) -> String:
+	var out := str(absi(v))
+	var i := out.length() - 3
+	while i > 0:
+		out = out.insert(i, ",")
+		i -= 3
+	return out
+
+
+func _hex2(p: Vector2, fill: Color, line: Color, lw := 1.0) -> void:
+	var pts := PackedVector2Array()
+	for q in HEX:
+		pts.append(p + q * 1.2 * AK)
+	draw_colored_polygon(pts, fill)
+	pts.append(pts[0])
+	draw_polyline(pts, line, lw)
+
+
+## HTML판 drawBars: 발밑 체력 4칸 + 기력 줄
+func _feet_bar(foot: Vector2, ally: bool) -> void:
+	var o := Vector2(roundf(foot.x - 31), roundf(foot.y + 6))
+	draw_rect(Rect2(o - Vector2(3, 3), Vector2(68, 17)), Color("17141d"))
+	draw_rect(Rect2(o, Vector2(62, 6)), Color("5fc85a") if ally else Color("d8443e"))
+	draw_rect(Rect2(o, Vector2(62, 3)), Color("b6f59a") if ally else Color("ff8f7a"))
+	for k in range(1, 4):
+		draw_rect(Rect2(o + Vector2(roundf(k * 15.5) - 1, 0), Vector2(3, 6)), Color("17141d"))
+	draw_rect(Rect2(o + Vector2(0, 8), Vector2(62, 3)), Color("2a2533"))
+
+
+func _spr2(id, foot: Vector2, flip: bool, grade: int) -> void:
+	var sz := 77.0
+	var r := Rect2(foot.x - sz / 2, foot.y - sz + 3, sz, sz)
+	if flip:
+		r.size.x = -sz   # Godot 4: 음수 너비 = 같은 자리에서 좌우 뒤집기
+	_hero_white(str(id), Vector2.ZERO, false, 0.0)   # 흰 실루엣 그림을 만들어 둠
+	var w: Texture2D = wsil.get("res://assets/heroes/%s.png" % id)
+	if w and grade > 0:
+		for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			draw_texture_rect(w, Rect2(r.position + d, r.size), false, Color(GRADE_COL[grade - 1], 0.75))
+	_hero_sprite_in(id, r)
+
+
+func _hero_sprite_in(id, r: Rect2) -> void:
+	var t := _tex("res://assets/heroes/%s.png" % id)
+	if t:
+		draw_texture_rect(t, r, false)
+
+
+func _aims() -> Array:
+	_preview()
+	if aim_key == pv_key:
+		return aims
+	aim_key = pv_key
+	aims = []
+	var ally := []
+	for k in S.cells:
+		if _unit(S.cells[k]):
+			ally.append(Rules.battle_spec(D, _unit(S.cells[k]), int(k), _plv()))
+	if ally.is_empty() or st.get("team", []).is_empty():
+		return aims
+	var b := Battle.new(D, ally, st.team.duplicate(true), {"seed": 1, "skills": S.skills.duplicate(true), "enemySkills": st.get("skills", [])})
+	b.step()
+	for u in b.A + b.E:
+		if u.tgt != null and u.tgt.side != u.side:
+			var fid := str(u.id)
+			if u.side == "E":
+				for e in st.team:
+					if int(e.slot) == u.slot:
+						fid = _eid(e)
+			aims.append({"side": u.tgt.side, "slot": u.tgt.slot, "from": fid, "foe": u.side == "E"})
+	return aims
+
+
+func _detail_screen() -> Rect2:
+	var k := 1280.0 / GAME_SIZE.x
+	var r := _detail_rect(true)
+	return Rect2((r.position + GAME_POS) * k, r.size * k)
+
+
+func _draw_prep2() -> void:
+	draw_texture(_h("chrome"), Vector2.ZERO)
+	draw_texture(_h("field%d" % clampi(int(S.ch), 1, 3)), Vector2(130, 109))
+	var dragging: bool = drag != null and drag.start.distance_to(drag.pos) > 6
+	var lines: Array = D.battle.arena.lines
+	var team: Array = st.get("team", [])
+	var foe_on := {}
+	for e in team:
+		foe_on[int(e.slot)] = true
+	for side in 2:
+		for c in D.battle.arena.pos.size():
+			var fp := _cell_pos(c)
+			if side == 1:
+				fp.x = 1280 - fp.x
+			var fill: Color = HEX_LINE[int(lines[c])]
+			var occ: bool = S.cells.has(str(c)) if side == 0 else foe_on.has(c)
+			if not occ:
+				_hex2(fp, Color(0.06, 0.04, 0.02, 0.36), Color(1, 0.93, 0.75, 0.28))
+				fill.a *= 0.65
+			_hex2(fp, fill, Color(1, 0.93, 0.75, 0.5 if side == 0 else 0.35))
+			if side == 0:
+				if S.pads.has(str(c)):
+					var pc := _pad_col(S.pads[str(c)])
+					_hex2(fp, Color(pc, 0.4), pc, 2.0)
+					_t2(fp + Vector2(-50, 34), _pad_name(S.pads[str(c)]), 13, pc.lightened(0.3), 100, HORIZONTAL_ALIGNMENT_CENTER)
+				if dragging and fp.distance_to(drag.pos) < 46:
+					_hex2(fp, Color(1, 0.9, 0.4, 0.22), Color("ffe27a"), 2.0)
+	_draw_marks()
+	# 캐릭터
+	var list := []
+	for k in S.cells:
+		var u = _unit(S.cells[k])
+		if u and not (dragging and drag.uid == int(u.uid)):
+			list.append({"id": u.id, "g": Rules.hero_grade_at(D, u.id, u.star), "foot": _cell_pos(int(k)), "flip": false})
+	for e in team:
+		var fp := _cell_pos(int(e.slot))
+		fp.x = 1280 - fp.x
+		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true})
+	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
+	for x in list:
+		_spr2(x.id, x.foot, x.flip, x.g)
+	draw_texture_rect(_h("fg%d" % clampi(int(S.ch), 1, 3)), Rect2(130, 563, 1020, 113), false)
+	for x in list:
+		_feet_bar(x.foot, not x.flip)
+	if not dragging:
+		var seen := {}
+		for a in _aims():
+			var key := "%s%d" % [a.side, a.slot]
+			var n: int = seen.get(key, 0)
+			seen[key] = n + 1
+			var fp := _cell_pos(int(a.slot))
+			if a.side == "E":
+				fp.x = 1280 - fp.x
+			var r := Rect2(roundf(fp.x - 18 + n * 39), roundf(fp.y - 156), 37, 37)
+			draw_rect(r, Color("17141d"))
+			_face(a.from, r.grow(-3))
+			draw_rect(r.grow(-1), Color("e0483e") if a.foe else Color("4fbf58"), false, 2.0)
+	if _ev_stage():
+		draw_set_transform(Vector2(130, 109 - FY * AK.y), 0, AK)
+		_draw_npc()
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	fx.draw(self, font)
+	_p2_bars()
+	_p2_relics()
+	_p2_hud()
+	_p2_side()
+	# 수정·물약 줄 (전장 왼쪽 아래)
+	var from_btn := btns.size()
+	var sh := Vector2(140, 638 - (FY + 408))
+	draw_set_transform(sh, 0, Vector2.ONE)
+	_draw_cry_pot()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	for i in range(from_btn, btns.size()):
+		btns[i].rect.position += sh
+	if _ev_stage():
+		_ib("talk", Vector2(533, 614), "evopen")
+		_ib("leave", Vector2(757, 614), "leave")
+	elif _ev_kind() == "mimic":
+		_ib("fight_blank" if not S.cells.is_empty() else "fight_off", Vector2(552, 613), "fight", not S.cells.is_empty())
+		if not S.cells.is_empty():
+			_t2(Vector2(552, 652), "미믹 잡기", 25, Color("3a2208"), 176, HORIZONTAL_ALIGNMENT_CENTER, false)
+	else:
+		_ib("fight_on" if not S.cells.is_empty() else "fight_off", Vector2(552, 613), "fight", not S.cells.is_empty())
+	if _detail_open():
+		var k := 1280.0 / GAME_SIZE.x
+		var n0 := btns.size()
+		draw_set_transform(GAME_POS * k, 0, Vector2(k, k))
+		_draw_detail(_detail_rect(true), _unit(sel_uid), true)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		var mine := btns.slice(n0)
+		btns.resize(n0)
+		for b in mine:
+			b.rect = Rect2((b.rect.position + GAME_POS) * k, b.rect.size * k)
+		btns = mine + btns
+	if dragging and _unit(drag.uid):
+		_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
+	if msg_t > 0:
+		_t2(Vector2(130, 596), msg, 20, Color("ffe27a"), 1020, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _p2_bars() -> void:
+	draw_rect(Rect2(130, 109, 1020, 567), Color("17141d"), false, 8.0)
+	draw_texture(_h("vsbar"), Vector2(126, 105))
+	var sides: Array = _preview()
+	var BOT = load("res://scripts/core/bot.gd")
+	var pws := [0.0, 0.0]
+	for k in S.cells:
+		var au = _unit(S.cells[k])
+		if au:
+			pws[0] += BOT.unit_power(D, au, Rules.hero_level(D, _plv()))
+	for e in st.get("team", []):
+		if not JS.truthy(e.get("mob")):
+			var m: Dictionary = _d(e.get("mul"))
+			pws[1] += BOT.unit_power(D, {"id": e.id, "star": e.get("star", 1)}, e.level) * sqrt(float(m.get("hp", 1)) * float(m.get("atk", 1)))
+	pws[0] *= BOT.relic_power_mul(D, S.skills)
+	pws[1] *= BOT.relic_power_mul(D, st.get("skills", []))
+	for i in 2:
+		var hp := 0.0
+		var pw: float = roundf(pws[i])
+		for u in sides[i]:
+			hp += u.maxHp
+		var x := 214.0 if i == 0 else 688.0
+		if hp > 0:
+			draw_rect(Rect2(x + 3, 113, 372, 15), Color("5fc85a") if i == 0 else Color("d8443e"))
+			draw_rect(Rect2(x + 3, 113, 372, 5), Color("8fe57f") if i == 0 else Color("f07065"))
+		_t2(Vector2(x, 128), _comma(int(hp)) if hp > 0 else "???", 17, Color.WHITE, 378, HORIZONTAL_ALIGNMENT_CENTER)
+		var c := Color("ffd34d") if i == 0 else Color("ff8a8a")
+		var sx := 146.0 if i == 0 else 1088.0
+		draw_line(Vector2(sx, 115), Vector2(sx + 11, 127), c, 2.0)
+		draw_line(Vector2(sx + 11, 115), Vector2(sx, 127), c, 2.0)
+		_t2(Vector2(sx + 14, 128), str(int(pw)), 19, c)
+	_t2(Vector2(600, 128), "00:00", 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _p2_relics() -> void:
+	var mouse := get_local_mouse_position()
+	var tip := -1
+	for i in maxi(int(_perk().skillSlots), S.skills.size()):
+		var r := Rect2(roundf(145 + i * 58.6), 150, 53, 53)
+		if i < S.skills.size():
+			_relic_icon(S.skills[i].id, r, Rules.skill_grade_now(D, S.skills[i]))
+			if r.has_point(mouse):
+				tip = i
+		else:
+			draw_texture(_h("relic_empty"), r.position)
+	if tip >= 0 and drag == null and not _detail_open():
+		var sk: Dictionary = S.skills[tip]
+		var box := Rect2(145, 212, 360, 122)
+		draw_rect(box, Color(0.1, 0.08, 0.14, 0.96))
+		draw_rect(box, GRADE_COL[Rules.skill_grade_now(D, sk) - 1], false, 2.0)
+		_t2(box.position + Vector2(12, 28), "%s  티어 %d" % [_sname(sk.id), Rules.skill_grade_now(D, sk)], 17)
+		draw_multiline_string(font, box.position + Vector2(12, 56), _skill_desc(sk.id), HORIZONTAL_ALIGNMENT_LEFT, 336, 15, 4, Color(0.86, 0.86, 0.88))
+	if not _ev_stage() and _bell_ok():
+		var mx := Rules.bell_max(D, S.stage, S.get("event"))
+		var n := mini(int(S.get("bell", 0)), mx)
+		var at := Vector2(645, 150)
+		_ib("bell", at, "bell")
+		var ic := str(JS.g(_chap(S.ch).info, "foeIcon")).get_file().get_basename()
+		ic = ic.substr(0, ic.length() - 1) + str(maxi(1, n))
+		var t := _tex("res://assets/chapter/%s.png" % ic)
+		if t:
+			draw_texture_rect(t, Rect2(663, 153, 48, 48), false, Color.WHITE if n > 0 else Color(0.35, 0.35, 0.4))
+		if n > 0:
+			draw_rect(Rect2(660, 150, 53, 53), [Color.WHITE, Color("ffd34d"), Color("ff9a3c"), Color("ff4a4a")][n], false, 3.0)
+		if Rect2(at, Vector2(83, 53)).has_point(mouse):
+			var rows: Array = []
+			var got: Array = st.get("bellFx", [])
+			for i in got.size():
+				rows.append("%d단계 %s" % [i + 1, str(_bell_fx_info(str(got[i])).name)])
+			var T: Array = JS.g(D.bell, "tiers") if JS.g(D.bell, "tiers") is Array else []
+			if n < mx and n < T.size():
+				var nf := _bell_fx_info(str(T[n][0])) if T[n].size() == 1 else {"name": "무작위"}
+				var g := Rules.bell_gold(D, S.stage, n, n + 1, _plv()) if n + 1 > int(S.get("bellPaid", 0)) else 0
+				rows.append("다음: %s%s" % [str(nf.name), ("  +%d G" % g) if g > 0 else ""])
+			var box := Rect2(556, 210, 260, 16 + rows.size() * 24)
+			draw_rect(box, Color(0.1, 0.08, 0.14, 0.96))
+			draw_rect(box, Color("5d5470"), false, 2.0)
+			for i in rows.size():
+				_t2(box.position + Vector2(0, 28 + i * 24), rows[i], 15, Color("ffd34d"), 260, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _p2_hud() -> void:
+	var pl := Rules.player_level(D, S.xp)
+	draw_texture(_h("lvstar"), Vector2(40, 34))
+	_t2(Vector2(40, 71), str(pl.level), 21, INK, 53, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_texture(_h("hxp"), Vector2(104, 54))
+	var k: float = 1.0 if pl.max else float(pl.cur) / maxf(1, pl.need)
+	if k > 0:
+		draw_rect(Rect2(107, 57, roundf(122 * k), 7), Color("7fd8ff"))
+	_t2(Vector2(321, 70), str(S.gold), 24)
+	_t2(Vector2(458, 70), str(S.life), 24)
+	_t2(Vector2(578, 70), "%d/%d" % [_field_count(), int(_perk().field)], 24)
+	_ib("h_speed", Vector2(708, 41), "speed")
+	_t2(Vector2(744, 69), "X%d" % int(bspeed), 20, INK, 58, HORIZONTAL_ALIGNMENT_CENTER)
+	_ib("h_skip_dis", Vector2(809, 41), "skip", false)
+	var can: bool = not S.cells.is_empty() and not _ev_stage()
+	_ib("h_punch" if can else "h_punch_dis", Vector2(878, 41), "punch", can)
+	var n: int = mini(S.stage, Rules.stage_count(D) - 1)
+	var first := n / 5 * 5
+	for i in 5:
+		var idx := first + i
+		var cur: bool = idx == n
+		var p := Vector2(roundf(1083 + i * 34.5), 43 if cur else 47)
+		draw_texture(_h("stg_cur" if cur else "stg_off"), p)
+		if Rules.is_boss(D, idx):
+			draw_texture_rect(_h("ui_boss"), Rect2(p + Vector2(4, 7 if cur else 3), Vector2(21, 21)), false)
+		else:
+			_t2(p + Vector2(0, 26 if cur else 20), str(i + 1), 21 if cur else 16, Color("3a2208") if cur else (Color(INK, 0.55) if idx < n else INK), 29, HORIZONTAL_ALIGNMENT_CENTER, not cur)
+
+
+func _p2_side() -> void:
+	var b := _bench()
+	for i in maxi(int(_perk().bag), b.size()):
+		var r := _bench_rect(i)
+		if i >= 5:
+			draw_rect(r, Color("0f0c13"))
+			draw_rect(r, Color(1, 1, 1, 0.16), false, 1.0)
+		if i < b.size() and not (drag != null and drag.uid == int(b[i].uid) and drag.start.distance_to(drag.pos) > 6):
+			draw_rect(r, Color("17141d"))
+			_face(b[i].id, r.grow(-4))
+			draw_rect(r.grow(-1.5), GRADE_COL[Rules.hero_grade_at(D, b[i].id, b[i].star) - 1], false, 3.0)
+	_ib("b_dps" if dps_on else "b_dps_off", Vector2(1181 if dps_on else 1187, 105), "dps")
+	var y := 191.0
+	for e in [["dex", "dex"], ["shop", "shop"], ["equip", "equip"], ["upgrade", "meta"], ["chapter", "new"], ["save", "slots"], ["mute_off" if sfx.mute else "mute_on", "mute"]]:
+		_ib("b_" + str(e[0]), Vector2(1187, y), e[1])
+		y += 60
