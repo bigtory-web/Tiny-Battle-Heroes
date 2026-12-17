@@ -39,7 +39,7 @@
 | 장비 N G 사기 | `btn_green_*` |
 | 장비 N G에 팔기 | `btn_red_*` |
 | 장비 닫기, 영구 강화 닫기 | `btn_gray_*` |
-| 소리 켬·끔 | `btn_gray_*` + 16×16 아이콘 (이미지 세션에 요청) |
+| 소리 켬·끔 | `btn_gray_*` + `toggle_sound_on`, `toggle_sound_off` (16×16 아이콘, 버튼 안에 늘리지 않고 올림) |
 | 영구 강화 탭 | `tab_on`, `tab_off` |
 | N 훈장 | `btn_green_*` |
 | MAX | `btn_gray_normal` + 글자 `#ffd34d` |
