@@ -4014,7 +4014,14 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 	draw_rect(kb, Color("17141d"))
 	_t2(kb.position + Vector2(14, 29), str(h.get("ultName", "스킬")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 	_t2(kb.position + Vector2(14, 29), str(D.elements.names.get(h.get("el"), "")), 16, Color("f2b53a"), 303, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	draw_multiline_string(font_b, kb.position + Vector2(14, 58), str(_d(h.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 303, 15, int((kb.size.y - 56) / 19) + 1, Color("c9bfae"))
+	var ut := _tex("res://assets/ui/ult/%s.png" % u.id)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
+	var tx := 14.0
+	if ut:
+		var ir := Rect2(kb.position + Vector2(14, 43), Vector2(52, 52))
+		draw_texture_rect(ut, ir.grow(-3), false)
+		draw_rect(ir, Color("5d5470"), false, 2.0)
+		tx = 76.0
+	draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(h.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - 56) / 19) + 1, Color("c9bfae"))
 	if owned:
 		_btn2(Rect2(o + Vector2(19, 437), Vector2(331, 52)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
 	_x2(o + Vector2(-48, 0), "dclose")
