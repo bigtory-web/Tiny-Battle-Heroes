@@ -75,6 +75,7 @@ var dps_on := true
 var dex_open := false
 var dex_tab := 0
 var dex_sel := ""
+var dex_f := {}   # 도감 필터 {g, job, race, el}
 var face_cache := {}
 var pv_key := 0
 var pv_units: Array = []   # 편성 그대로 만든 전투의 [아군, 적] 유닛 (위 막대·상세 창용)
@@ -1113,6 +1114,14 @@ func _cheat() -> void:
 
 
 func _press(id: String) -> void:
+	if id.begins_with("dxf:"):
+		sfx.play("click", -6.0)
+		var fp := id.split(":")
+		if str(dex_f.get(fp[1], "")) == fp[2]:
+			dex_f.erase(fp[1])
+		else:
+			dex_f[fp[1]] = fp[2]
+		return
 	if id.begins_with("dpt"):
 		sfx.play("click", -6.0)
 		dps_rel[int(id[3])] = id[4] == "1"
@@ -1159,9 +1168,10 @@ func _press(id: String) -> void:
 		"dexclose":
 			dex_open = false
 			return
-		"dextab0", "dextab1":
+		"dextab0", "dextab1", "dextab2", "dextab3", "dextab4":
 			dex_tab = int(id.right(1))
 			dex_sel = ""
+			dex_f = {}
 			return
 		"dclose":
 			sel_uid = 0
@@ -2672,7 +2682,8 @@ func _draw_prep2() -> void:
 			_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
 	else:
 		_p2_popup()
-	_p2_test()
+	if not dex_open:
+		_p2_test()
 	if msg_t > 0:
 		_t2(Vector2(130, 596), msg, 20, Color("ffe27a"), 1020, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -4014,52 +4025,199 @@ func _p2_dex() -> void:
 	btns = []
 	draw_rect(Rect2(0, 0, 1280, 720), Color("1d1a24"))
 	_btn2(Rect2(13, 11, 128, 41), "◀ 전투로", "dexclose", true, "blue", 17)
-	for i in 2:
-		var r := Rect2(19 + i * 93, 64, 85, 40)
+	var tx := 19.0
+	for i in 5:
+		var lab: String = ["영웅", "스킬", "이벤트", "몹", "레벨"][i]
+		var r := Rect2(tx, 64, [80, 80, 98, 60, 80][i], 36)
 		draw_rect(r, Color("ffd34d") if i == dex_tab else Color("2a2533"))
-		_t2(Vector2(r.position.x, 91), ["영웅", "유물"][i], 19, Color("2a1d05") if i == dex_tab else Color("c9bfae"), 85, HORIZONTAL_ALIGNMENT_CENTER, false)
+		draw_rect(r, Color("4a4259"), false, 2.0)
+		_t2(Vector2(r.position.x, 89), lab, 18, Color("2a1d05") if i == dex_tab else Color("c9bfae"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
 		btns.append({"rect": r, "id": "dextab%d" % i})
-	draw_rect(Rect2(19, 117, 893, 36), Color("2a2533"))
-	if dex_tab == 0:
-		var ids: Array = D.recruit.pool
-		_t2(Vector2(33, 143), "영웅 %d명" % ids.size(), 19, INK)
-		for i in ids.size():
-			var id = ids[i]
-			var r := Rect2(roundf(19 + (i % 6) * 150.4), 168 + (i / 6) * 180, 141, 172)
-			draw_rect(r, Color("2a2533"))
-			var t := _tex("res://assets/heroes/%s.png" % id)
-			if t:
-				draw_texture_rect(t, Rect2(r.position + Vector2(6, 8), Vector2(128, 128)), false)
-			draw_rect(r.grow(-1), GRADE_COL[Rules.hero_grade_at(D, id, 1) - 1], false, 2.0)
-			if str(id) == dex_sel:
-				draw_rect(r.grow(2), INK, false, 3.0)
-			_t2(Vector2(r.position.x, r.end.y - 12), _hname(id), 16, INK, 141, HORIZONTAL_ALIGNMENT_CENTER)
-			btns.append({"rect": r, "id": "xd:" + str(id)})
-		if dex_sel != "":
-			_p2_detail(Vector2(912, 117), {"uid": 0, "id": dex_sel, "star": 1}, false)
-			btns[btns.size() - 1].rect.position = Vector2(1232, 64)
-			draw_rect(Rect2(864, 117, 48, 48), Color("1d1a24"))
-			_x2(Vector2(1213, 60), "dclose")
+		tx += r.size.x + 14
+	match dex_tab:
+		0: _dex_heroes()
+		1: _dex_skills()
+		2: _dex_events()
+		3: _dex_mobs()
+		4: _dex_levels()
+
+
+## 필터 칩 한 묶음. 그린 뒤의 x를 돌려줌
+func _dex_chips(x: float, y: float, key: String, items: Array) -> float:
+	for it in items:
+		var w := ceilf(font.get_string_size(str(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x) + 24
+		var r := Rect2(x, y, w, 27)
+		var on: bool = str(dex_f.get(key, "")) == str(it[0])
+		var c: Color = it[2]
+		draw_rect(r, c if on else Color("221e2b"))
+		draw_rect(r, c, false, 2.0)
+		_t2(Vector2(x, y + 19), str(it[1]), 15, Color("17141d") if on else c.lightened(0.35), w, HORIZONTAL_ALIGNMENT_CENTER, false)
+		btns.append({"rect": r, "id": "dxf:%s:%s" % [key, it[0]]})
+		x += w + 7
+	return x + 6
+
+
+func _dex_tiers() -> Array:
+	var out := []
+	for k in 4:
+		out.append([str(k + 1), "티어%d" % (k + 1), GRADE_COL[k]])
+	return out
+
+
+func _dex_hint() -> void:
+	_panel2(Rect2(928, 64, 333, 92), Color("221e2b"))
+	draw_multiline_string(font_b, Vector2(946, 100), "칸을 누르면 여기에 자세한 정보가 나와요.", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, 3, Color("a99f90"))
+
+
+func _dex_heroes() -> void:
+	_dex_chips(19, 114, "g", _dex_tiers())
+	var jobs := []
+	for k in D.jobs:
+		jobs.append([k, D.jobs[k], Color("5fb0ff")])
+	_dex_chips(19, 149, "job", jobs)
+	var races := []
+	for k in D.races:
+		if k != "monster":
+			races.append([k, D.races[k], Color("5fcf6a")])
+	var els := []
+	for k in D.elements.names:
+		els.append([k, D.elements.names[k], ELC.get(k, Color("c9bfae"))])
+	_dex_chips(_dex_chips(19, 184, "race", races), 184, "el", els)
+	var all: Array = D.recruit.pool
+	var ids := all.filter(func(id):
+		var h := Rules.hero(D, id)
+		if dex_f.has("g") and Rules.hero_grade_at(D, id, 1) != int(dex_f.g):
+			return false
+		for k in ["job", "race", "el"]:
+			if dex_f.has(k) and str(h.get(k, "")) != str(dex_f[k]):
+				return false
+		return true)
+	draw_rect(Rect2(19, 222, 893, 36), Color("2a2533"))
+	_t2(Vector2(33, 248), "영웅 %d명" % ids.size() if dex_f.is_empty() else "영웅 %d / %d명" % [ids.size(), all.size()], 19, INK)
+	for i in ids.size():
+		var id = ids[i]
+		var r := Rect2(roundf(19 + (i % 7) * 128.5), 270 + (i / 7) * 172, 122, 163)
+		draw_rect(r, Color("2a2533"))
+		var t := _tex("res://assets/heroes/%s.png" % id)
+		if t:
+			draw_texture_rect(t, Rect2(r.position + Vector2(1, 8), Vector2(120, 120)), false)
+		draw_rect(r.grow(-1), GRADE_COL[Rules.hero_grade_at(D, id, 1) - 1], false, 2.0)
+		if str(id) == dex_sel:
+			draw_rect(r.grow(2), INK, false, 3.0)
+		_t2(Vector2(r.position.x, r.end.y - 12), _hname(id), 16, INK, 122, HORIZONTAL_ALIGNMENT_CENTER)
+		btns.append({"rect": r, "id": "xd:" + str(id)})
+	if dex_sel != "":
+		_p2_detail(Vector2(912, 117), {"uid": 0, "id": dex_sel, "star": 1}, false)
+		btns[btns.size() - 1].rect.position = Vector2(1232, 64)
+		draw_rect(Rect2(864, 117, 48, 48), Color("1d1a24"))
+		_x2(Vector2(1213, 60), "dclose")
 	else:
-		var list: Array = Rules.skill_pool(D)
-		_t2(Vector2(33, 143), "유물 %d개" % list.size(), 19, INK)
-		for i in list.size():
-			var sk = list[i]
-			var id = sk.id if sk is Dictionary else sk
-			var r := Rect2(19 + (i % 11) * 82, 168 + (i / 11) * 82, 72, 72)
-			_relic_icon(id, r, Rules.skill_grade(D, id))
-			if str(id) == dex_sel:
-				draw_rect(r.grow(3), INK, false, 3.0)
-			btns.append({"rect": r, "id": "xd:" + str(id)})
-		if dex_sel != "":
-			_panel2(Rect2(928, 117, 333, 340), Color("221e2b"))
-			_t2(Vector2(946, 157), _sname(dex_sel), 21, Color("ff9a3a"))
-			_t2(Vector2(946, 188), "티어%d" % Rules.skill_grade(D, dex_sel), 16, GRADE_COL[Rules.skill_grade(D, dex_sel) - 1])
-			draw_rect(Rect2(942, 202, 305, 2), Color("3b3447"))
-			draw_multiline_string(font_b, Vector2(946, 234), _skill_desc(dex_sel), HORIZONTAL_ALIGNMENT_LEFT, 297, 17, 10, INK)
-	if dex_sel == "":
-		_panel2(Rect2(928, 117, 333, 92), Color("221e2b"))
-		draw_multiline_string(font_b, Vector2(946, 153), "칸을 누르면 여기에 자세한 정보가 나와요.", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, 3, Color("a99f90"))
+		_dex_hint()
+
+
+func _dex_skills() -> void:
+	_dex_chips(19, 114, "g", _dex_tiers())
+	var ids := []
+	for sk in Rules.skill_pool(D):
+		var id = sk.id if sk is Dictionary else sk
+		if not dex_f.has("g") or Rules.skill_grade(D, id) == int(dex_f.g):
+			ids.append(id)
+	draw_rect(Rect2(19, 152, 893, 36), Color("2a2533"))
+	_t2(Vector2(33, 178), "스킬 %d개" % ids.size(), 19, INK)
+	for i in ids.size():
+		var id = ids[i]
+		var r := Rect2(19 + (i % 8) * 112, 200 + (i / 8) * 134, 104, 124)
+		draw_rect(r, Color("2a2533"))
+		_relic_icon(id, Rect2(r.position + Vector2(16, 10), Vector2(72, 72)), Rules.skill_grade(D, id))
+		draw_rect(r.grow(-1), GRADE_COL[Rules.skill_grade(D, id) - 1], false, 2.0)
+		if str(id) == dex_sel:
+			draw_rect(r.grow(2), INK, false, 3.0)
+		_t2(Vector2(r.position.x, r.end.y - 13), _sname(id), 15, INK, 104, HORIZONTAL_ALIGNMENT_CENTER)
+		btns.append({"rect": r, "id": "xd:" + str(id)})
+	if dex_sel != "":
+		_panel2(Rect2(928, 64, 333, 340), Color("221e2b"))
+		_t2(Vector2(946, 104), _sname(dex_sel), 21, Color("ff9a3a"))
+		_t2(Vector2(946, 135), "티어%d" % Rules.skill_grade(D, dex_sel), 16, GRADE_COL[Rules.skill_grade(D, dex_sel) - 1])
+		draw_rect(Rect2(942, 149, 305, 2), Color("3b3447"))
+		draw_multiline_string(font_b, Vector2(946, 181), _skill_desc(dex_sel), HORIZONTAL_ALIGNMENT_LEFT, 297, 17, 10, INK)
+	else:
+		_dex_hint()
+
+
+func _dex_events() -> void:
+	var info: Dictionary = _d(D.events.get("info"))
+	var kinds: Array = info.keys().filter(func(k): return not k in ["oddeven", "chest"])
+	var rh := minf(66.0, floorf(596.0 / maxi(1, kinds.size())))
+	for i in kinds.size():
+		var k: String = kinds[i]
+		var r := Rect2(19, 114 + i * rh, 893, rh - 5)
+		draw_rect(r, Color("2a2533"))
+		draw_rect(r, Color("4a4259"), false, 2.0)
+		var t := _tex("res://assets/ui/evi/%s.png" % k)
+		if t:
+			var side := minf(40.0, r.size.y - 8)
+			var h := float(t.get_height())
+			draw_texture_rect_region(t, Rect2(r.position + Vector2(10 + (40 - side) / 2, (r.size.y - side) / 2), Vector2(side, side)), Rect2(0, 0, minf(float(t.get_width()), h), h))
+		var mid := r.position.y + r.size.y / 2
+		_t2(Vector2(72, mid - 3), str(_d(info[k]).get("name", k)), 17, INK)
+		_t2(Vector2(72, mid + 17), str(_d(info[k]).get("desc", "")), 14, Color("a99f90"), 830, HORIZONTAL_ALIGNMENT_LEFT, false)
+
+
+func _dex_mobs() -> void:
+	var MV: Dictionary = _d(D.events.get("mimic"))
+	var list := [["mimic", "갈색 미믹", 1.0], ["mimicBlue", "파랑 미믹", float(JS.orv(MV.get("blueHp"), 1))], ["mimicKing", "왕관 미믹", 1.0]]
+	for i in 3:
+		var e: Array = list[i]
+		var h: Dictionary = Rules.hero(D, "mimic" if e[0] == "mimicBlue" else e[0])
+		var r := Rect2(19 + (i % 2) * 455, 114 + (i / 2) * 302, 438, 290)
+		draw_rect(r, Color("2a2533"))
+		draw_rect(r, Color("4a4259"), false, 2.0)
+		var p := r.position
+		var fr := Rect2(p + Vector2(14, 14), Vector2(66, 66))
+		draw_rect(fr, Color("17141d"))
+		var t := _tex("res://assets/events/%s.png" % {"mimic": "mimic", "mimicBlue": "mimic_g2", "mimicKing": "mimic_king"}[e[0]])
+		if t:
+			var th := float(t.get_height())
+			draw_texture_rect_region(t, fr.grow(-3), Rect2(0, 0, minf(float(t.get_width()), th), th))
+		draw_rect(fr, Color("9a94a6"), false, 2.0)
+		_t2(p + Vector2(94, 40), str(e[1]), 21, Color("ff9a3a"))
+		_t2(p + Vector2(94, 74), "몬스터", 15, Color("5fcf6a"))
+		var sb := Rect2(p + Vector2(14, 94), Vector2(410, 104))
+		draw_rect(sb, Color("221e2b"))
+		var rg = h.get("range", "")
+		var cells := [["체력", _comma(int(float(h.get("hp", 0)) * float(e[2])))], ["공격", str(int(JS.num(h.get("atk"))))], ["방어", str(int(JS.num(h.get("def"))))], ["공속", str(h.get("interval", "-"))], ["사거리", "근거리" if str(rg) == "melee" else "원거리"]]
+		for j in cells.size():
+			var q := sb.position + Vector2(12 + (j % 2) * 205, 28 + (j / 2) * 31)
+			_t2(q, cells[j][0], 15, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+			_t2(q + Vector2(58, 0), cells[j][1], 17, INK, 124, HORIZONTAL_ALIGNMENT_RIGHT)
+		var sk: Dictionary = _d(_d(D.events.get("mimicSkills")).get(["w", "b", "k"][i]))
+		var kb := Rect2(p + Vector2(14, 208), Vector2(410, 70))
+		draw_rect(kb, Color("221e2b"))
+		_t2(kb.position + Vector2(12, 25), str(sk.get("name", "")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		draw_multiline_string(font_b, kb.position + Vector2(12, 46), str(sk.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 386, 14, 2, Color("c9bfae"))
+
+
+func _dex_levels() -> void:
+	var need: Array = D.player.need
+	var rows := need.size() + 1
+	var rh := minf(37.0, floorf(560.0 / rows))
+	var me := int(Rules.player_level(D, int(S.get("xp", 0))).level)
+	var cols := ["레벨", "영웅 Lv", "전장 칸", "유물 칸", "다음 경험치"]
+	var xs := [19.0, 130.0, 284.0, 456.0, 628.0, 912.0]
+	for j in 5:
+		_t2(Vector2(xs[j], 138), cols[j], 16, Color("a99f90"), xs[j + 1] - xs[j], HORIZONTAL_ALIGNMENT_CENTER, false)
+	draw_rect(Rect2(19, 150, 893, 2), Color("3b3447"))
+	var P: Dictionary = D.player
+	for L in range(1, rows + 1):
+		var y := 154 + (L - 1) * rh
+		if L == me:
+			draw_rect(Rect2(19, y, 893, rh), Color("24344f"))
+			draw_rect(Rect2(19, y, 893, rh), Color("4aa8ff"), false, 2.0)
+		var f: Array = P.field
+		var sl: Array = P.skillSlots
+		var vals := [str(L), str(Rules.hero_level(D, L)), str(int(f[L - 1])) if L <= f.size() else "-", str(int(sl[L - 1])) if L <= sl.size() else "-", str(int(need[L - 1])) if L <= need.size() else "MAX"]
+		for j in 5:
+			_t2(Vector2(xs[j], y + rh / 2 + 6), vals[j], 16, INK, xs[j + 1] - xs[j], HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
 # ───── 전체 화면: 저장 칸 · 챕터 고르기 · 업그레이드 (HTML판 머리줄·틀) ─────
