@@ -28,6 +28,7 @@ description: 밸런스 수치를 재거나 기준표·대시보드를 새로 고
 
 ## 스크립트 (`밸런스/`)
 
+- 봇은 Godot로 옮김(2026-12-17, `godot/scripts/core/bot.gd`, 원작과 19/19 같음). 힘 곡선은 `godot --headless --path godot -s tools/bot_run.gd -- c=1 t=normal runs=20 out=경로`로 잴 수 있다.
 - 2026-12-17부터 게임은 Godot 판이지만, 아래 스크립트는 아직 **HTML판 엔진**(`게임/data.js`·`engine.js`)으로 잰다. Godot 판 규칙·숫자가 HTML판과 달라지면 그 차이만큼 결과가 틀린다. 잴 때 "HTML판 엔진 기준"이라고 보고에 적는다. 봇과 이 스크립트들은 Godot 엔진으로 옮기기로 했다(2026-12-17 사용자: "4-2 봇일아 밸런스는 고도 엔진쓰도록 해야겠는데"). 옮긴 스크립트는 이 표에 Godot 돌리는 법(`godot --headless --path godot -s …`)으로 바꿔 적는다.
 
 | 파일 | 재는 것 | 돌리기 |
