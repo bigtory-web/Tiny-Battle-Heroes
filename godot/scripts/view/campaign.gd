@@ -76,6 +76,7 @@ var dex_open := false
 var dex_tab := 0
 var dex_sel := ""
 var amb = preload("res://scripts/view/amb.gd").new()
+var leave_arm := ""   # 떠나기를 한 번 누른 이벤트 판 ("스테이지:종류"). 다른 곳을 누르면 풀림
 var dex_f := {}   # 도감 필터 {g, job, race, el}
 var face_cache := {}
 var pv_key := 0
@@ -377,6 +378,22 @@ func _refresh_stage() -> void:
 func _ev_stage() -> bool:
 	var ev = S.get("event")
 	return ev is Dictionary and (NPC.has(ev.kind) or (ev.kind == "campfire" and ev.has("ids"))) and Rules.is_event_stage(D, ev.kind)
+
+
+func _leave_key() -> String:
+	return "%d:%s" % [int(S.stage), _ev_kind()]
+
+
+## 이 이벤트에서 뭔가 했는지 (HTML판 evActed)
+func _ev_acted() -> bool:
+	var ev: Dictionary = _d(S.get("event"))
+	match _ev_kind():
+		"altar": return int(ev.get("used", 0)) > 0
+		"groll": return ev.has("left") and int(ev.left) < Rules.groll_spins(D, _plv())
+		"merchant": return not ev.get("sold", []).is_empty() or int(ev.get("rerolls", 0)) > 0
+		"swampShop", "crystalShop": return not ev.get("bought", []).is_empty() or int(ev.get("rerolls", 0)) > 0
+		"campfire": return not ev.get("got", []).is_empty()
+	return false
 
 
 func _ev_kind() -> String:
@@ -1076,6 +1093,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				if b.rect.has_point(pos):
 					_press(b.id)
 					return
+			leave_arm = ""
 			if test_menu != "":
 				test_menu = ""
 				return
@@ -1118,6 +1136,8 @@ func _cheat() -> void:
 
 
 func _press(id: String) -> void:
+	if id != "leave":
+		leave_arm = ""
 	if id.begins_with("dxf:"):
 		sfx.play("click", -6.0)
 		var fp := id.split(":")
@@ -1244,6 +1264,10 @@ func _press(id: String) -> void:
 		"pclose": phase = "prep"
 		"evopen": _open_event()
 		"leave":
+			if not _ev_acted() and leave_arm != _leave_key():
+				leave_arm = _leave_key()
+				return
+			leave_arm = ""
 			if _ev_kind() == "campfire":   # 상점은 다시 채우지 않는다(룰렛에서 안 받은 것과 같게)
 				_next_event(false)
 				_enter_stage()
@@ -2680,6 +2704,20 @@ func _aims() -> Array:
 	return aims
 
 
+func _p2_leave_warn() -> void:
+	for b in btns:
+		if b.id == "leave":
+			var br: Rect2 = b.rect
+			var t := "아무 행동도 하지 않으셨습니다. 한 번 더 터치하면 이벤트를 스킵합니다."
+			var ts: Vector2 = font_b.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, 262, 16)
+			var r := Rect2(br.end.x - 286, br.position.y - ts.y - 16 - 10, 286, ts.y + 16)
+			draw_rect(r, Color("17141d"))
+			draw_rect(r.grow(-1.5), Color("ffd34d"), false, 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(br.get_center().x - 8, r.end.y), Vector2(br.get_center().x + 8, r.end.y), Vector2(br.get_center().x, r.end.y + 8)]), Color("ffd34d"))
+			draw_multiline_string(font_b, r.position + Vector2(12, 8 + font_b.get_ascent(16)), t, HORIZONTAL_ALIGNMENT_LEFT, 262, 16, -1, Color("fff8e6"))
+			return
+
+
 ## 판 화면 하나: 틀 → 전장 → 유닛 → 위 막대·유물·HUD·옆 버튼 → 창·팝업
 func _draw_prep2() -> void:
 	var prep: bool = phase == "prep" and not dex_open
@@ -2724,6 +2762,8 @@ func _draw_prep2() -> void:
 			_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
 	else:
 		_p2_popup()
+	if leave_arm != "" and leave_arm == _leave_key():
+		_p2_leave_warn()
 	if not dex_open:
 		_p2_test()
 	if msg_t > 0:
