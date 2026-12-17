@@ -1442,17 +1442,39 @@ func _draw_npc() -> void:
 		_t2(Vector2(r.position.x, r.position.y + 31), line, 19, Color("3a2410"), w, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
+var ring_cache := {}
+
+
+## 테두리 그림을 쓸 크기로 부드럽게 줄여 둠 (그대로 줄이면 계단이 짐)
+func _ring_tex(name: String, px: int) -> Texture2D:
+	var k := "%s%d" % [name, px]
+	if not ring_cache.has(k):
+		var im: Image = _tex("res://assets/ui/relic/%s.png" % name).get_image()
+		if im.is_compressed():
+			im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+		im.resize(px, px, Image.INTERPOLATE_LANCZOS)
+		if name.ends_with("glow"):   # 빛은 모양만 쓰고 색은 등급색으로
+			for y in px:
+				for x in px:
+					im.set_pixel(x, y, Color(1, 1, 1, im.get_pixel(x, y).a))
+		ring_cache[k] = ImageTexture.create_from_image(im)
+	return ring_cache[k]
+
+
 func _relic_icon(id, r: Rect2, g: int) -> void:
+	var col: Color = GRADE_COL[g - 1]
 	draw_rect(r, Color("17141d"))
-	draw_rect(r, Color(1, 1, 1, 0.2), false, 1.0)
-	var c := r.get_center()
-	draw_circle(c, r.size.x * 0.46, Color("241d30"))
+	draw_rect(r.grow(-0.75), col, false, 1.5)
+	var px := int(roundf(r.size.x * 0.9))
+	var q := Rect2((r.get_center() - Vector2(px, px) / 2).round(), Vector2(px, px))
+	draw_texture_rect(_ring_tex("relic_ring2", px), q, false)
+	draw_texture_rect(_ring_tex("relic_ring2_glow", px), q, false, col)
 	var t := _tex("res://assets/ui/relic/skill_%s.png" % id)
 	if t:
-		draw_texture_rect(t, r.grow(-r.size.x * 0.17), false)
+		draw_texture_rect(t, q.grow(-px / 6.0), false)
 	else:
-		_txt(Vector2(r.position.x, c.y + 4), _sname(id).left(2), 10, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_arc(c, r.size.x * 0.46, 0, TAU, 32, GRADE_COL[g - 1], 2.0)
+		_txt(Vector2(r.position.x, r.get_center().y + 4), _sname(id).left(2), 10, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _skill_desc(id) -> String:
