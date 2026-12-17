@@ -77,8 +77,11 @@ var dex_tab := 0
 var dex_sel := ""
 var amb = preload("res://scripts/view/amb.gd").new()
 var leave_arm := ""   # 떠나기를 한 번 누른 이벤트 판 ("스테이지:종류"). 다른 곳을 누르면 풀림
-var eq_pick := {}   # 상세 창에서 고른 장비 {uid, k: bag|slot, i}
-var eq_arm := false   # 장비 판매를 한 번 누름
+var eq_pick := {}   # 상세 창에서 고른 장비 칸 {uid, i}
+var det_clip: Control   # 상세 창의 스킬 줄: 넘치면 그 안에서 밀어 본다
+var det_args := {}
+var det_scroll := 0.0
+var det_drag := -1.0
 var mm_t0 := -1   # 미믹 결과 창이 뜬 시각(ms)
 var tr_done := {}   # 초월 결과 창 {uid, mid, t0}
 var dex_f := {}   # 도감 필터 {g, job, race, el}
@@ -89,6 +92,12 @@ var pv_units: Array = []   # 편성 그대로 만든 전투의 [아군, 적] 유
 
 func _ready() -> void:
 	add_child(sfx)
+	det_clip = Control.new()
+	det_clip.clip_contents = true
+	det_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	det_clip.visible = false
+	det_clip.draw.connect(_det_draw)
+	add_child(det_clip)
 	_migrate_old()
 	var cfg = GameDB.load_json(SET_PATH) if FileAccess.file_exists(SET_PATH) else null
 	sfx.mute = JS.truthy(cfg.get("mute", true)) if cfg is Dictionary else true   # 기본은 소리 끔
@@ -1112,6 +1121,8 @@ func _drop(pos: Vector2) -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if phase == "meta" and _up_input(ev):
 		return
+	if _det_input(ev):
+		return
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = make_input_local(ev).position
 		if ev.pressed:
@@ -1124,7 +1135,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				test_menu = ""
 				return
 			if phase == "prep" and not dex_open:
-				if _detail_open() and Rect2(783, 113, 368, 563).has_point(pos):
+				if _detail_open() and Rect2(783, 174, 368, 505).has_point(pos):
 					return
 				if _rel_open() and _rel_rect().has_point(pos):
 					return
@@ -1164,8 +1175,6 @@ func _cheat() -> void:
 func _press(id: String) -> void:
 	if id != "leave":
 		leave_arm = ""
-	if id != "dqsell":
-		eq_arm = false
 	if id.begins_with("dq"):
 		sfx.play("click", -6.0)
 		_eq_detail_press(id)
@@ -1494,6 +1503,7 @@ func _tier_tag(p: Vector2, id, star) -> void:
 func _draw() -> void:
 	_layout()
 	btns = []
+	det_clip.visible = false
 	match phase:
 		"slots": _p2_slots()
 		"chsel":
@@ -2822,7 +2832,7 @@ func _draw_prep2() -> void:
 			_ib("fight_on" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
 		if _detail_open():
 			var n0 := btns.size()
-			_p2_detail(Vector2(783, 113), _unit(sel_uid), true)
+			_p2_detail(Vector2(783, 174), _unit(sel_uid), true)
 			var mine := btns.slice(n0)
 			btns.resize(n0)
 			btns = mine + btns
@@ -4231,66 +4241,194 @@ func _p2_merc() -> void:
 	_btn2(Rect2(644, 547, 165, 52), "거절", "nohire", true, "gray")
 
 
-## 상세 창 안 장비: 가방 것을 누르고 끼울 칸을 누른다 (원작 hinfo [data-eq])
+## 상세 창 안 장비: 끼운 칸을 누르면 능력치와 [빼기]. 끼우는 것은 '장비' 창에서만 (화면규칙 전14)
 func _eq_detail_press(id: String) -> void:
 	var u = _unit(sel_uid)
 	if u == null:
 		return
-	var mine: Dictionary = eq_pick if int(eq_pick.get("uid", 0)) == sel_uid else {}
-	var bag: Array = S.eqBag
-	if id == "dqsell":
-		if mine.get("k") != "bag" or int(mine.i) >= bag.size():
+	var i := int(eq_pick.get("i", -1)) if int(eq_pick.get("uid", 0)) == sel_uid else -1
+	if id == "dqout":
+		if i < 0 or S.eqBag.size() >= _eq_bag_max():
 			return
-		if not eq_arm:
-			eq_arm = true
-			return
-		eq_arm = false
-		S.gold += Rules.equip_sell_price(D, bag[int(mine.i)])
-		bag.remove_at(int(mine.i))
+		var it = u.eq[i]
+		Rules.equip_put(D, u, i, null)
+		S.eqBag.append(it)
 		eq_pick = {}
-	elif id == "dqout":
-		if mine.get("k") != "slot" or bag.size() >= _eq_bag_max():
-			return
-		var it = u.eq[int(mine.i)]
-		Rules.equip_put(D, u, int(mine.i), null)
-		bag.append(it)
-		eq_pick = {}
-	else:
-		var k := "bag" if id.begins_with("dqb") else "slot"
-		var i := int(id.substr(3))
-		if k == "slot" and mine.get("k") == "bag" and int(mine.i) < bag.size():
-			var it = bag[int(mine.i)]
-			bag.remove_at(int(mine.i))
-			var old = Rules.equip_put(D, u, i, it)
-			if old != null:
-				bag.append(old)
-			eq_pick = {}
-		elif mine.get("k") == k and int(mine.i) == i:
-			eq_pick = {}
-			return
-		elif k == "bag" or (u.get("eq") is Array and i < u.eq.size() and u.eq[i] != null):
-			eq_pick = {"uid": sel_uid, "k": k, "i": i}
-			return
-		else:
-			eq_pick = {}
-			return
-	_save()
+		_save()
+		return
+	var k := int(id.substr(3))
+	eq_pick = {} if k == i else {"uid": sel_uid, "i": k}
 
 
-## 궁극기 칸 오른쪽: 발동형은 "패시브"·"전투 시작", 게이지형은 필요한 에너지 (원작 ultNum)
-func _ult_num(h: Dictionary) -> String:
-	var t = _d(h.get("ult")).get("trig")
+## 궁극기 칸 오른쪽: 발동형은 "패시브"·"전투 시작", 게이지형은 쓰는 영웅의 에너지 (원작 ultNum)
+func _ult_dnum(U: Dictionary, h: Dictionary) -> String:
+	var t = U.get("trig")
 	if t is Dictionary:
 		return "전투 시작" if t.get("kind") == "start" else "패시브"
 	var B: Dictionary = _d(D.get("battle"))
 	return str(int(JS.num(JS.orv(h.get("ultCost"), JS.orv(_d(B.get("energyCost")).get(h.get("job")), JS.orv(B.get("energyMax"), 100))))))
 
 
-# ───── 영웅 상세 창 (화면규칙 전5, HTML판 자리). o = 창 왼쪽 위. owned면 장비와 판매 ─────
+func _dnum(x: float) -> String:
+	return ("%.2f" % x).rstrip("0").rstrip(".")
+
+
+func _rank_val(r: Dictionary, n) -> float:
+	var v := float(r.base) + float(r.per) * JS.num(n)
+	return minf(v, float(r.max)) if float(r.per) > 0 else maxf(v, float(r.max))
+
+
+func _rank_unit(k) -> String:
+	return str(_d(_d(_d(D.get("skills")).get("rankLabels")).get(k)).get("unit", ""))
+
+
+## 설명 틀 {키}에 들어갈 숫자 (원작 data.rankFmt)
+func _rank_fmt(k, v: float) -> String:
+	if _rank_unit(k) == "%":
+		return _dnum(roundf(v * 10000) / 100 if absf(v) < 0.01 else roundf(v * 1000) / 10)
+	return _dnum(roundf(v * 10) / 10)
+
+
+func _ult_text(U: Dictionary, rk: Dictionary) -> String:
+	var t := str(U.get("descT", ""))
+	var R: Dictionary = _d(U.get("ranks"))
+	if t == "" or R.is_empty():
+		return str(U.get("desc", ""))
+	for k in R:
+		t = t.replace("{%s}" % k, _rank_fmt(k, _rank_val(R[k], rk.get(k, 0))))
+	return t
+
+
+## 글을 너비에 맞춰 줄로 나누고, base와 달라진 숫자에 표시를 단다: [[[조각, 초록?], ...], ...]
+func _wrap_marked(txt: String, base: String, maxw: float, size: int) -> Array:
+	var re := RegEx.create_from_string("[0-9]+([.][0-9]+)?")
+	var old := re.search_all(base)
+	var up := {}
+	var ms := re.search_all(txt)
+	for i in ms.size():
+		if i >= old.size() or ms[i].get_string() != old[i].get_string():
+			for c in range(ms[i].get_start(), ms[i].get_end()):
+				up[c] = true
+	var lines := [[]]
+	var x := 0.0
+	var at := 0
+	var sw := font_b.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	for word in txt.split(" "):
+		var ww := font_b.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		if x > 0 and x + sw + ww > maxw:
+			lines.append([])
+			x = 0.0
+		elif x > 0:
+			lines[-1].append([" ", false])
+			x += sw
+		for j in word.length():
+			var g: bool = up.has(at + j)
+			var L: Array = lines[-1]
+			if not L.is_empty() and L[-1][1] == g:
+				L[-1][0] += word[j]
+			else:
+				L.append([word[j], g])
+		x += ww
+		at += word.length() + 1
+	return lines
+
+
+func _ds(p: Vector2, txt: String, size: int, col: Color, w := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	det_clip.draw_string(font_b, p, txt, align, w, size, col)
+
+
+## 스킬 줄 하나: 아이콘 + 이름 + 설명, 본 스킬은 아래에 수치 막대 (원작 skRow + rankBars)
+func _det_skill(u: Dictionary, sk: Dictionary, y: float, w: float, gained: String) -> float:
+	var main: bool = sk.main
+	var h := Rules.hero(D, sk.from)
+	var U: Dictionary = _d(GameDB.hero_ult(h, u.get("alt") if main else false))
+	var rk: Dictionary = _d(u.get("rk")) if main else {}
+	var lines := _wrap_marked(_ult_text(U, rk), _ult_text(U, {}), w - 82, 15)
+	var R: Dictionary = _d(U.get("ranks")) if main else {}
+	var top := maxf(77.0, 50.0 + lines.size() * 19)
+	var box := Rect2(0, y, w, top + (0.0 if R.is_empty() else 14.0 + R.size() * 19))
+	var fresh: bool = gained != "" and not main and sk.from == gained
+	det_clip.draw_rect(box, Color("17141d"))
+	det_clip.draw_rect(box.grow(-1), Color("c9a6ff") if fresh else Color("4a4259"), false, 3.0 if fresh else 2.0)
+	var ir := Rect2(12, y + 16, 46, 46)
+	var ut := _tex("res://assets/ui/ult/%s.png" % sk.from)
+	if ut:
+		det_clip.draw_texture_rect(ut, ir.grow(-3), false)
+	det_clip.draw_rect(ir, GRADE_COL[Rules.hero_grade_at(D, sk.from, 1) - 1], false, 2.0)
+	var nm := str(U.get("name", h.get("ultName", "스킬")))
+	_ds(Vector2(70, y + 28), nm, 17, Color("ff9a3a"))
+	if not main:
+		_ds(Vector2(76 + font_b.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, y + 28), "초월", 13, Color("c9a7ff"))
+	var un := _ult_dnum(U, Rules.hero(D, u.id))
+	var num := un.is_valid_int()
+	_ds(Vector2(14, y + 28), un, 16, Color("f2b53a"), w - 28, HORIZONTAL_ALIGNMENT_RIGHT)
+	if num:
+		var bp := Vector2(w - 26 - font_b.get_string_size(un, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, y + 13)
+		det_clip.draw_colored_polygon(PackedVector2Array([bp + Vector2(6, 0), bp + Vector2(0, 10), bp + Vector2(5, 10), bp + Vector2(3, 18), bp + Vector2(10, 7), bp + Vector2(5, 7), bp + Vector2(9, 0)]), Color("ffd34d"))
+	for i in lines.size():
+		var x := 70.0
+		for run in lines[i]:
+			_ds(Vector2(x, y + 53 + i * 19), run[0], 15, Color("9be37c") if run[1] else Color("c9bfae"))
+			x += font_b.get_string_size(run[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	if not R.is_empty():
+		det_clip.draw_rect(Rect2(14, y + top, w - 28, 1), Color("5d5470"))
+		var j := 0
+		var L: Dictionary = _d(_d(D.get("skills")).get("rankLabels"))
+		for k in R:
+			var q: Dictionary = R[k]
+			var by := y + top + 9 + j * 19
+			var lv := int(JS.num(rk.get(k, 0)))
+			_ds(Vector2(14, by + 10), str(_d(L.get(k)).get("name", k)), 13, Color("a99f90"))
+			for c in int(roundf(absf((float(q.max) - float(q.base)) / float(q.per)))) + 1:
+				det_clip.draw_rect(Rect2(98 + c * 12, by, 9, 10), Color("ffd34d") if c <= lv else Color("3a3446"))
+			var v := _rank_val(q, lv)
+			var vt := _rank_fmt(k, v) + "%" if _rank_unit(k) == "%" else _dnum(roundf(v * 100) / 100) + _rank_unit(k)
+			_ds(Vector2(14, by + 10), vt, 13, Color("9be37c") if lv > 0 else Color("f3e6c4"), w - 28, HORIZONTAL_ALIGNMENT_RIGHT)
+			j += 1
+	return box.end.y
+
+
+func _det_draw() -> void:
+	if det_args.is_empty():
+		return
+	var u: Dictionary = det_args.u
+	var y := -det_scroll
+	for sk in Rules.unit_skills(D, u):
+		y = _det_skill(u, sk, y, det_clip.size.x, det_args.gained) + 12
+	var h := y + det_scroll - 12
+	det_scroll = clampf(det_scroll, 0, maxf(0.0, h - det_clip.size.y))
+
+
+## 스킬 줄 밀어 보기: 휠과 손가락
+func _det_input(ev: InputEvent) -> bool:
+	if not det_clip.visible:
+		det_drag = -1.0
+		return false
+	if ev is InputEventMouseButton:
+		var pos: Vector2 = make_input_local(ev).position
+		var inside := Rect2(det_clip.position, det_clip.size).has_point(pos)
+		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and inside:
+			if ev.pressed:
+				det_scroll += 40 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -40
+			return true
+		if ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed and inside:
+				det_drag = pos.y
+				return true
+			if not ev.pressed and det_drag >= 0:
+				det_drag = -1.0
+				return true
+	elif ev is InputEventMouseMotion and det_drag >= 0:
+		var py: float = make_input_local(ev).position.y
+		det_scroll += det_drag - py
+		det_drag = py
+		return true
+	return false
+
+
+# ───── 영웅 상세 창 (화면규칙 전5, HTML판 자리). o = 창 왼쪽 위. owned면 장비 칸과 판매, gained는 초월로 막 얻은 스킬 ─────
 func _p2_detail(o: Vector2, u: Dictionary, owned: bool, gained := "") -> void:
 	var h := Rules.hero(D, u.id)
-	var sid: String = u.id if gained == "" else gained
-	var sh := Rules.hero(D, sid)
 	var bu = null
 	if (owned or gained != "") and _cell_of(int(u.uid)) >= 0:
 		for x in _preview()[0]:
@@ -4298,9 +4436,14 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool, gained := "") -> void:
 				bu = x
 	if bu == null:
 		bu = Battle.new(D, [Rules.battle_spec(D, u, 4, _plv())], [], {"seed": 1}).A[0]
+	var pl = bu   # 효과·장비 없는 값: 바뀐 능력치를 초록·빨강으로
+	if owned:
+		var bare: Dictionary = u.duplicate(true)
+		bare.erase("eq")
+		bare.erase("keep")
+		pl = Battle.new(D, [Rules.battle_spec(D, bare, 4, _plv())], [], {"seed": 1}).A[0]
 	var g := Rules.hero_grade_at(D, u.id, u.star)
-	var ph := 563.0 if owned else 505.0
-	_panel2(Rect2(o, Vector2(368, ph)), Color("221e2b"))
+	_panel2(Rect2(o, Vector2(368, 505)), Color("221e2b"))
 	btns.append({"rect": Rect2(o, Vector2.ZERO), "id": ""})
 	var fr := Rect2(o + Vector2(19, 19), Vector2(67, 67))
 	draw_rect(fr, Color("17141d"))
@@ -4320,83 +4463,69 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool, gained := "") -> void:
 		_t2(Vector2(cx, o.y + 79), c[0], 13, c[1], w, HORIZONTAL_ALIGNMENT_CENTER, false)
 		cx += w + 5
 	draw_rect(Rect2(o + Vector2(19, 100), Vector2(331, 113)), Color("17141d"))
-	var stats := [["체력", _comma(int(bu.maxHp))], ["공격", _comma(int(bu.atk))], ["방어", _comma(int(bu.def))], ["공속", "%.2f" % (1.0 / maxf(bu.interval, 0.01))], ["치명타", "%d%%" % int(round(bu.crit * 100))], ["사거리", str(D.ranges.get(h.get("range"), h.get("range", "")))]]
+	var stats := [
+		["체력", _comma(int(roundf(bu.maxHp))), bu.maxHp, pl.maxHp], ["공격", _comma(int(roundf(bu.atk))), bu.atk, pl.atk],
+		["방어", _comma(int(roundf(bu.def))), bu.def, pl.def], ["공속", _dnum(1.0 / maxf(bu.interval, 0.01)), pl.interval, bu.interval],
+		["치명타", "%d%%" % int(round(bu.crit * 100)), bu.crit, pl.crit],
+		["사거리", {"melee": "1칸", "mid": "3칸", "long": "4칸", "far": "5칸"}.get(str(h.get("range", "")), "-"), 1.0, 1.0]]
 	for i in stats.size():
 		var q := o + Vector2(34 + (i % 2) * 157, 131 + (i / 2) * 32)
+		var rt: float = float(stats[i][2]) / maxf(float(stats[i][3]), 0.0001)
 		_t2(q, stats[i][0], 15, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_t2(q + Vector2(40, 0), stats[i][1], 17, INK, 104, HORIZONTAL_ALIGNMENT_RIGHT, false)
+		_t2(q + Vector2(40, 0), stats[i][1], 17, Color("6fdc6f") if rt > 1.005 else (Color("ff6b6b") if rt < 0.995 else INK), 104, HORIZONTAL_ALIGNMENT_RIGHT, false)
 	var y := 228.0
-	var mine: Dictionary = eq_pick if owned and int(eq_pick.get("uid", 0)) == int(u.uid) else {}
-	var picked = null
 	if owned:
-		y = 223.0
-		draw_rect(Rect2(o + Vector2(19, y), Vector2(331, 100)), Color("17141d"))
+		var i := int(eq_pick.get("i", -1)) if int(eq_pick.get("uid", 0)) == int(u.uid) else -1
+		var picked = u.eq[i] if i >= 0 and u.get("eq") is Array and i < u.eq.size() else null
+		var bh := 55.0 if picked == null else 103.0
+		draw_rect(Rect2(o + Vector2(19, y), Vector2(331, bh)), Color("17141d"))
 		_t2(o + Vector2(31, y + 34), "장비", 16, INK, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 		for sl in _eq_slots():
-			var sr := Rect2(o + Vector2(84 + sl * 87, y + 9), Vector2(80, 37))
+			var sr := Rect2(o + Vector2(84 + sl * 42, y + 9), Vector2(37, 37))
 			var it = u.eq[sl] if u.get("eq") is Array and sl < u.eq.size() else null
 			draw_rect(sr, Color("120f18"))
 			if it == null:
-				_t2(Vector2(sr.position.x, sr.position.y + 26), "+", 19, Color("4a4258"), 80, HORIZONTAL_ALIGNMENT_CENTER, false)
+				draw_rect(sr.grow(-1), Color("2c2735"), false, 2.0)
+				_t2(Vector2(sr.position.x, sr.position.y + 26), "+", 19, Color("4a4258"), 37, HORIZONTAL_ALIGNMENT_CENTER, false)
 			else:
 				draw_rect(sr.grow(-1), _eq_col(it), false, 2.0)
-				_t2(Vector2(sr.position.x, sr.position.y + 25), _eq_name(it), 14, _eq_col(it).lightened(0.3), 80, HORIZONTAL_ALIGNMENT_CENTER)
-			if mine.get("k") == "slot" and int(mine.i) == sl and it != null:
-				picked = it
-				draw_rect(sr.grow(1), INK, false, 2.0)
-			btns.append({"rect": sr, "id": "dqs%d" % sl})
-		_t2(o + Vector2(31, y + 73), "가방", 16, INK, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_t2(o + Vector2(31, y + 91), "%d/%d" % [S.eqBag.size(), _eq_bag_max()], 12, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var nb := maxi(_eq_bag_max(), S.eqBag.size())
-		var bw := minf(42.0, floorf(258.0 / nb))
-		for k in nb:
-			var br := Rect2(o + Vector2(84 + k * bw, y + 56), Vector2(bw - 3, 37))
-			draw_rect(br, Color("120f18"))
-			if k < S.eqBag.size():
-				var it: Dictionary = S.eqBag[k]
-				draw_rect(br.grow(-1), _eq_col(it), false, 2.0)
-				_t2(Vector2(br.position.x, br.position.y + 24), _eq_name(it).left(2), 13, _eq_col(it).lightened(0.3), br.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
-				if mine.get("k") == "bag" and int(mine.i) == k:
-					picked = it
-					draw_rect(br.grow(1), INK, false, 2.0)
-				btns.append({"rect": br, "id": "dqb%d" % k})
-			else:
-				draw_rect(br.grow(-1), Color("3b3447"), false, 2.0)
-		y = 333.0
-	var kb := Rect2(o + Vector2(19, y), Vector2(331, (496 if owned else 486) - y))
-	draw_rect(kb, Color("17141d"))
-	if picked != null:   # 고른 장비: 이름·능력치와 판매 또는 빼기
-		_t2(kb.position + Vector2(14, 32), _eq_name(picked), 18, _eq_col(picked).lightened(0.2))
-		_t2(kb.position + Vector2(14, 63), "티어%d  %s" % [int(picked.grade), _eq_desc(picked)], 16, Color("7effa0"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var qr := Rect2(kb.position + Vector2(14, kb.size.y - 57), Vector2(303, 44))
-		if mine.k == "bag":
-			if eq_arm:
-				_t2(Vector2(qr.position.x, qr.position.y - 12), "한 번 더 터치하면 판매됩니다.", 15, Color("ffd34d"), 303, HORIZONTAL_ALIGNMENT_CENTER, false)
-			_btn2(qr, "판매 %dG" % Rules.equip_sell_price(D, picked), "dqsell", true, "red", 19)
-		else:
-			_btn2(qr, "빼기", "dqout", S.eqBag.size() < _eq_bag_max(), "yellow", 19)
-	else:
-		if gained != "":
-			draw_rect(kb.grow(-1), Color("c9a6ff"), false, 3.0)
-		_t2(kb.position + Vector2(14, 29), str(sh.get("ultName", "스킬")) + ("  초월" if gained != "" else ""), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var un := _ult_num(sh)
+				_t2(Vector2(sr.position.x - 2, sr.position.y + 27), _eq_name(it).left(1), 21, _eq_col(it).lightened(0.3), 37, HORIZONTAL_ALIGNMENT_CENTER, false)
+				_t2(Vector2(sr.position.x, sr.position.y + 34), str(int(it.grade)), 12, INK, 34, HORIZONTAL_ALIGNMENT_RIGHT)
+				if sl == i:
+					draw_rect(sr.grow(1), INK, false, 2.0)
+				btns.append({"rect": sr, "id": "dqs%d" % sl})
+		if picked != null:
+			_t2(o + Vector2(31, y + 82), "%s  %s" % [_eq_name(picked), _eq_desc(picked)], 16, Color("7effa0"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+			_btn2(Rect2(o + Vector2(258, y + 57), Vector2(80, 38)), "빼기", "dqout", S.eqBag.size() < _eq_bag_max(), "yellow", 17)
+		y += bh + 15
+	var kb := Rect2(o + Vector2(19, y), Vector2(331, (428 if owned else 486) - y))
+	if owned or gained != "":
+		if det_args.is_empty() or int(det_args.u.get("uid", 0)) != int(u.uid):
+			det_scroll = 0.0
+		det_args = {"u": u, "gained": gained}
+		det_clip.position = kb.position
+		det_clip.size = kb.size
+		det_clip.visible = true
+		det_clip.queue_redraw()
+	else:   # 도감: 첫 궁극기 한 칸
+		draw_rect(kb, Color("17141d"))
+		var U: Dictionary = _d(h.get("ult"))
+		_t2(kb.position + Vector2(14, 29), str(h.get("ultName", "스킬")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var un := _ult_dnum(U, h)
 		_t2(kb.position + Vector2(14, 29), un, 16, Color("5fc8ff") if un.is_valid_int() else Color("f2b53a"), 303, HORIZONTAL_ALIGNMENT_RIGHT, false)
 		if un.is_valid_int():
 			var bp := kb.position + Vector2(312 - font_b.get_string_size(un, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x - 12, 14)
 			draw_colored_polygon(PackedVector2Array([bp + Vector2(6, 0), bp + Vector2(0, 10), bp + Vector2(5, 10), bp + Vector2(3, 18), bp + Vector2(10, 7), bp + Vector2(5, 7), bp + Vector2(9, 0)]), Color("ffd34d"))
-		var ut := _tex("res://assets/ui/ult/%s.png" % sid)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
+		var ut := _tex("res://assets/ui/ult/%s.png" % u.id)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
 		var tx := 14.0
 		if ut:
 			var ir := Rect2(kb.position + Vector2(14, 43), Vector2(52, 52))
 			draw_texture_rect(ut, ir.grow(-3), false)
 			draw_rect(ir, Color("5d5470"), false, 2.0)
 			tx = 76.0
-		var hint: bool = owned and not S.eqBag.is_empty()
-		draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(sh.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - (80 if hint else 56)) / 19) + 1, Color("c9bfae"))
-		if hint:
-			_t2(Vector2(kb.position.x, kb.end.y - 9), "가방 장비를 누른 뒤, 끼울 칸을 눌러요", 13, Color("8d869c"), 331, HORIZONTAL_ALIGNMENT_CENTER, false)
+		draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(U.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - 56) / 19) + 1, Color("c9bfae"))
 	if owned:
-		_btn2(Rect2(o + Vector2(19, 503), Vector2(331, 49)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
+		_btn2(Rect2(o + Vector2(19, 439), Vector2(331, 50)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
 	if gained == "":
 		_x2(o + Vector2(-48, 0), "dclose")
 
