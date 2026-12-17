@@ -20,3 +20,7 @@ img/codex/**/zoom*.png
 
 # 봇 행동 기록 데이터(약 17MB, node 밸런스/봇_행동기록.js 로 다시 만듦)
 밸런스/행동기록/data*.json
+
+# Godot 판: 받은 zip 원본과 Godot 캐시는 안 넣음
+godot/*.zip
+godot/**/.godot/
