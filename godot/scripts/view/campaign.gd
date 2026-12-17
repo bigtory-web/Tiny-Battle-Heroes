@@ -1462,6 +1462,8 @@ func _draw_npc() -> void:
 		draw_texture_rect_region(t, dst, Rect2(fr * h, 0, h, h))
 	elif t:
 		draw_texture_rect(t, dst, false)
+	if not ev.has("line"):
+		ev.line = _ev_line(ev.kind, "enter")
 	var line := str(ev.get("line", ""))
 	if line != "" and phase == "prep":
 		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 38
@@ -2654,12 +2656,8 @@ func _draw_prep2() -> void:
 	if prep:
 		var full_ok: bool = not S.cells.is_empty()
 		if _ev_stage():
-			_ib("talk", Vector2(533, 614), "evopen")
+			_ib({"altar": "transcend", "groll": "groll_btn"}.get(_ev_kind(), "talk"), Vector2(533, 614), "evopen")
 			_ib("leave", Vector2(757, 614), "leave")
-		elif _ev_kind() == "mimic":
-			_ib("fight_blank" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
-			if full_ok:
-				_t2(Vector2(552, 652), "미믹 잡기", 25, Color("3a2208"), 176, HORIZONTAL_ALIGNMENT_CENTER, false)
 		else:
 			_ib("fight_on" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
 		if _detail_open():
@@ -2795,7 +2793,7 @@ func _p2_board(dragging: bool) -> void:
 	for e in team:
 		var fp := _cell_pos(int(e.slot))
 		fp.x = 1280 - fp.x
-		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true, "sz": 115.0 if JS.truthy(e.get("boss")) else 77.0})
+		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true, "sz": 115.0 if JS.truthy(e.get("boss")) else (58.0 if _eid(e).begins_with("mimic") else 77.0)})
 	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
 	var order := list.filter(func(x): return x.flip)
 	order.sort_custom(func(a, b): return a.foot.x < b.foot.x)
@@ -2927,7 +2925,7 @@ func _p2_battle() -> void:
 					mob = JS.truthy(e.get("mob"))
 		var M := _mo(u.uid)
 		var dir := -1.0 if u.face < 0 else 1.0
-		var sz := 115.0 if u.boss else 77.0
+		var sz := 115.0 if u.boss else (58.0 if str(u.id).begins_with("mimic") else 77.0)
 		if float(M.cast) > 0:
 			sz *= 1.0 + 0.28 * sin(PI * (1.0 - float(M.cast) / 0.32))
 		if float(M.lunge) > 0:
@@ -3115,7 +3113,7 @@ func _p2_bars() -> void:
 			c = Color("5fcf6a") if q <= 0.9 else (Color("ff6b6b") if q >= 1.1 else Color("ffd34d"))
 		var sx := 146.0 if i == 0 else 1088.0
 		_swords(Vector2(sx - 1, 114), c)
-		_t2(Vector2(sx + 14, 128), _comma(int(pw)), 17 if pw < 10000 else 15, c)
+		_t2(Vector2(sx + 14, 128), _comma(int(pw)) if i == 0 or mx > 0 else "???", 17 if pw < 10000 else 15, c)
 	var t := int(battle.t) if fighting else 0
 	_t2(Vector2(600, 128), "%02d:%02d" % [t / 60, t % 60], 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -3457,6 +3455,13 @@ func _key_pic(key: String, r: Rect2) -> void:
 		if t:
 			draw_texture_rect(t, r, false)
 	elif lb.has("pad"):
+		var pt := _tex("res://assets/ui/item/pad_%s.png" % str(lb.pad).trim_prefix("r:"))
+		if pt:
+			var big := r.size.x > 90
+			var ps := Vector2(157, 104) if big else Vector2(r.size.x, r.size.x * 0.66)
+			var bob := roundf(sin(Time.get_ticks_msec() / 2400.0 * TAU) * 4) if big else 0.0
+			draw_texture_rect(pt, Rect2((r.get_center() - ps / 2 + Vector2(0, bob)).round(), ps), false)
+			return
 		var pts := PackedVector2Array()
 		for q in HEX:
 			pts.append(r.get_center() + q * r.size.x / 88.0)
@@ -3473,24 +3478,16 @@ func _key_pic(key: String, r: Rect2) -> void:
 
 
 ## 룰렛형 틀(화면규칙 전10): 큰 칸 + 받침 + 이름 딱지 + 후보 띠. keys[at]가 가운데
-func _p2_rbox(title: String, keys: Array, at: int, f: float, gone: Array, extra: String) -> void:
+func _p2_rbox(theme: String, keys: Array, at: int, f: float, gone: Array, extra: String) -> void:
 	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.45))
 	var box := Rect2(373, 161, 533, 463)
 	_panel2(box, Color(0.165, 0.145, 0.2, 0.92))
-	if title != "":
-		var tw := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 36
-		var tr := Rect2(roundf(640 - tw / 2), 627, tw, 30)
-		draw_rect(tr, Color(0.09, 0.08, 0.114, 0.88))
-		_t2(Vector2(tr.position.x, 648), title, 17, Color("ffe27a"), tw, HORIZONTAL_ALIGNMENT_CENTER)
 	var cur: String = keys[at]
 	var lb := _key_label(cur)
 	var gc: Color = GRADE_COL[int(lb.grade) - 1] if int(lb.grade) > 0 else Color("ffd54a")
 	var stg := Rect2(403, 185, 475, 267)
 	draw_rect(stg.grow(3), Color("17141d"))
-	draw_rect(stg, Color(0.2, 0.15, 0.06))
-	for k in 9:
-		var gr := stg.grow_individual(-24 - k * 22, -12 - k * 13, -24 - k * 22, -12 - k * 13)
-		draw_rect(gr, Color(0.62, 0.5, 0.2, 0.075))
+	draw_texture_rect(_h("rstage_" + theme), stg, false)
 	var ped := _tex("res://assets/ui/pedestal.png")
 	if ped:
 		draw_texture_rect(ped, Rect2(544, 335, 192, 66), false)
@@ -3505,6 +3502,15 @@ func _p2_rbox(title: String, keys: Array, at: int, f: float, gone: Array, extra:
 		if int(lb.grade) > 0:
 			_chip2(867, 196, "티어%d" % int(lb.grade), gc)
 	draw_rect(stg.grow(-2), gc, false, 4.0)
+	var cr := Rect2(810, 385, 54, 54)
+	draw_rect(cr, Color("17141d"))
+	if lb.has("id"):
+		var ut := _tex("res://assets/ui/ult/%s.png" % lb.id)
+		if ut:
+			draw_texture_rect(ut, cr.grow(-5), false)
+	else:
+		_key_pic(cur, cr.grow(-5))
+	draw_rect(cr.grow(-1), gc, false, 2.0)
 	if extra != "":
 		_t2(Vector2(418, 222), extra, 22, Color("7effa0"))
 	var nm := str(lb.name)
@@ -3536,7 +3542,7 @@ func _p2_roul() -> void:
 		f = clampf(float(R.t) / maxf(0.01, float(R.get("w", 0.1))), 0, 1)
 		at = int(R.idx)
 	var lb := _key_label(keys[at])
-	_p2_rbox(str(R.title), keys, at, f, R.get("gone", []), "덤" if lb.has("id") and R.bonus.has(lb.id) else "")
+	_p2_rbox({"camp": "campfire", "fairy": "fairy", "dais": "dais", "groll": "groll"}.get(str(R.mode), "loot"), keys, at, f, R.get("gone", []), "덤" if lb.has("id") and R.bonus.has(lb.id) else "")
 	if R.done:
 		if not R.has("fw0"):
 			R.fw0 = Time.get_ticks_msec()
@@ -3557,7 +3563,7 @@ func _p2_roul() -> void:
 		_btn2(Rect2(471, 547, 165, 52), "받기", "take")
 		_btn2(Rect2(644, 547, 165, 52), "리셋 %dG" % p, "roulre", ok, "blue", 19)
 		_t2(Vector2(812, 580), "%d/%d" % [int(L.n), int(L.mx)], 16, Color("ffd34d"), 60, HORIZONTAL_ALIGNMENT_CENTER)
-	if R.mode != "camp":
+	if not str(R.mode) in ["camp", "fairy"]:
 		_x2(Vector2(325, 161), "pass")
 
 
@@ -3565,7 +3571,7 @@ func _p2_groll() -> void:
 	var ev: Dictionary = S.event
 	var pool: Array = ev.pool
 	var at := int(Time.get_ticks_msec() / 900) % maxi(1, pool.size())
-	_p2_rbox("골드 칸은 낸 골드의 2배", pool, at, 0.0, [], "")
+	_p2_rbox("groll", pool, at, 0.0, [], "")
 	var cost := Rules.groll_cost(D, S.stage, _plv())
 	var left := int(ev.left)
 	_btn2(Rect2(543, 549, 193, 48), "돌리기 %dG" % cost, "spin", left > 0 and S.gold >= cost)
