@@ -17,7 +17,7 @@ description: 화면 배치·버튼·팝업을 고치거나 확인할 때 쓴다.
 
 ## 2. 고치기
 
-- Godot 판: `scripts/view/campaign.gd`·`battle_view.gd`(화면), `scripts/view/fx.gd`(이펙트), `scenes/`, `assets/ui/`. 고친 뒤 `tests/*_test.gd`가 그대로 통과하는지 본다. 게임 창은 `타이니_규칙.md`대로 사용자 화면을 가리지 않게 띄우고, 사용자 저장을 백업·되돌린다.
+- Godot 판: `scripts/view/campaign.gd`·`battle_view.gd`(화면), `scripts/view/fx.gd`(이펙트), `scenes/`, `assets/ui/`. 고친 뒤 `tests/*_test.gd`가 그대로 통과하는지 본다. 게임 창은 `타이니_규칙.md` "게임 창을 띄울 때"대로 띄운다(반대편 모니터·최소화, `APPDATA`를 스크래치로 바꿔 사용자 저장을 안 건드림).
 - HTML판(예전): `index.html`(CSS와 화면 코드), `fx.js`, `fx/`.
 - 여러 줄 바꾸기는 Write 도구로 스크래치 폴더에 node 스크립트를 만들어 돌린다. 바꿀 글이 **정확히 한 곳**인지 확인하고, 끝에 `vm.Script`로 `<script>` 문법을 본다. `node -e`·heredoc은 `$('…')`와 백슬래시가 셸에서 깨진 적이 있다.
 - (HTML판) 이미지 세션이 같은 이름으로 그림을 바꾸면 배포할 때 `files`에 넣어야 바뀐다.
