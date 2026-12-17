@@ -1420,15 +1420,12 @@ func _eid(e) -> String:
 ## 이벤트 캐릭터: HTML판처럼 적 쪽 가운데 칸에 서고 머리 위에 말풍선
 func _draw_npc() -> void:
 	var ev: Dictionary = S.event
-	var foot := _cell_pos(3)
-	foot.x = 1280 - foot.x
-	foot.y += 14
+	var foot := Vector2(888.5, 523)
 	var t := _tex("res://assets/events/%s.png" % NPC.get(ev.kind, ""))
-	var sz := 77.0 if ev.kind in ["dais", "altar"] else 96.0
-	var flip: bool = ev.kind in ["merchant", "swampShop", "crystalShop"]
-	var dst := Rect2(foot.x - sz / 2, foot.y - sz, sz, sz)
-	if flip:
-		dst.size.x = -sz
+	var sz := 51.0 if ev.kind == "dais" else 77.0
+	var bob := roundf(3.0 * (1.0 - cos(Time.get_ticks_msec() / 1600.0 * TAU))) if ev.kind == "fairy" else 0.0
+	# HTML판은 모두 좌우를 뒤집어 내 쪽(왼쪽)을 봐요
+	var dst := Rect2(foot.x - sz / 2, foot.y - sz - bob, -sz, sz)
 	if t and str(NPC.get(ev.kind, "")).ends_with("_anim"):
 		var h := float(t.get_height())
 		var fr := int(Time.get_ticks_msec() / 250) % 8   # 8칸을 2초에 한 바퀴
