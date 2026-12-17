@@ -62,7 +62,8 @@ var meta_back := "chsel"
 
 func _ready() -> void:
 	add_child(sfx)
-	sfx.mute = JS.truthy(_prog().get("mute", false))
+	sfx.mute = JS.truthy(_prog().get("mute", true))   # 기본은 소리 끔
+	AudioServer.set_bus_mute(0, sfx.mute)
 	font = load("res://fonts/Galmuri11.woff2") if ResourceLoader.exists("res://fonts/Galmuri11.woff2") else ThemeDB.fallback_font
 	CHI = GameDB.load_json("res://data/chapters.json")
 	if not _load():
@@ -960,6 +961,7 @@ func _press(id: String) -> void:
 	match id:
 		"mute":
 			sfx.mute = not sfx.mute
+			AudioServer.set_bus_mute(0, sfx.mute)
 			var mp := _prog()
 			mp.mute = sfx.mute
 			_prog_save(mp)
