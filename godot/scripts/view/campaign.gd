@@ -53,6 +53,7 @@ var sel_uid := 0
 var rel_sel := -1       # 상세 창을 연 내 유물 칸
 var walk_t := -1.0      # 다음 판으로 걸어가는 연출이 시작되고 지난 시간 (-1 = 없음)
 var walk_stage := -1
+var test_menu := ""     # 열려 있는 시험 버튼 목록: jump, event, tool
 var eq_sel := -1        # 장비 가방에서 고른 칸
 var tex := {}
 var font: Font
@@ -1067,6 +1068,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 				if b.rect.has_point(pos):
 					_press(b.id)
 					return
+			if test_menu != "":
+				test_menu = ""
+				return
 			if phase == "prep" and not dex_open:
 				if _detail_open() and Rect2(783, 174, 368, 505).has_point(pos):
 					return
@@ -1106,6 +1110,11 @@ func _cheat() -> void:
 
 
 func _press(id: String) -> void:
+	if id.begins_with("z"):
+		sfx.play("click", -6.0)
+		_test_press(id)
+		return
+	test_menu = ""
 	if walk_t >= 0 and walk_t < 0.7 and id in ["fight", "evopen", "leave"]:
 		return
 	sfx.play("click", -6.0)
@@ -2515,6 +2524,7 @@ func _draw_prep2() -> void:
 			_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
 	else:
 		_p2_popup()
+	_p2_test()
 	if msg_t > 0:
 		_t2(Vector2(130, 596), msg, 20, Color("ffe27a"), 1020, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -2999,6 +3009,142 @@ func _p2_hud() -> void:
 			draw_texture_rect(_h("ui_boss"), Rect2(p + Vector2(4, 7 if cur else 3), Vector2(21, 21)), false)
 		else:
 			_t2(p + Vector2(0, 26 if cur else 20), str(i + 1), 21 if cur else 16, Color("3a2208") if cur else (Color(INK, 0.55) if idx < n else INK), 29, HORIZONTAL_ALIGNMENT_CENTER, not cur)
+
+
+# ───── 치트·시험 버튼 (HTML판과 같은 것) ─────
+const EV_KIND_NAME := {"crystalShop": "수정 상인", "swampShop": "늪지 상인", "mimic": "미믹", "campfire": "모닥불", "merchant": "방랑상인", "altar": "초월 제단", "fairy": "요정", "groll": "돈고블린 룰렛", "dais": "양탄자", "merc": "떠돌이 용병"}
+
+
+func _test_press(id: String) -> void:
+	var m: Dictionary
+	match id:
+		"znone":
+			pass
+		"zjump", "zevent", "ztool":
+			var k := id.substr(1)
+			test_menu = "" if test_menu == k else k
+			sel_uid = 0
+			rel_sel = -1
+		"zauto":
+			test_menu = ""
+			var roster := []
+			for u in S.units:
+				roster.append({"uid": u.uid, "id": u.id, "level": int(u.get("level", 1)), "star": int(u.get("star", 1))})
+			var f: Array = Bot.auto_formation(D, roster, 999, int(_perk().field))
+			if S.units.size() - f.size() > int(_perk().bag):
+				_say("백팩이 꽉 차서 자동 편성을 할 수 없어요")
+				return
+			S.cells = {}
+			for x in f:
+				S.cells[str(int(x.slot))] = int(x.uid)
+			sel_uid = 0
+			_save()
+		"zgold":
+			S.gold += 5000
+			_save()
+		"zlv-", "zlv+":
+			var lv := clampi(_plv() + (1 if id == "zlv+" else -1), 1, D.player.need.size() + 1)
+			var xp := 0
+			for i in lv - 1:
+				xp += int(D.player.need[i])
+			S.xp = xp
+			_refresh_stage()
+			_save()
+		"zfe-", "zfe+":
+			D.events.forceEvery = clampi(int(JS.num(D.events.get("forceEvery"))) + (1 if id == "zfe+" else -1), 0, 10)
+		"zmedal":
+			m = _prog()
+			m.medals += 50
+			_prog_save(m)
+		"zall":
+			m = _prog()
+			for L in D.meta.lines:
+				for N in L.nodes:
+					m.nodes[N.id] = N.cost.size()
+			_prog_save(m)
+			up_pan = _up_clamp(up_pan)
+		"zreset":
+			m = _prog()
+			for L in D.meta.lines:
+				for N in L.nodes:
+					for i in mini(int(m.nodes.get(N.id, 0)), N.cost.size()):
+						m.medals += int(N.cost[i])
+			m.nodes = {}
+			_prog_save(m)
+			up_pan = Vector2.ZERO
+		_:
+			test_menu = ""
+			if id.begins_with("zj"):
+				S.stage = int(id.substr(2))
+				for k in ["evOffer", "evLoot"]:
+					S.erase(k)
+				_next_event(true)
+			else:
+				var e = Rules.roll_event(D, S.stage, rf, _plv(), {"forceKind": id.substr(2), "noFork": true, "team": _my_ids()})
+				if not (e is Dictionary):
+					return
+				S.event = e
+				S.erase("evOffer")
+				S.bell = 0
+			sel_uid = 0
+			_refresh_stage()
+			if _ev_kind() == "campfire":
+				_open_camp()
+			walk_stage = -1
+			_save()
+
+
+func _p2_test() -> void:
+	var idle: bool = phase == "prep" and not dex_open
+	_btn2(Rect2(960, 41, 82, 40), "이동", "zjump", idle, "blue", 19)
+	var y := 613.0
+	for e in [["이벤트", "zevent"], ["자동", "zauto"], ["도구", "ztool"]]:
+		_btn2(Rect2(1183, y, 78, 32), e[0], e[1], idle, "blue", 16)
+		y += 36
+	if not idle:
+		test_menu = ""
+	if test_menu == "":
+		return
+	var n0 := btns.size()
+	var box := Rect2()
+	match test_menu:
+		"jump":
+			var cnt := Rules.stage_count(D)
+			var cols := 2 if cnt <= 20 else 4
+			box = Rect2(1042 - cols * 98 - 14, 88, cols * 98 + 14, ceili(cnt / float(cols)) * 40 + 14)
+			_panel2(box, Color("221e2b"))
+			for i in cnt:
+				var r := Rect2(box.position + Vector2(10 + i % cols * 98, 10 + i / cols * 40), Vector2(92, 35))
+				var name := "%d-%d" % [int(S.ch), i + 1] + (" 보스" if Rules.is_boss(D, i) else "")
+				_btn2(r, name, "zj%d" % i, true, "yellow" if i == int(S.stage) else "gray", 16)
+		"event":
+			var kinds := []
+			var all: Array = Array(D.events.get("stageKinds", [])) + D.events.weights.keys()
+			for k in all:
+				if not kinds.has(k) and not k in ["mobs", "goblin", "chest"]:
+					kinds.append(k)
+			box = Rect2(958, 660 - kinds.size() * 39 - 56, 216, kinds.size() * 39 + 56)
+			_panel2(box, Color("221e2b"))
+			var fe := int(JS.num(D.events.get("forceEvery")))
+			var o := box.position + Vector2(10, 10)
+			_btn2(Rect2(o, Vector2(36, 34)), "-", "zfe-", fe > 0, "gray", 20)
+			_t2(o + Vector2(36, 24), "%d판마다" % fe if fe else "간격 평소", 16, Color("ffd34d"), 124, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_btn2(Rect2(o + Vector2(160, 0), Vector2(36, 34)), "+", "zfe+", fe < 10, "gray", 20)
+			for i in kinds.size():
+				_btn2(Rect2(o + Vector2(0, 42 + i * 39), Vector2(196, 34)), EV_KIND_NAME.get(kinds[i], kinds[i]), "ze" + str(kinds[i]), true, "yellow" if _ev_kind() == kinds[i] else "gray", 16)
+		"tool":
+			box = Rect2(930, 560, 244, 150)
+			_panel2(box, Color("221e2b"))
+			var o := box.position + Vector2(14, 14)
+			_btn2(Rect2(o, Vector2(216, 42)), "골드 +5,000", "zgold", true, "blue", 18)
+			_t2(o + Vector2(0, 80), "플레이어 레벨", 16, Color("a99f90"), 216, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_btn2(Rect2(o + Vector2(0, 90), Vector2(48, 36)), "-", "zlv-", _plv() > 1, "gray", 22)
+			_t2(o + Vector2(48, 116), "Lv %d" % _plv(), 20, INK, 120, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_btn2(Rect2(o + Vector2(168, 90), Vector2(48, 36)), "+", "zlv+", _plv() <= D.player.need.size(), "gray", 22)
+	btns.append({"rect": box, "id": "znone"})
+	var mine := btns.slice(n0)
+	btns.resize(n0)
+	btns = mine + btns
 
 
 func _p2_side() -> void:
@@ -4080,7 +4226,9 @@ func _p2_meta() -> void:
 	draw_rect(Rect2(0, 0, 1280, 82), Color("241c38"))
 	draw_rect(Rect2(0, 81, 1280, 4), GOLD_LINE)
 	_t2(Vector2(0, 58), "업그레이드", 40, Color("ffe9a8"), 1280, HORIZONTAL_ALIGNMENT_CENTER)
-	_t2(Vector2(22, 54), "찍은 강화는 다음 판부터 적용돼요", 16, Color("bdb2d6"))
+	_btn2(Rect2(23, 25, 147, 35), "훈장 +50 (시험)", "zmedal", true, "blue", 16)
+	_btn2(Rect2(181, 25, 95, 35), "모두 찍기", "zall", true, "blue", 16)
+	_btn2(Rect2(287, 25, 58, 35), "리셋", "zreset", true, "blue", 16)
 	var ms := str(m.medals)
 	var mw := _up_w(ms, 30)
 	_t2(Vector2(1132 - mw, 56), ms, 30, INK)
