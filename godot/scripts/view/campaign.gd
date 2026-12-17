@@ -3860,10 +3860,10 @@ func _p2_meta() -> void:
 		if hover == id:
 			draw_rect(r, Color(1, 1, 1, 0.08))
 		if it.n >= it.N.cost.size():
-			var e := Rect2(r.end - Vector2(41, 18), Vector2(40, 17))
+			var e := Rect2(r.end - Vector2(33, 19), Vector2(31, 16))
 			draw_rect(e.grow(1), Color("8a8296"))
 			draw_rect(e, Color("17141d"))
-			_t2(Vector2(e.position.x, e.position.y + 14), "MAX", 12, INK, 40, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_t2(Vector2(e.position.x, e.position.y + 13), "MAX", 12, INK, 31, HORIZONTAL_ALIGNMENT_CENTER, false)
 		elif it.N.cost.size() > 1 and it.n > 0:
 			var e := Rect2(r.end - Vector2(21, 20), Vector2(20, 19))
 			draw_rect(e.grow(1), Color("17141d"))
