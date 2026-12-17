@@ -1089,10 +1089,69 @@ func _txt(p: Vector2, s: String, size := 11, col := Color.WHITE, w := -1.0, alig
 	draw_string(font, p, s, align, w, size, col)
 
 
-func _button(r: Rect2, label: String, id: String, on := true, col := Color("3d6bd1")) -> void:
-	draw_rect(r, col if on else Color(0.3, 0.3, 0.3))
-	draw_rect(r, Color(1, 1, 1, 0.5), false, 1.0)
-	_txt(Vector2(r.position.x, r.position.y + r.size.y / 2 + 5), label, 13, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+var sb_cache := {}
+
+
+## 9-slice 그림 (assets/ui/btn). 여백 값은 문서/화면/godot_버튼/README.md
+func _sb(n: String, l := 6, t := 6, r := 6, b := 6) -> StyleBoxTexture:
+	if not sb_cache.has(n):
+		var s := StyleBoxTexture.new()
+		s.texture = load("res://assets/ui/btn/%s.png" % n)
+		s.texture_margin_left = l
+		s.texture_margin_top = t
+		s.texture_margin_right = r
+		s.texture_margin_bottom = b
+		sb_cache[n] = s
+	return sb_cache[n]
+
+
+## col: yellow · green · red · blue · gray, 또는 tab_on · tab_off. icon: assets/ui/ 아래 경로(.png 빼고)
+func _button(r: Rect2, label: String, id: String, on := true, col := "blue", icon := "") -> void:
+	var over := on and r.has_point(get_local_mouse_position())
+	var down := over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var tab := col.begins_with("tab_")
+	var tc := Color.WHITE
+	var ty := r.position.y + r.size.y / 2 - 2
+	if tab:
+		draw_style_box(_sb(col), r)
+		tc = Color("fff8e6") if col == "tab_on" else Color("a3a8c6")
+		ty += 2
+	else:
+		var state := "normal"
+		if not on:
+			state = "disabled"
+		elif down:
+			state = "pressed"
+		elif over and not DisplayServer.is_touchscreen_available():
+			state = "hover"
+		var p := 1 if state == "pressed" else 0
+		draw_style_box(_sb("btn_%s_%s" % [col, state], 30, 8 + p, 4, 8 - p), r)
+		if col == "yellow":
+			tc = Color("3a2208") if on else Color("191919")
+		elif not on:
+			tc = Color("b3b3b3")
+	if down:
+		ty += 1
+	var tx := r.position.x
+	var tw := r.size.x
+	if icon != "":
+		var t := _tex("res://assets/ui/%s.png" % icon)
+		if t:
+			var isz := t.get_size()
+			var lw := ceilf(font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+			tx = roundf(r.position.x + (r.size.x - isz.x - 3 - lw) / 2)
+			draw_texture(t, Vector2(tx, roundf(ty - isz.y / 2)))
+			tx += isz.x + 3
+			tw = lw
+	var bp := Vector2(tx, roundf(ty + 5))
+	var al := HORIZONTAL_ALIGNMENT_CENTER
+	if col == "yellow":
+		draw_string(font, bp + Vector2(0, 1), label, al, tw, 13, Color("ffe9a8") if on else Color("999999"))
+	elif not tab:
+		var oc := Color("17141d") if on else Color("101010")
+		draw_string(font, bp + Vector2(0, 2), label, al, tw, 13, oc)
+		draw_string_outline(font, bp, label, al, tw, 13, 2, oc)
+	draw_string(font, bp, label, al, tw, 13, tc)
 	if on:
 		btns.append({"rect": r, "id": id})
 
@@ -1362,23 +1421,23 @@ func _draw_panel() -> void:
 		_txt(Vector2(12, PY + 166), "%s  티어 %d  ·  %s" % [h.get("name", u.id), Rules.hero_grade_at(D, u.id, u.star), str(h.get("role", ""))], 12)
 	_draw_cry_pot()
 	if phase == "prep" and _ev_stage():
-		_button(Rect2(500, PY + 180, 100, 48), "이벤트", "evopen", true, Color("8a5cc4"))
-		_button(Rect2(608, PY + 180, 100, 48), "떠나기", "leave", true, Color("c4442f"))
+		_button(Rect2(500, PY + 180, 100, 48), "이벤트", "evopen", true, "yellow")
+		_button(Rect2(608, PY + 180, 100, 48), "떠나기", "leave", true, "blue", "icon/ui_exit")
 		_button(Rect2(384, PY + 180, 108, 48), "상점", "shop")
-		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, Color("3d8a8a"))
-		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, Color("555060"))
+		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, "blue")
+		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, "gray")
 		_mute_btn(Rect2(108, PY + 190, 80, 30))
 	elif phase == "prep":
 		_draw_bell()
-		_button(Rect2(500, PY + 180, 208, 48), "미믹 잡기" if _ev_kind() == "mimic" else "전투 시작", "fight", not S.cells.is_empty(), Color("c4442f"))
+		_button(Rect2(500, PY + 180, 208, 48), "미믹 잡기" if _ev_kind() == "mimic" else "전투 시작", "fight", not S.cells.is_empty(), "yellow")
 		_button(Rect2(384, PY + 180, 108, 48), "상점", "shop")
-		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, Color("3d8a8a"))
-		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, Color("555060"))
+		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, "blue")
+		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, "gray")
 		_mute_btn(Rect2(108, PY + 190, 80, 30))
 
 
 func _mute_btn(r: Rect2) -> void:
-	_button(r, "소리 끔" if sfx.mute else "소리 켬", "mute", true, Color("555060"))
+	_button(r, "소리 끔" if sfx.mute else "소리 켬", "mute", true, "gray", "btn/toggle_sound_off" if sfx.mute else "btn/toggle_sound_on")
 
 
 func _key_label(key: String) -> Dictionary:
@@ -1427,10 +1486,10 @@ func _draw_roul() -> void:
 		var lb := _key_label(R.keys[int(R.target)])
 		_txt(Vector2(0, FY + 280), "당첨: " + str(lb.name), 16, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
 		if R.mode == "camp":
-			_button(Rect2(W / 2 - 70, FY + 300, 140, 40), "받기", "take", true, Color("2f9c4a"))
+			_button(Rect2(W / 2 - 70, FY + 300, 140, 40), "받기", "take", true, "green")
 		else:
-			_button(Rect2(W / 2 - 150, FY + 300, 140, 40), "받기", "take", true, Color("2f9c4a"))
-			_button(Rect2(W / 2 + 10, FY + 300, 140, 40), "보내기", "pass", true, Color("555060"))
+			_button(Rect2(W / 2 - 150, FY + 300, 140, 40), "받기", "take", true, "green")
+			_button(Rect2(W / 2 + 10, FY + 300, 140, 40), "보내기", "pass", true, "gray")
 		_roul_re_btn()
 
 
@@ -1457,17 +1516,17 @@ func _draw_shop() -> void:
 			_txt(r.position + Vector2(8, 58 + li * 14), lines[li], 9, Color(0.85, 0.85, 0.85))
 		var price := int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold)
 		var sold: bool = S.shop.sold.has(i)
-		_button(Rect2(r.position.x + 8, r.position.y + 116, 134, 26), "판매 완료" if sold else "%d G 사기" % price, "buy%d" % i, not sold and S.gold >= price, Color("3d6bd1"))
+		_button(Rect2(r.position.x + 8, r.position.y + 116, 134, 26), "판매 완료" if sold else "%d G 사기" % price, "buy%d" % i, not sold and S.gold >= price, "green")
 	_txt(Vector2(40, FY + 248), "가진 유물 (누르면 판매)", 12)
 	for i in S.skills.size():
 		var s: Dictionary = S.skills[i]
-		_button(Rect2(40 + i * 108, FY + 256, 100, 30), "%s %dG" % [_sname(s.id), Rules.skill_sell_price(D, s, S.stage)], "sk%d" % i, true, Color("5a3a2a"))
+		_button(Rect2(40 + i * 108, FY + 256, 100, 30), "%s %dG" % [_sname(s.id), Rules.skill_sell_price(D, s, S.stage)], "sk%d" % i, true, "red")
 	var smx := Rules.refresh_max(D)
 	if smx > 0:
 		var rn := int(S.shop.get("rerolls", 0))
 		var rp := Rules.refresh_price(D, rn)
-		_button(Rect2(W / 2 + 80, FY + 320, 160, 36), "새로 고침 %d G (%d/%d)" % [rp, maxi(0, smx - rn), smx], "shopre", rn < smx and S.gold >= rp, Color("8a5cc4"))
-	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "닫기", "close", true, Color("555060"))
+		_button(Rect2(W / 2 + 80, FY + 320, 160, 36), "새로 고침 %d G (%d/%d)" % [rp, maxi(0, smx - rn), smx], "shopre", rn < smx and S.gold >= rp, "blue")
+	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "닫기", "close", true, "gray")
 
 
 func _panel(title: String) -> void:
@@ -1501,10 +1560,10 @@ func _draw_merch() -> void:
 		_txt(r.position + Vector2(8, 124), "%d%% 할인" % int(it.off), 10, Color("7effa0"))
 		var sold: bool = ev.sold.has(i)
 		var price := int(it.price)
-		_button(Rect2(r.position.x + 8, r.position.y + 134, cw - 16, 26), "판매 완료" if sold else "%d G 사기" % price, "mb%d" % i, not sold and S.gold >= price)
+		_button(Rect2(r.position.x + 8, r.position.y + 134, cw - 16, 26), "판매 완료" if sold else "%d G 사기" % price, "mb%d" % i, not sold and S.gold >= price, "green")
 	_merch_re_btn("merchant")
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, Color("555060"))
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, Color("c4442f"))
+	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, "gray")
+	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 func _draw_groll() -> void:
@@ -1525,9 +1584,9 @@ func _draw_groll() -> void:
 	var left := int(ev.left)
 	_txt(Vector2(0, FY + 220), "한 번 돌리는 데 %d G · 남은 횟수 %d" % [cost, left], 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
 	_txt(Vector2(0, FY + 242), "골드 칸이 나오면 낸 골드의 2배를 받아요", 11, Color(0.8, 0.8, 0.8), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 80, FY + 262, 160, 40), "%d G 내고 돌리기" % cost, "spin", left > 0 and S.gold >= cost, Color("2f9c4a"))
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, Color("555060"))
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, Color("c4442f"))
+	_button(Rect2(W / 2 - 80, FY + 262, 160, 40), "%d G 내고 돌리기" % cost, "spin", left > 0 and S.gold >= cost, "green")
+	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, "gray")
+	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 func _altar_row(y: float, title: String, units: Array, pick: int, prefix: String, skip: int) -> void:
@@ -1563,9 +1622,9 @@ func _draw_altar() -> void:
 	else:
 		t = info.why
 	_txt(Vector2(0, FY + 270), t, 13, Color.WHITE if info.ok else Color(0.8, 0.8, 0.8), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 70, FY + 280, 140, 34), "초월하기", "tr", info.ok, Color("8a5cc4"))
-	_button(Rect2(W / 2 - 130, FY + 322, 120, 34), "닫기", "close", true, Color("555060"))
-	_button(Rect2(W / 2 + 10, FY + 322, 120, 34), "떠나기", "leave", true, Color("c4442f"))
+	_button(Rect2(W / 2 - 70, FY + 280, 140, 34), "초월하기", "tr", info.ok, "yellow")
+	_button(Rect2(W / 2 - 130, FY + 322, 120, 34), "닫기", "close", true, "gray")
+	_button(Rect2(W / 2 + 10, FY + 322, 120, 34), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 func _draw_evloot() -> void:
@@ -1576,7 +1635,7 @@ func _draw_evloot() -> void:
 		_txt(Vector2(0, FY + 140), "얻은 것이 없어요", 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in items.size():
 		_txt(Vector2(0, FY + 110 + i * 24), str(items[i]), 14, Color("ffd54a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "확인", "evok", true, Color("2f9c4a"))
+	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "확인", "evok", true, "yellow")
 
 
 func _draw_merc() -> void:
@@ -1588,8 +1647,8 @@ func _draw_merc() -> void:
 	_hero_sprite(o.id, Vector2(W / 2, FY + 200), false, 96)
 	var g := Rules.hero_grade_at(D, o.id, o.star)
 	_txt(Vector2(0, FY + 230), "%s · 티어 %d" % [_hname(o.id), g], 15, GRADE_COL[g - 1], W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 150, FY + 300, 140, 40), "%d G 영입" % int(o.price), "hire", S.gold >= int(o.price), Color("2f9c4a"))
-	_button(Rect2(W / 2 + 10, FY + 300, 140, 40), "거절", "nohire", true, Color("555060"))
+	_button(Rect2(W / 2 - 150, FY + 300, 140, 40), "%d G 영입" % int(o.price), "hire", S.gold >= int(o.price), "green")
+	_button(Rect2(W / 2 + 10, FY + 300, 140, 40), "거절", "nohire", true, "gray")
 
 
 # ───── 장비 ─────
@@ -1685,11 +1744,13 @@ func _eq_slot(uid: int, slot: int) -> void:
 
 
 func _eq_box(r: Rect2, it, on := false) -> void:
-	draw_rect(r, Color("2c2438") if not on else Color("6a5a20"))
+	if on:
+		draw_style_box(_sb("slot_selected"), r.grow(2))
+	else:
+		draw_style_box(_sb("slot_empty" if it == null else "slot_filled"), r)
 	if it == null:
-		draw_rect(r, Color(1, 1, 1, 0.2), false, 1.0)
 		return
-	draw_rect(r, _eq_col(it), false, 2.0 if not on else 3.0)
+	draw_rect(r, _eq_col(it), false, 2.0)
 	_txt(Vector2(r.position.x, r.position.y + r.size.y / 2 + 5), _eq_name(it), 12 if r.size.x >= 40 else 10, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -1697,7 +1758,7 @@ func _draw_equip() -> void:
 	draw_rect(Rect2(10, FY + 4, W - 20, 392), Color(0.1, 0.08, 0.14, 0.96))
 	_txt(Vector2(24, FY + 28), "장비", 18, Color("ffe27a"))
 	_txt(Vector2(84, FY + 28), "스테이지를 깨면 새 장비가 들어와요", 10, Color(0.75, 0.75, 0.75))
-	_button(Rect2(W - 104, FY + 10, 84, 28), "닫기", "close", true, Color("555060"))
+	_button(Rect2(W - 104, FY + 10, 84, 28), "닫기", "close", true, "gray")
 	# 상점 줄
 	var shopE: Array = S.shopE
 	for i in shopE.size():
@@ -1708,7 +1769,7 @@ func _draw_equip() -> void:
 		_txt(r.position + Vector2(8, 18), _eq_name(it), 13)
 		_txt(r.position + Vector2(52, 18), "티어 %d" % int(it.grade), 10, _eq_col(it))
 		_txt(r.position + Vector2(8, 36), _eq_desc(it), 11, Color("7effa0"))
-		_button(Rect2(r.position.x + 8, r.position.y + 44, 144, 24), "%d G 사기" % int(it.price), "eb%d" % i, S.gold >= int(it.price) and S.eqBag.size() < _eq_bag_max())
+		_button(Rect2(r.position.x + 8, r.position.y + 44, 144, 24), "%d G 사기" % int(it.price), "eb%d" % i, S.gold >= int(it.price) and S.eqBag.size() < _eq_bag_max(), "green")
 	if shopE.is_empty():
 		_txt(Vector2(24, FY + 84), "다 팔렸어요", 12, Color(0.7, 0.7, 0.7))
 	# 가방
@@ -1722,7 +1783,7 @@ func _draw_equip() -> void:
 	if eq_sel >= 0 and eq_sel < S.eqBag.size():
 		var it: Dictionary = S.eqBag[eq_sel]
 		_txt(Vector2(470, FY + 164), _eq_desc(it), 11, Color("7effa0"))
-		_button(Rect2(560, FY + 150, 140, 30), "%d G에 팔기" % Rules.equip_sell_price(D, it), "eqsell", true, Color("5a3a2a"))
+		_button(Rect2(560, FY + 150, 140, 30), "%d G에 팔기" % Rules.equip_sell_price(D, it), "eqsell", true, "red")
 	# 영웅들: 전장 먼저, 그다음 백팩
 	var list := []
 	var keys: Array = S.cells.keys()
@@ -1767,8 +1828,8 @@ func _draw_end(title: String, sub: String) -> void:
 	_txt(Vector2(0, FY + 190), sub, 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
 	if S.get("medalPaid") != null:
 		_txt(Vector2(0, FY + 214), "훈장 +%d (가진 훈장 %d)" % [int(S.medalPaid), _prog().medals], 14, Color("ffd54a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 170, FY + 236, 160, 44), "새로 시작", "new", true, Color("c4442f"))
-	_button(Rect2(W / 2 + 10, FY + 236, 160, 44), "영구 강화", "meta", true, Color("8a5cc4"))
+	_button(Rect2(W / 2 - 170, FY + 236, 160, 44), "새로 시작", "new", true, "yellow")
+	_button(Rect2(W / 2 + 10, FY + 236, 160, 44), "영구 강화", "meta", true, "blue")
 
 
 # ───── 챕터 특징: 수정 칸·늪 칸·물약 ─────
@@ -1836,7 +1897,7 @@ func _draw_cry_pot() -> void:
 		_txt(Vector2(x, y + 14), "물약 %d/%d" % [S.potions.size(), int(_perk().get("potion", 2))], 11, Color("a8e08a"))
 		var bx := x + 64
 		for i in S.potions.size():
-			_button(Rect2(bx, y, 76, 22), _pot_name(S.potions[i]).replace(" 물약", "") + " 마시기", "dr%d" % i, phase == "prep", Color("4a7a3a"))
+			_button(Rect2(bx, y, 76, 22), _pot_name(S.potions[i]).replace(" 물약", "") + " 마시기", "dr%d" % i, phase == "prep", "green")
 			bx += 80
 		if not S.drunk.is_empty():
 			var dn := []
@@ -1921,7 +1982,7 @@ func _draw_pshop() -> void:
 		for li in mini(7, ln.size()):
 			_txt(r.position + Vector2(8, 40 + li * 13), ln[li], 9, Color(0.85, 0.85, 0.85))
 		var sold: bool = ev.bought.has(i)
-		_button(Rect2(r.position.x + 8, r.position.y + 136, cw - 16, 26), "구입 완료" if sold else "%d G 사기" % it.price, "pb%d" % i, not sold and S.gold >= int(it.price))
+		_button(Rect2(r.position.x + 8, r.position.y + 136, cw - 16, 26), "구입 완료" if sold else "%d G 사기" % it.price, "pb%d" % i, not sold and S.gold >= int(it.price), "green")
 	if cry:
 		_txt(Vector2(40, FY + 262), "수정 슬롯 (끼운 수정은 반값에 팔 수 있어요)", 11, Color("9fd0ff"))
 		for k in S.get("crystals", []).size():
@@ -1930,12 +1991,12 @@ func _draw_pshop() -> void:
 			draw_rect(r, Color("2c2438"))
 			_txt(r.position + Vector2(8, 22), "%d번: %s" % [k + 1, _cry_name(c) if c != null else "빈 칸"], 12)
 			if c != null:
-				_button(Rect2(r.position.x + 120, r.position.y + 4, 84, 26), "%d G 팔기" % Rules.crystal_sell_price(D, c), "cs%d" % k, true, Color("8a5c3a"))
+				_button(Rect2(r.position.x + 120, r.position.y + 4, 84, 26), "%d G 팔기" % Rules.crystal_sell_price(D, c), "cs%d" % k, true, "red")
 	else:
 		_txt(Vector2(40, FY + 262), "물약 %d/%d · 산 물약은 아래 판에서 마셔요. 마신 그 전투에서만 힘이 돼요." % [S.potions.size(), int(_perk().get("potion", 2))], 11, Color("a8e08a"))
 	_merch_re_btn(str(S.event.kind))
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "pclose", true, Color("555060"))
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, Color("c4442f"))
+	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "pclose", true, "gray")
+	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 # ───── 챕터·난이도 선택 화면 (원작 chRender) ─────
@@ -1945,7 +2006,7 @@ func _draw_chsel() -> void:
 	var chs: Array = CHI.get("chapters", [])
 	var m := _prog()
 	_txt(Vector2(W - 200, 34), "훈장 %d" % m.medals, 14, Color("ffd54a"))
-	_button(Rect2(W - 112, 14, 96, 28), "영구 강화", "meta", true, Color("8a5cc4"))
+	_button(Rect2(W - 112, 14, 96, 28), "영구 강화", "meta", true, "blue")
 	for i in chs.size() + 1:
 		var r := Rect2(20 + i * 172, 52, 164, 92)
 		if i >= chs.size():
@@ -2028,9 +2089,9 @@ func _draw_chsel() -> void:
 				draw_texture_rect(bt, Rect2(24, y - 14, 20, 20), false)
 			_txt(Vector2(50, y), "%d단계 %s  %s" % [int(b.tier), str(b.name), str(b.desc)], 11, Color(0.85, 0.85, 0.9))
 			y += 20
-	_button(Rect2(W - 220, 610, 200, 50), "입장", "chgo", _ch_ok(pick_c) and _diff_ok(pick_c, pick_d), Color("c4442f"))
+	_button(Rect2(W - 220, 610, 200, 50), "입장", "chgo", _ch_ok(pick_c) and _diff_ok(pick_c, pick_d), "yellow")
 	if not S.get("units", []).is_empty() and S.stage < Rules.stage_count(D) and S.life > 0:
-		_button(Rect2(20, 616, 120, 40), "닫기", "chx", true, Color("555060"))
+		_button(Rect2(20, 616, 120, 40), "닫기", "chx", true, "gray")
 	_txt(Vector2(160, 642), "입장하면 지금 판은 새 판으로 바뀌어요.", 11, Color(0.7, 0.7, 0.7))
 
 
@@ -2083,9 +2144,9 @@ func _draw_meta() -> void:
 	_txt(Vector2(20, 32), "영구 강화", 20, Color("ffe27a"))
 	_txt(Vector2(150, 32), "훈장 %d" % m.medals, 15, Color("ffd54a"))
 	_txt(Vector2(250, 32), "찍은 강화는 다음 판부터 적용돼요", 11, Color(0.75, 0.75, 0.8))
-	_button(Rect2(W - 110, 12, 90, 28), "닫기", "mclose", true, Color("555060"))
+	_button(Rect2(W - 110, 12, 90, 28), "닫기", "mclose", true, "gray")
 	for i in META_TABS.size():
-		_button(Rect2(20 + i * 120, 50, 112, 32), META_TABS[i][0], "mt%d" % i, true, Color("c4442f") if i == meta_tab else Color("3d3550"))
+		_button(Rect2(20 + i * 120, 50, 112, 32), META_TABS[i][0], "mt%d" % i, true, "tab_on" if i == meta_tab else "tab_off")
 	var rows := []
 	for L in D.meta.lines:
 		var ok := false
@@ -2124,10 +2185,11 @@ func _draw_meta() -> void:
 		_txt(r.position + Vector2(10, 28), sub, 9, Color(0.75, 0.75, 0.8))
 		var br := Rect2(r.position.x + r.size.x - 64, r.position.y + 4, 60, 25)
 		if stt == "max":
-			_txt(Vector2(br.position.x, br.position.y + 17), "MAX", 12, Color("ffd54a"), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			draw_style_box(_sb("btn_gray_normal", 30, 8, 4, 8), br)
+			_txt(Vector2(br.position.x, br.position.y + 15), "MAX", 12, Color("ffd34d"), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		elif not lock:
 			var cost := int(N.cost[n])
-			_button(br, "%d 훈장" % cost, "mu" + str(N.id), m.medals >= cost, Color("2f9c4a"))
+			_button(br, "%d 훈장" % cost, "mu" + str(N.id), m.medals >= cost, "green")
 
 
 # ───── 분노(종) ─────
@@ -2600,7 +2662,7 @@ func _roul_re_btn() -> void:
 		return
 	var p := _roul_price()
 	var ok: bool = int(L.n) > 0 and S.gold >= p and (R.mode == "dais" or not _roul_pool().is_empty())
-	_button(Rect2(W / 2 - 80, FY + 348, 160, 30), "리셋 %d G (%d/%d)" % [p, int(L.n), int(L.mx)], "roulre", ok, Color("8a5cc4"))
+	_button(Rect2(W / 2 - 80, FY + 348, 160, 30), "리셋 %d G (%d/%d)" % [p, int(L.n), int(L.mx)], "roulre", ok, "blue")
 
 
 func _roul_reroll() -> void:
@@ -2632,7 +2694,7 @@ func _merch_re_btn(kind: String) -> void:
 		return
 	var n := int(S.event.get("rerolls", 0))
 	var cost := Rules.merch_reroll_cost(D, kind)
-	_button(Rect2(W / 2 + 140, FY + 320, 150, 36), "리셋 %d G (%d/%d)" % [cost, maxi(0, mx - n), mx], "merchre", n < mx and S.gold >= cost, Color("8a5cc4"))
+	_button(Rect2(W / 2 + 140, FY + 320, 150, 36), "리셋 %d G (%d/%d)" % [cost, maxi(0, mx - n), mx], "merchre", n < mx and S.gold >= cost, "blue")
 
 
 func _merch_reroll() -> void:
