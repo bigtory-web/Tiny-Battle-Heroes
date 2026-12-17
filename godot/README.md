@@ -60,6 +60,7 @@ Godot 4.3 이상에서 project.godot 열고 F5. 캠페인 화면이 뜸.
 - 다시 돌리기: `godot --headless --path . -s tests/reroll_test.gd` (원작 값 66개와 비교)
 - 봇: `godot --headless --path . -s tests/bot_test.gd` (원작 봇 18판 + 힘 곡선과 비교, 약 80초. 기대값은 `node tools/gen_bot_cases.js`)
 - 힘 곡선(밸런스): `godot --headless --path . -s tools/bot_run.gd -- c=1 t=normal runs=20 out=경로` → 스테이지별 JSON
+- 밸런스 대시보드 CSV: `godot --headless --path . -s tools/dashboard_data.gd [-- out=폴더]` → 저장소의 밸런스/대시보드/ (원작 대시보드_데이터.js와 같은 값, 약 5분)
 
 ## 분노(종)
 - 전투 준비 화면 위 가운데 종 버튼을 누르면 분노가 한 단계씩 올라요(최대 3). 내릴 수는 없어요.
