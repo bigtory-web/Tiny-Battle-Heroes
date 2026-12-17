@@ -1141,6 +1141,12 @@ func _cheat() -> void:
 
 func _press(id: String) -> void:
 	sfx.play("click", -6.0)
+	if id.begins_with("wsel"):
+		win_sel = int(id.substr(4))
+		eq_sel = -1
+		return
+	if id in ["shop", "equip", "evopen"]:
+		win_sel = 0
 	if id.begins_with("xd:"):
 		dex_sel = id.substr(3)
 		return
@@ -1441,13 +1447,9 @@ func _draw() -> void:
 	_draw_hud()
 	_draw_panel()
 	match phase:
-		"shop": _draw_shop()
-		"equip": _draw_equip()
-		"merch": _draw_merch()
 		"altar": _draw_altar()
 		"evloot": _draw_evloot()
 		"merc": _draw_merc()
-		"pshop": _draw_pshop()
 		"chsel":
 			btns = []   # 뒤에 깔린 버튼은 안 눌리게
 			_draw_chsel()
@@ -1701,7 +1703,14 @@ func _relic_icon(id, r: Rect2, g: int) -> void:
 
 func _skill_desc(id) -> String:
 	var sd := _d(GameDB.skill_by_id(D, id))
-	return str(sd.get("desc", "")).replace("{a}", str(int(round(JS.num(sd.get("amount")) * 100)))).replace("{d}", str(sd.get("dur", ""))).replace("{m}", str(sd.get("max", "")))
+	return str(sd.get("desc", "")).replace("{a}", _num(JS.num(sd.get("amount")) * 100)).replace("{d}", _num(sd.get("dur", ""))).replace("{m}", _num(sd.get("max", "")))
+
+
+func _num(v) -> String:
+	if v is float or v is int:
+		var x := snappedf(float(v), 0.01)
+		return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
+	return str(v)
 
 
 func _draw_relics() -> void:
@@ -2007,77 +2016,9 @@ func _fireworks(c: Vector2, age: float) -> void:
 			draw_rect(Rect2((at + v).round(), Vector2(3, 3)), col)
 
 
-func _draw_shop() -> void:
-	draw_rect(Rect2(20, FY + 20, W - 40, 360), Color(0.1, 0.08, 0.14, 0.95))
-	_txt(Vector2(0, FY + 50), "상점", 18, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	var stock: Array = S.shop.stock
-	for i in stock.size():
-		var id = stock[i]
-		var r := Rect2(40 + i * 160, FY + 70, 150, 150)
-		var g := Rules.skill_grade(D, id)
-		var own = Rules._owned(S.skills, id)
-		if own != null:
-			g = mini(4, Rules.skill_grade_now(D, own) + 1)
-		draw_rect(r, Color("2c2438"))
-		draw_rect(r, GRADE_COL[g - 1], false, 2.0)
-		_txt(r.position + Vector2(8, 20), _sname(id), 13)
-		_txt(r.position + Vector2(8, 38), ("등급업 → 티어 %d" % g) if own != null else ("티어 %d" % g), 10, GRADE_COL[g - 1])
-		var desc := str(_d(GameDB.skill_by_id(D, id)).get("desc", ""))
-		var sd := _d(GameDB.skill_by_id(D, id))
-		desc = desc.replace("{a}", str(int(round(JS.num(sd.get("amount")) * 100)))).replace("{d}", str(sd.get("dur", ""))).replace("{m}", str(sd.get("max", "")))
-		var lines := _wrap(desc, 18)
-		for li in mini(4, lines.size()):
-			_txt(r.position + Vector2(8, 58 + li * 14), lines[li], 9, Color(0.85, 0.85, 0.85))
-		var price := int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold)
-		var sold: bool = S.shop.sold.has(i)
-		_button(Rect2(r.position.x + 8, r.position.y + 116, 134, 26), "판매 완료" if sold else "%d G 사기" % price, "buy%d" % i, not sold and S.gold >= price, "green")
-	_txt(Vector2(40, FY + 248), "가진 유물 (누르면 판매)", 12)
-	for i in S.skills.size():
-		var s: Dictionary = S.skills[i]
-		_button(Rect2(40 + i * 108, FY + 256, 100, 30), "%s %dG" % [_sname(s.id), Rules.skill_sell_price(D, s, S.stage)], "sk%d" % i, true, "red")
-	var smx := Rules.refresh_max(D)
-	if smx > 0:
-		var rn := int(S.shop.get("rerolls", 0))
-		var rp := Rules.refresh_price(D, rn)
-		_button(Rect2(W / 2 + 80, FY + 320, 160, 36), "새로 고침 %d G (%d/%d)" % [rp, maxi(0, smx - rn), smx], "shopre", rn < smx and S.gold >= rp, "blue")
-	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "닫기", "close", true, "gray")
-
-
 func _panel(title: String) -> void:
 	draw_rect(Rect2(20, FY + 20, W - 40, 360), Color(0.1, 0.08, 0.14, 0.95))
 	_txt(Vector2(0, FY + 50), title, 18, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _draw_merch() -> void:
-	var ev: Dictionary = S.event
-	_panel("방랑상인: 오늘만 싸게 팔아요")
-	var stock: Array = ev.stock
-	var cw := minf(150.0, (W - 80) / maxf(1, stock.size()) - 10)
-	for i in stock.size():
-		var it: Dictionary = stock[i]
-		var r := Rect2(40 + i * (cw + 10), FY + 70, cw, 170)
-		var g := Rules.hero_grade_at(D, it.id, it.get("star", 1)) if it.type == "h" else Rules.skill_grade(D, it.id)
-		draw_rect(r, Color("2c2438"))
-		draw_rect(r, GRADE_COL[g - 1], false, 2.0)
-		if it.type == "h":
-			_hero_sprite(it.id, r.position + Vector2(cw / 2, 92), false, 64)
-			_txt(r.position + Vector2(8, 20), _hname(it.id), 13)
-			_txt(r.position + Vector2(8, 106), "영웅 · 티어 %d" % g, 10, GRADE_COL[g - 1])
-		else:
-			_txt(r.position + Vector2(8, 20), _sname(it.id), 13)
-			_txt(r.position + Vector2(8, 38), "유물 · 티어 %d" % g, 10, GRADE_COL[g - 1])
-			var sd := _d(GameDB.skill_by_id(D, it.id))
-			var desc := str(sd.get("desc", "")).replace("{a}", str(int(round(JS.num(sd.get("amount")) * 100)))).replace("{d}", str(sd.get("dur", ""))).replace("{m}", str(sd.get("max", "")))
-			var lines := _wrap(desc, 16)
-			for li in mini(4, lines.size()):
-				_txt(r.position + Vector2(8, 58 + li * 14), lines[li], 9, Color(0.85, 0.85, 0.85))
-		_txt(r.position + Vector2(8, 124), "%d%% 할인" % int(it.off), 10, Color("7effa0"))
-		var sold: bool = ev.sold.has(i)
-		var price := int(it.price)
-		_button(Rect2(r.position.x + 8, r.position.y + 134, cw - 16, 26), "판매 완료" if sold else "%d G 사기" % price, "mb%d" % i, not sold and S.gold >= price, "green")
-	_merch_re_btn("merchant")
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "close", true, "gray")
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 func _altar_row(y: float, title: String, units: Array, pick: int, prefix: String, skip: int) -> void:
@@ -2245,64 +2186,6 @@ func _eq_box(r: Rect2, it, on := false) -> void:
 	_txt(Vector2(r.position.x, r.position.y + r.size.y / 2 + 5), _eq_name(it), 12 if r.size.x >= 40 else 10, Color.WHITE, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _draw_equip() -> void:
-	draw_rect(Rect2(10, FY + 4, W - 20, 392), Color(0.1, 0.08, 0.14, 0.96))
-	_txt(Vector2(24, FY + 28), "장비", 18, Color("ffe27a"))
-	_txt(Vector2(84, FY + 28), "스테이지를 깨면 새 장비가 들어와요", 10, Color(0.75, 0.75, 0.75))
-	_button(Rect2(W - 104, FY + 10, 84, 28), "닫기", "close", true, "gray")
-	# 상점 줄
-	var shopE: Array = S.shopE
-	for i in shopE.size():
-		var it: Dictionary = shopE[i]
-		var r := Rect2(24 + i * 170, FY + 44, 160, 74)
-		draw_rect(r, Color("2c2438"))
-		draw_rect(r, _eq_col(it), false, 2.0)
-		_txt(r.position + Vector2(8, 18), _eq_name(it), 13)
-		_txt(r.position + Vector2(52, 18), "티어 %d" % int(it.grade), 10, _eq_col(it))
-		_txt(r.position + Vector2(8, 36), _eq_desc(it), 11, Color("7effa0"))
-		_button(Rect2(r.position.x + 8, r.position.y + 44, 144, 24), "%d G 사기" % int(it.price), "eb%d" % i, S.gold >= int(it.price) and S.eqBag.size() < _eq_bag_max(), "green")
-	if shopE.is_empty():
-		_txt(Vector2(24, FY + 84), "다 팔렸어요", 12, Color(0.7, 0.7, 0.7))
-	# 가방
-	_txt(Vector2(24, FY + 140), "장비 가방 %d/%d  (고른 뒤 영웅 칸을 누르면 끼워요)" % [S.eqBag.size(), _eq_bag_max()], 11)
-	for i in maxi(_eq_bag_max(), S.eqBag.size()):
-		var r := Rect2(24 + i * 70, FY + 148, 64, 34)
-		var it = S.eqBag[i] if i < S.eqBag.size() else null
-		_eq_box(r, it, i == eq_sel)
-		if it != null:
-			btns.append({"rect": r, "id": "eg%d" % i})
-	if eq_sel >= 0 and eq_sel < S.eqBag.size():
-		var it: Dictionary = S.eqBag[eq_sel]
-		_txt(Vector2(470, FY + 164), _eq_desc(it), 11, Color("7effa0"))
-		_button(Rect2(560, FY + 150, 140, 30), "%d G에 팔기" % Rules.equip_sell_price(D, it), "eqsell", true, "red")
-	# 영웅들: 전장 먼저, 그다음 백팩
-	var list := []
-	var keys: Array = S.cells.keys()
-	keys.sort_custom(func(a, b): return int(a) < int(b))
-	for k in keys:
-		list.append(_unit(S.cells[k]))
-	list.append_array(_bench())
-	var ns := _eq_slots()
-	_txt(Vector2(24, FY + 202), "영웅 (빈 칸을 누르면 끼우고, 찬 칸을 누르면 빼요)", 11)
-	for i in mini(12, list.size()):
-		var u: Dictionary = list[i]
-		var col := i % 4
-		var row := i / 4
-		var r := Rect2(24 + col * 170, FY + 210 + row * 62, 160, 56)
-		var on_field := _cell_of(int(u.uid)) >= 0
-		draw_rect(r, Color("241d30"))
-		draw_rect(r, Color(1, 1, 1, 0.35) if on_field else Color(1, 1, 1, 0.15), false, 1.0)
-		_hero_sprite(u.id, r.position + Vector2(24, 52), false, 44)
-		_txt(r.position + Vector2(48, 14), _hname(u.id) + ("" if on_field else " (백팩)"), 10, Color.WHITE if on_field else Color(0.75, 0.75, 0.75))
-		for sl in ns:
-			var sr := Rect2(r.position.x + 48 + sl * 37, r.position.y + 20, 34, 30)
-			var it = u.eq[sl] if u.get("eq") is Array and sl < u.eq.size() else null
-			_eq_box(sr, it)
-			btns.append({"rect": sr, "id": "es%d_%d" % [int(u.uid), sl]})
-	if list.size() > 12:
-		_txt(Vector2(440, FY + 202), "앞 12명만 보여요", 10, Color(0.7, 0.7, 0.7))
-
-
 func _wrap(s: String, n: int) -> Array:
 	var out := []
 	while s.length() > n:
@@ -2443,41 +2326,6 @@ func _cry_sell(slot: int) -> void:
 	S.crystals[slot] = null
 	S.gold += p
 	_save()
-
-
-func _draw_pshop() -> void:
-	var ev: Dictionary = S.event
-	var cry: bool = ev.kind == "crystalShop"
-	_panel(_ev_name(ev.kind) + (": 수정을 팔아요" if cry else ": 물약을 팔아요"))
-	var ids: Array = ev.get("ids", [])
-	var cw := minf(150.0, (W - 80) / maxf(1, ids.size()) - 10)
-	for i in ids.size():
-		var it := _pshop_item(ev, i)
-		var r := Rect2(40 + i * (cw + 10), FY + 66, cw, 170)
-		draw_rect(r, Color("2c2438"))
-		draw_rect(r, Color("4aa8ff") if cry else Color("6cc45a"), false, 2.0)
-		_txt(r.position + Vector2(8, 20), str(it.name), 12)
-		var ln: Array = []
-		for l in it.lines:
-			ln.append_array(_wrap(str(l), int(cw / 9)))
-		for li in mini(7, ln.size()):
-			_txt(r.position + Vector2(8, 40 + li * 13), ln[li], 9, Color(0.85, 0.85, 0.85))
-		var sold: bool = ev.bought.has(i)
-		_button(Rect2(r.position.x + 8, r.position.y + 136, cw - 16, 26), "구입 완료" if sold else "%d G 사기" % it.price, "pb%d" % i, not sold and S.gold >= int(it.price), "green")
-	if cry:
-		_txt(Vector2(40, FY + 262), "수정 슬롯 (끼운 수정은 반값에 팔 수 있어요)", 11, Color("9fd0ff"))
-		for k in S.get("crystals", []).size():
-			var c = S.crystals[k]
-			var r := Rect2(40 + k * 220, FY + 270, 210, 34)
-			draw_rect(r, Color("2c2438"))
-			_txt(r.position + Vector2(8, 22), "%d번: %s" % [k + 1, _cry_name(c) if c != null else "빈 칸"], 12)
-			if c != null:
-				_button(Rect2(r.position.x + 120, r.position.y + 4, 84, 26), "%d G 팔기" % Rules.crystal_sell_price(D, c), "cs%d" % k, true, "red")
-	else:
-		_txt(Vector2(40, FY + 262), "물약 %d/%d · 산 물약은 아래 판에서 마셔요. 마신 그 전투에서만 힘이 돼요." % [S.potions.size(), int(_perk().get("potion", 2))], 11, Color("a8e08a"))
-	_merch_re_btn(str(S.event.kind))
-	_button(Rect2(W / 2 - 130, FY + 320, 120, 36), "닫기", "pclose", true, "gray")
-	_button(Rect2(W / 2 + 10, FY + 320, 120, 36), "떠나기", "leave", true, "blue", "icon/ui_exit")
 
 
 # ───── 챕터·난이도 선택 화면 (원작 chRender) ─────
@@ -3160,15 +3008,6 @@ func _roul_reroll() -> void:
 	R.merge(keep, true)
 
 
-func _merch_re_btn(kind: String) -> void:
-	var mx := Rules.merch_rerolls(D, kind, _plv())
-	if mx <= 0:
-		return
-	var n := int(S.event.get("rerolls", 0))
-	var cost := Rules.merch_reroll_cost(D, kind)
-	_button(Rect2(W / 2 + 140, FY + 320, 150, 36), "리셋 %d G (%d/%d)" % [cost, maxi(0, mx - n), mx], "merchre", n < mx and S.gold >= cost, "blue")
-
-
 func _merch_reroll() -> void:
 	var ev: Dictionary = S.event
 	var kind := str(ev.kind)
@@ -3378,14 +3217,14 @@ func _old(fn: Callable) -> void:
 func _p2_popup() -> void:
 	match phase:
 		"roul": _p2_roul()
-		"shop": _old(_draw_shop)
-		"equip": _old(_draw_equip)
-		"merch": _old(_draw_merch)
+		"shop": _p2_shop()
+		"equip": _p2_equip()
+		"merch": _p2_merch()
 		"groll": _p2_groll()
 		"altar": _old(_draw_altar)
 		"evloot": _old(_draw_evloot)
 		"merc": _old(_draw_merc)
-		"pshop": _old(_draw_pshop)
+		"pshop": _p2_pshop()
 		"over": _p2_end("패배", "스테이지 %s" % Rules.stage_name(D, S.stage))
 		"clear": _p2_end("완료!", "%d장 %s %s" % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper()])
 		"prep":
@@ -3902,3 +3741,269 @@ func _p2_end(title: String, sub: String) -> void:
 	if S.get("medalPaid") != null:
 		_t2(Vector2(500, 530), "훈장 +%d" % int(S.medalPaid), 19, Color("ffd34d"), 281, HORIZONTAL_ALIGNMENT_CENTER)
 		_t2(Vector2(500, 558), "가진 훈장 %d" % _prog().medals, 16, Color("e8d9b0"), 281, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+# ───── 상점 창 (HTML판 방랑상점 모양): 왼쪽 설명, 오른쪽 물건 칸 + 아래 구매 버튼 ─────
+var win_sel := 0
+
+
+func _p2_win(title: String, close_id: String) -> void:
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
+	_panel2(Rect2(281, 200, 851, 415))
+	_t2(Vector2(281, 234), title, 24, INK, 851, HORIZONTAL_ALIGNMENT_CENTER)
+	_panel2(Rect2(293, 253, 419, 355), Color("2a2533"), Color("3b3447"))
+	_panel2(Rect2(714, 253, 406, 355), Color("2a2533"), Color("3b3447"))
+	_x2(Vector2(233, 200), close_id)
+
+
+func _p2_info(name: String, badge: String, body: String) -> void:
+	_t2(Vector2(310, 287), name, 21, Color("ff9a3a"))
+	if badge != "":
+		var w := ceilf(font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 16
+		var r := Rect2(698 - w, 266, w, 24)
+		draw_rect(r, Color("17141d"))
+		draw_rect(r.grow(-1), Color("5d5470"), false, 2.0)
+		_t2(Vector2(r.position.x, 284), badge, 16, INK, w, HORIZONTAL_ALIGNMENT_CENTER, false)
+	draw_rect(Rect2(304, 297, 397, 2), Color("3b3447"))
+	draw_multiline_string(font_b, Vector2(310, 328), body, HORIZONTAL_ALIGNMENT_LEFT, 386, 19, 11, INK)
+
+
+func _p2_coin(p: Vector2, amt: int, col: Color, w: float) -> void:
+	var tw := font_b.get_string_size(str(amt), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 24
+	var x := roundf(p.x + (w - tw) / 2)
+	var t := _tex("res://assets/ui/hud_gold.png")
+	if t:
+		draw_texture_rect(t, Rect2(x, p.y + 3, 21, 21), false)
+	_t2(Vector2(x + 24, p.y + 21), str(amt), 19, col)
+
+
+## 물건 칸 하나. pic: 아이콘 자리(Rect2)를 받아 그리는 함수
+func _p2_cell(i: int, sel: bool, price: int, sold: bool, border: Color, pic: Callable) -> void:
+	var r := Rect2(747 + (i % 3) * 117, 267 + (i / 3) * 137, 106, 128)
+	draw_rect(r, Color("17141d"))
+	draw_rect(r.grow(-1), INK if sel else Color("4a4259"), false, 3.0 if sel else 2.0)
+	var ir := Rect2(r.position + Vector2(16, 11), Vector2(74, 74))
+	pic.call(ir)
+	draw_rect(ir, border, false, 3.0)
+	draw_rect(Rect2(r.position + Vector2(10, 89), Vector2(86, 28)), Color("221e2b"))
+	if sold:
+		_t2(r.position + Vector2(10, 111), "완료", 17, Color("8d869c"), 86, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_rect(r, Color(0, 0, 0, 0.5))
+	else:
+		_p2_coin(r.position + Vector2(10, 89), price, Color("7effa0") if S.gold >= price else Color("ff6b6b"), 86)
+	btns.append({"rect": r, "id": "wsel%d" % i})
+
+
+## 가진 것 줄의 작은 칸 (고르면 아래 버튼이 판매가 돼요)
+func _p2_own(k: int, idx: int, border: Color, pic: Callable) -> void:
+	var r := Rect2(727 + k * 64, 433, 58, 58)
+	draw_rect(r, Color("17141d"))
+	pic.call(r.grow(-4))
+	draw_rect(r.grow(-1), border, false, 2.0)
+	if idx == win_sel and eq_sel < 0:
+		draw_rect(r.grow(1), INK, false, 3.0)
+	btns.append({"rect": r, "id": "wsel%d" % idx})
+
+
+func _pic_text(label: String, col: Color) -> Callable:
+	return func(r: Rect2) -> void:
+		draw_rect(r, Color(col.darkened(0.72)))
+		draw_multiline_string(font_b, r.position + Vector2(3, r.size.y * 0.4), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 6, 15 if r.size.x > 60 else 13, 3, col.lightened(0.35))
+
+
+func _pic_hero(id) -> Callable:
+	return func(r: Rect2) -> void:
+		draw_rect(r, Color("17141d"))
+		_face(id, r)
+
+
+func _pic_relic(id, g: int) -> Callable:
+	return func(r: Rect2) -> void:
+		_relic_icon(id, r, g)
+
+
+func _p2_reroll(id: String, label: String, on: bool) -> void:
+	_btn2(Rect2(726, 501, 382, 42), label, id, on, "blue", 17)
+
+
+func _p2_buy(id: String, price: int, on: bool, off := 0) -> void:
+	var r := Rect2(726, 548, 382, 49)
+	_btn2(r, "구매", id, on)
+	draw_rect(Rect2(992, 558, 108, 28), Color(0.09, 0.08, 0.114, 0.92))
+	_p2_coin(Vector2(992, 558), price, Color("7effa0") if S.gold >= price else Color("ff6b6b"), 108)
+	if off > 0:
+		draw_rect(Rect2(723, 535, 64, 27), Color("17141d"))
+		draw_rect(Rect2(726, 538, 58, 21), Color("2f8f3e"))
+		_t2(Vector2(723, 557), "%d%%" % off, 19, Color.WHITE, 64, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _p2_sell(id: String, price: int) -> void:
+	_btn2(Rect2(726, 548, 382, 49), "판매 %dG" % price, id, true, "red")
+
+
+func _p2_shop() -> void:
+	_p2_win("상점", "close")
+	var stock: Array = S.shop.stock
+	var n := stock.size()
+	win_sel = clampi(win_sel, 0, maxi(0, n + S.skills.size() - 1))
+	for i in n:
+		var id = stock[i]
+		var g := Rules.skill_grade(D, id)
+		var own = Rules._owned(S.skills, id)
+		if own != null:
+			g = mini(4, Rules.skill_grade_now(D, own) + 1)
+		_p2_cell(i, i == win_sel, int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold), S.shop.sold.has(i), GRADE_COL[g - 1], _pic_relic(id, g))
+	_t2(Vector2(727, 426), "가진 유물", 16, Color("a99f90"))
+	for k in S.skills.size():
+		var g := Rules.skill_grade_now(D, S.skills[k])
+		_p2_own(k, n + k, GRADE_COL[g - 1], _pic_relic(S.skills[k].id, g))
+	if win_sel < n:
+		var id = stock[win_sel]
+		var own = Rules._owned(S.skills, id)
+		var g := Rules.skill_grade(D, id)
+		var badge := "티어%d" % g
+		if own != null:
+			badge = "등급업 → 티어%d" % mini(4, Rules.skill_grade_now(D, own) + 1)
+		_p2_info(_sname(id), badge, _skill_desc(id))
+		var price := int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold)
+		_p2_buy("buy%d" % win_sel, price, not S.shop.sold.has(win_sel) and S.gold >= price)
+	elif win_sel - n < S.skills.size():
+		var sk: Dictionary = S.skills[win_sel - n]
+		_p2_info(_sname(sk.id), "티어%d" % Rules.skill_grade_now(D, sk), _skill_desc(sk.id))
+		_p2_sell("sk%d" % (win_sel - n), Rules.skill_sell_price(D, sk, S.stage))
+	var smx := Rules.refresh_max(D)
+	if smx > 0:
+		var rn := int(S.shop.get("rerolls", 0))
+		var rp := Rules.refresh_price(D, rn)
+		_p2_reroll("shopre", "리셋 %dG  (%d/%d)" % [rp, maxi(0, smx - rn), smx], rn < smx and S.gold >= rp)
+
+
+func _p2_merch_re(kind: String) -> void:
+	var mx := Rules.merch_rerolls(D, kind, _plv())
+	if mx <= 0:
+		return
+	var n := int(S.event.get("rerolls", 0))
+	var cost := Rules.merch_reroll_cost(D, kind)
+	_p2_reroll("merchre", "리셋 %dG  (%d/%d)" % [cost, maxi(0, mx - n), mx], n < mx and S.gold >= cost)
+
+
+func _p2_merch() -> void:
+	var ev: Dictionary = S.event
+	_p2_win("방랑상점", "close")
+	var stock: Array = ev.stock
+	win_sel = clampi(win_sel, 0, maxi(0, stock.size() - 1))
+	for i in stock.size():
+		var it: Dictionary = stock[i]
+		var hero: bool = it.type == "h"
+		var g := Rules.hero_grade_at(D, it.id, it.get("star", 1)) if hero else Rules.skill_grade(D, it.id)
+		_p2_cell(i, i == win_sel, int(it.price), ev.sold.has(i), GRADE_COL[g - 1], _pic_hero(it.id) if hero else _pic_relic(it.id, g))
+	if not stock.is_empty():
+		var it: Dictionary = stock[win_sel]
+		if it.type == "h":
+			var h := Rules.hero(D, it.id)
+			var body := "%s · %s · %s\n\n%s\n%s" % [str(D.races.get(h.get("race"), "")), str(D.jobs.get(h.get("job"), "")), str(D.elements.names.get(h.get("el"), "")), str(h.get("ultName", "")), str(_d(h.get("ult")).get("desc", ""))]
+			_p2_info(_hname(it.id), "티어%d" % Rules.hero_grade_at(D, it.id, it.get("star", 1)), body)
+		else:
+			_p2_info(_sname(it.id), "티어%d" % Rules.skill_grade(D, it.id), _skill_desc(it.id))
+		_p2_buy("mb%d" % win_sel, int(it.price), not ev.sold.has(win_sel) and S.gold >= int(it.price), int(it.off))
+	_p2_merch_re("merchant")
+	_ib("leave", Vector2(757, 622), "leave")
+
+
+func _p2_pshop() -> void:
+	var ev: Dictionary = S.event
+	var cry: bool = ev.kind == "crystalShop"
+	_p2_win(_ev_name(ev.kind), "pclose")
+	var ids: Array = ev.get("ids", [])
+	var n := ids.size()
+	var col := Color("4aa8ff") if cry else Color("6cc45a")
+	var slots: Array = S.crystals if cry and S.get("crystals") is Array else []
+	win_sel = clampi(win_sel, 0, maxi(0, n + slots.size() - 1))
+	for i in n:
+		var it := _pshop_item(ev, i)
+		_p2_cell(i, i == win_sel, int(it.price), ev.bought.has(i), col, _pic_text(str(it.name), col))
+	if cry:
+		_t2(Vector2(727, 426), "수정 슬롯", 16, Color("9fd0ff"))
+		for k in slots.size():
+			var c = slots[k]
+			_p2_own(k, n + k, col if c != null else Color("4a4259"), _pic_text(_cry_name(c) if c != null else "빈 칸", col if c != null else Color("6f6a80")))
+	else:
+		_t2(Vector2(727, 426), "물약 %d/%d" % [S.potions.size(), int(_perk().get("potion", 2))], 16, Color("a8e08a"))
+	if win_sel < n:
+		var it := _pshop_item(ev, win_sel)
+		var body := "\n".join(it.lines) if cry else _pot_desc(it.id) + "\n\n산 물약은 준비 화면 아래에서 마셔요. 마신 그 전투에서만 힘이 돼요."
+		_p2_info(str(it.name), "", body)
+		_p2_buy("pb%d" % win_sel, int(it.price), not ev.bought.has(win_sel) and S.gold >= int(it.price))
+	elif win_sel - n < slots.size():
+		var c = slots[win_sel - n]
+		if c == null:
+			_p2_info("빈 칸", "", "수정을 사면 여기에 끼워져요.")
+		else:
+			_p2_info(_cry_name(c), "", "\n".join(_cry_text(c)))
+			_p2_sell("cs%d" % (win_sel - n), Rules.crystal_sell_price(D, c))
+	_p2_merch_re(str(ev.kind))
+	_ib("leave", Vector2(757, 622), "leave")
+
+
+func _p2_equip() -> void:
+	_p2_win("장비", "close")
+	var shopE: Array = S.shopE
+	win_sel = clampi(win_sel, 0, maxi(0, shopE.size() - 1))
+	for i in shopE.size():
+		var it: Dictionary = shopE[i]
+		_p2_cell(i, i == win_sel and eq_sel < 0, int(it.price), false, _eq_col(it), _pic_text(_eq_name(it), _eq_col(it)))
+	if shopE.is_empty():
+		_t2(Vector2(717, 330), "다 팔렸어요", 19, Color("8d869c"), 400, HORIZONTAL_ALIGNMENT_CENTER)
+	_t2(Vector2(727, 426), "장비 가방 %d/%d" % [S.eqBag.size(), _eq_bag_max()], 16, Color("a99f90"))
+	for k in maxi(_eq_bag_max(), S.eqBag.size()):
+		var r := Rect2(727 + k * 64, 433, 58, 58)
+		draw_rect(r, Color("120f18"))
+		draw_rect(r.grow(-1), Color("3b3447"), false, 2.0)
+		if k < S.eqBag.size():
+			var it: Dictionary = S.eqBag[k]
+			_pic_text(_eq_name(it), _eq_col(it)).call(r.grow(-3))
+			draw_rect(r.grow(-1), _eq_col(it), false, 2.0)
+			if k == eq_sel:
+				draw_rect(r.grow(1), INK, false, 3.0)
+			btns.append({"rect": r, "id": "eg%d" % k})
+	if eq_sel >= 0 and eq_sel < S.eqBag.size():
+		var it: Dictionary = S.eqBag[eq_sel]
+		_t2(Vector2(717, 527), "%s  %s" % [_eq_name(it), _eq_desc(it)], 17, Color("7effa0"), 400, HORIZONTAL_ALIGNMENT_CENTER)
+		_p2_sell("eqsell", Rules.equip_sell_price(D, it))
+	elif not shopE.is_empty():
+		var it: Dictionary = shopE[win_sel]
+		_t2(Vector2(717, 527), "%s  티어%d  %s" % [_eq_name(it), int(it.grade), _eq_desc(it)], 17, Color("7effa0"), 400, HORIZONTAL_ALIGNMENT_CENTER)
+		_p2_buy("eb%d" % win_sel, int(it.price), S.gold >= int(it.price) and S.eqBag.size() < _eq_bag_max())
+	# 왼쪽: 영웅별 장비 칸 (전장 먼저, 그다음 백팩)
+	_t2(Vector2(310, 284), "가방에서 고르고 영웅의 빈 칸을 눌러요", 16, Color("a99f90"))
+	var list := []
+	var keys: Array = S.cells.keys()
+	keys.sort_custom(func(a, b): return int(a) < int(b))
+	for k in keys:
+		list.append(_unit(S.cells[k]))
+	list.append_array(_bench())
+	var ns := _eq_slots()
+	for i in mini(6, list.size()):
+		var u: Dictionary = list[i]
+		var y := 296.0 + i * 51
+		var fr := Rect2(310, y, 46, 46)
+		draw_rect(fr, Color("17141d"))
+		_face(u.id, fr.grow(-2))
+		draw_rect(fr.grow(-1), GRADE_COL[Rules.hero_grade_at(D, u.id, u.star) - 1], false, 2.0)
+		var on_field := _cell_of(int(u.uid)) >= 0
+		_t2(Vector2(365, y + 22), _hname(u.id), 17, INK if on_field else Color("a99f90"))
+		if not on_field:
+			_t2(Vector2(365, y + 41), "백팩", 14, Color("8d869c"))
+		for sl in ns:
+			var sr := Rect2(470 + sl * 77, y, 72, 46)
+			var it = u.eq[sl] if u.get("eq") is Array and sl < u.eq.size() else null
+			draw_rect(sr, Color("120f18"))
+			if it == null:
+				draw_rect(sr.grow(-1), Color("3b3447"), false, 2.0)
+				_t2(Vector2(sr.position.x, y + 31), "+", 19, Color("4a4258"), 72, HORIZONTAL_ALIGNMENT_CENTER, false)
+			else:
+				draw_rect(sr.grow(-1), _eq_col(it), false, 2.0)
+				_t2(Vector2(sr.position.x, y + 29), _eq_name(it), 14, _eq_col(it).lightened(0.3), 72, HORIZONTAL_ALIGNMENT_CENTER)
+			btns.append({"rect": sr, "id": "es%d_%d" % [int(u.uid), sl]})
+	if list.size() > 6:
+		_t2(Vector2(310, 604), "앞 6명만 보여요", 13, Color("8d869c"))
