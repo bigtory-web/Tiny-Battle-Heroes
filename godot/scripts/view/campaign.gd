@@ -39,7 +39,10 @@ var log_i := 0             # 전투 기록에서 이미 그린 곳
 var ts_ult := {}           # 방금 쓴 보호막 궁극기 {uid, t}
 var hstop := {}            # 맞을 때 멈칫 uid -> {t, max, flash}
 var knocks := {}           # 넉백 미끄러짐 uid -> {dx, t}
-var motion := {}           # 동작 uid -> {atk, lunge, cast, lean, dust, dt}
+var motion := {}           # 동작 uid -> {atk, lunge, cast, lean, dust, dt, grave}
+var ult_pops := []         # 머리 위 궁극기 아이콘 {uid, id, el, t, off}
+var ult_cuts := {"A": [], "E": []}   # 궁극기 컷인, 앞이 가장 새것 {id, side, grade, el, name, ult, t}
+var dps_rel := [false, false]        # DPS 창이 유물 쪽을 보는지
 var brk := {}              # 보호막 방울 깨짐 uid -> 남은 초
 var had_sh := {}           # 지난 프레임에 보호막이 있었는지
 var pzones := []           # 바닥 효과 {k: ember/thorn, src, x, y, r, t0, dur}
@@ -1110,6 +1113,10 @@ func _cheat() -> void:
 
 
 func _press(id: String) -> void:
+	if id.begins_with("dpt"):
+		sfx.play("click", -6.0)
+		dps_rel[int(id[3])] = id[4] == "1"
+		return
 	if id.begins_with("z"):
 		sfx.play("click", -6.0)
 		_test_press(id)
@@ -1928,8 +1935,113 @@ func _bu(uid) -> BattleUnit:
 
 func _mo(uid: int) -> Dictionary:
 	if not motion.has(uid):
-		motion[uid] = {"atk": 0.0, "lunge": 0.0, "cast": 0.0, "lean": 0.0, "dust": [], "dt": 0.0}
+		motion[uid] = {"atk": 0.0, "lunge": 0.0, "cast": 0.0, "lean": 0.0, "dust": [], "dt": 0.0, "grave": 0.0}
 	return motion[uid]
+
+
+# ───── 궁극기 아이콘 팝업·컷인, 묘비 (HTML판 drawUltPops·ultCutIn·drawGrave) ─────
+const ULT_NAMES := {"taunt": "도발", "teamShield": "수호의 방패", "strike": "강타", "multi": "연속 베기", "backstab": "그림자 습격", "snipe": "저격", "chain": "연쇄 번개", "healAll": "숲의 노래", "haste": "북소리", "teamDefUp": "철벽", "defUp": "철벽", "healPctAll": "회복", "selfHeal": "회복", "chillEnergy": "해일"}
+const AK1 := 1020.0 / 720.0   # HTML판 전장 1점 = 화면 몇 점
+
+
+func _ult_show(u: BattleUnit) -> void:
+	var same := 0
+	for p in ult_pops:
+		if int(p.uid) == u.uid and float(p.t) < 0.05:
+			same += 1
+	ult_pops.append({"uid": u.uid, "id": str(u.id), "el": str(u.el), "t": 0.0, "off": same})
+	var kind := str(_d(u.h.get("ult")).get("kind", ""))
+	var un := str(u.h.get("ultName", ""))
+	if un == "":
+		un = str(ULT_NAMES.get(kind, ""))
+	if un == "" and kind == "aoe":
+		un = str({"rain": "화살비", "frost": "눈보라", "flame": "대폭발"}.get(str(u.id), "광역"))
+	var L: Array = ult_cuts[u.side]
+	L.push_front({"id": str(u.id), "side": u.side, "grade": clampi(u.grade, 1, 4), "el": str(u.el), "name": str(u.h.get("name", "")), "ult": un, "t": 0.0})
+	if L.size() > 3:
+		L.resize(3)
+
+
+func _p2_ult_pops() -> void:
+	for p in ult_pops:
+		var u := _bu(p.uid)
+		if u == null:
+			continue
+		var foot := BT + _bfoot(u) * BK
+		var k: float = p.t
+		var sc: float = 0.3 + k / 0.12 if k < 0.12 else (1.3 - (k - 0.12) / 0.1 * 0.3 if k < 0.22 else 1.0)
+		var al := 1.0
+		var rise := 0.0
+		if k > 0.55:
+			var q := (k - 0.55) / 0.3
+			al = 1 - q
+			rise = q * 7
+		var c := Vector2(foot.x + int(p.off) * 34 * AK1, foot.y - (115.0 if u.boss else 77.0) - (8 + rise) * AK1).round()
+		var sz := roundf(24 * AK1 * sc)
+		var r := Rect2(c - Vector2(sz, sz) / 2, Vector2(sz, sz))
+		draw_rect(r.grow(5.5), Color(ELC.get(p.el, Color("f3e6c4")), al))
+		draw_rect(r.grow(3), Color(0.09, 0.08, 0.11, 0.92 * al))
+		var t := _tex("res://assets/ui/ult/%s.png" % p.id)
+		if t:
+			draw_texture_rect(t, r, false, Color(1, 1, 1, al))
+
+
+func _p2_ult_cuts() -> void:
+	for side in ult_cuts:
+		var L: Array = ult_cuts[side]
+		for n in range(L.size() - 1, -1, -1):
+			var c: Dictionary = L[n]
+			var age: float = c.t
+			var al := clampf((1.38 - age) / 0.28, 0, 1) * (0.8 if n > 0 else 1.0)
+			var sc := 0.68 if n > 0 else 1.0
+			var sz := Vector2(251, 75) * sc
+			var slide := 1.0 - floorf(clampf(age / 0.17, 0, 1) * 4) / 4
+			var right: bool = side == "E"
+			var y := 212.0 + (0.0 if n == 0 else (59.0 + (n - 1) * 41.0) * AK1)
+			var x := (1156.0 - sz.x + slide * sz.x) if right else (123.0 - slide * sz.x)
+			var r := Rect2(Vector2(x, y).round(), sz)
+			var cut := 20.0 * sc
+			var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x - cut, r.end.y), Vector2(r.position.x, r.end.y)])
+			if right:
+				pts = PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+			draw_colored_polygon(pts, Color(Color("231c30"), al))
+			var ec: Color = ELC.get(c.el, Color("ffd34d"))
+			var x0 := r.end.x if right else r.position.x
+			var x1 := x0 + r.size.x * (-0.7 if right else 0.7)
+			draw_polygon(PackedVector2Array([Vector2(x0, r.position.y + 4), Vector2(x1, r.position.y + 4), Vector2(x1, r.end.y - 4), Vector2(x0, r.end.y - 4)]), PackedColorArray([Color(ec, 0.45 * al), Color(ec, 0), Color(ec, 0), Color(ec, 0.45 * al)]))
+			var g: Color = Color(GRADE_COL[int(c.grade) - 1], al)
+			draw_rect(Rect2(pts[0], Vector2(pts[1].x - pts[0].x, 4 * sc)), g)
+			draw_rect(Rect2(Vector2(pts[3].x, r.end.y - 4 * sc), Vector2(pts[2].x - pts[3].x, 4 * sc)), g)
+			var fs := 59.0 * sc
+			var fr := Rect2(Vector2(r.end.x - 9 * sc - fs if right else r.position.x + 9 * sc, r.position.y + 8 * sc), Vector2(fs, fs))
+			draw_rect(fr, Color(Color("17141d"), al))
+			if al > 0.35:
+				_face(c.id, fr.grow(-2), right)
+				var tx := r.position.x + (24 * sc if right else 78 * sc)
+				var tw := r.size.x - 102 * sc
+				var ha := HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
+				_t2(Vector2(tx, r.position.y + 32 * sc), c.name, int(16 * sc), g, tw, ha)
+				_t2(Vector2(tx, r.position.y + 57 * sc), c.ult, int(21 * sc), Color(1, 1, 1, al), tw, ha)
+
+
+func _p2_grave(u: BattleUnit) -> void:
+	var A: Dictionary = D.battle.arena
+	var foot := (BT + Vector2(u.x, clampf(u.y, float(A.yMin), float(A.yMax)) + OFF + FOOT + FY) * BK).round()
+	var t := _tex("res://assets/heroes/rip.png")
+	if t == null:
+		return
+	var k := minf(1.0, float(_mo(u.uid).grave) / 0.28)
+	var dy := -(1 - k / 0.7) * 18 if k < 0.7 else -sin((k - 0.7) / 0.3 * PI) * 4
+	var S0 := (115.0 if u.boss else 77.0) / AK1
+	var sg: float = t.get_width() * maxf(1.0, roundf(S0 * 0.7 / t.get_width())) * AK1
+	var r := Rect2(Vector2(foot.x - sg / 2, foot.y + S0 * 0.04 * AK1 - sg + dy * AK1).round(), Vector2(sg, sg))
+	var a := minf(1.0, 0.3 + k)
+	_hero_white("rip", Vector2.ZERO, false, 0.0)
+	var w: Texture2D = wsil.get("res://assets/heroes/rip.png")
+	if w:
+		for d in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 1.5)]:
+			draw_texture_rect(w, Rect2(r.position + d, r.size), false, Color(Color("5fc85a") if u.side == "A" else Color("e0554f"), a))
+	draw_texture_rect(t, r, false, Color(1, 1, 1, a))
 
 
 func _bfoot(u: BattleUnit) -> Vector2:
@@ -1991,7 +2103,8 @@ func _battle_fx() -> void:
 						_hit_stop(auid, 0.07, 0.0)                  # 근접 공격자도 짧게 멈칫
 					_combo_pop(cg, cn, amt, bp + Vector2(0, -56) / 1.2, txt, col, size, kind)
 				_mo(auid).atk = 0.4
-				if a.range == "melee":
+				var mm := str(ev.get("mm", ""))
+				if a.range == "melee" and mm != "spit":
 					_mo(auid).lunge = 0.18
 					sfx.play("slash", -6.0)
 					fx.play("slash", bp, 1.0, a.x > b.x, 1.4)
@@ -2002,7 +2115,8 @@ func _battle_fx() -> void:
 					var wait := 0.0
 					if _tex("res://assets/heroes/%s_anim.png" % a.id) != null:
 						wait = 0.2 if shot in ["arrow", "firearrow", "bullet"] else 0.1
-					fx.shoot(_bfoot(a), bp, ELC.get(str(a.el), Color("ffd34d")), land, wait)
+					var sk := "spit" if mm == "spit" else ("leaf" if str(a.id) == "frog" else shot)
+					fx.shoot(_bfoot(a), bp, ELC.get(str(a.el), Color("ffd34d")), land, wait, sk, str(a.id) == "cannon")
 			"heal":
 				var hu := _bu(ev.get("to"))
 				if hu and int(JS.num(ev.get("amt"))) > 0:
@@ -2072,7 +2186,7 @@ func _battle_fx() -> void:
 				_mo(u.uid).atk = 0.4
 				_mo(u.uid).cast = 0.32
 				sfx.play("ult", -3.0)
-				fx.pop(_bfoot(u) + Vector2(0, -80) / 1.2, str(JS.g(u.h, "ult", {}).get("name", "")) if u.h.get("ult") is Dictionary else "", Color("ffe27a"), 13, 1.0)
+				_ult_show(u)
 				if uk == "teamShield":
 					ts_ult = {"uid": u.uid, "t": ev.t}
 				elif uk == "healAll":
@@ -2107,6 +2221,8 @@ func _fx_reset() -> void:
 	hstop = {}
 	knocks = {}
 	motion = {}
+	ult_pops = []
+	ult_cuts = {"A": [], "E": []}
 	brk = {}
 	had_sh = {}
 	pzones = []
@@ -2122,6 +2238,7 @@ func _fx_tick(el: float) -> void:
 		brk[k] = float(brk[k]) - el
 	for u in battle.A + battle.E:
 		var M := _mo(u.uid)
+		M.grave = 0.0 if u.alive else float(M.grave) + el
 		var hs = hstop.get(u.uid)
 		if hs == null or float(hs.t) <= 0:
 			M.lunge = float(M.lunge) - el
@@ -2143,6 +2260,13 @@ func _fx_tick(el: float) -> void:
 		had_sh[u.uid] = has
 		if not u.alive:
 			brk[u.uid] = 0.0
+	for p in ult_pops:
+		p.t += el
+	ult_pops = ult_pops.filter(func(p): return p.t < 0.85)
+	for side in ult_cuts:
+		for c in ult_cuts[side]:
+			c.t += el
+		ult_cuts[side] = ult_cuts[side].filter(func(c): return c.t < 1.38)
 	var now := float(battle.t)
 	pzones = pzones.filter(func(z): return now < float(z.t0) + float(z.dur) + 0.6)
 
@@ -2519,6 +2643,8 @@ func _draw_prep2() -> void:
 	else:
 		_p2_board(dragging)
 	_p2_bars()
+	if fighting:
+		_p2_ult_cuts()
 	if fighting and dps_on:
 		_p2_dps()
 	_p2_relics()
@@ -2777,6 +2903,8 @@ func _p2_battle() -> void:
 	var bars := []
 	for u in units:
 		if not u.alive:
+			if not u.escaped:
+				_p2_grave(u)
 			continue
 		var of := _bfoot(u)
 		var kb = knocks.get(u.uid)
@@ -2828,6 +2956,7 @@ func _p2_battle() -> void:
 		var u: BattleUnit = b[1]
 		var m := maxf(u.maxHp, 1.0)
 		_feet_bar(b[0], u.side == "A", u.hp / m, u.energy / maxf(u.enMax, 1.0), u.shield / m if u.shield > 1 else 0.0)
+	_p2_ult_pops()
 	draw_set_transform(BT, 0, Vector2(BK, BK))
 	_draw_embers()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
@@ -2835,54 +2964,112 @@ func _p2_battle() -> void:
 
 
 ## 전투 중 영웅별 피해량 (HTML판 DPS 창)
+## 1234 → "1,234", 12345 → "12.3k" (HTML판 dpsFmt)
+func _dps_num(v: float) -> String:
+	var n := roundi(v)
+	if n >= 100000:
+		return "%dk" % roundi(n / 1000.0)
+	if n >= 10000:
+		return "%.1fk" % (n / 1000.0)
+	return "%d,%03d" % [n / 1000, n % 1000] if n >= 1000 else str(n)
+
+
 func _p2_dps() -> void:
 	for i in 2:
-		var units: Array = (battle.A if i == 0 else battle.E).duplicate()
-		units.sort_custom(func(a, b): return float(a.stats.dealt) > float(b.stats.dealt))
-		units = units.slice(0, 5)
+		var side := "A" if i == 0 else "E"
+		var rel: bool = dps_rel[i]
+		var rows: Array
+		if rel:
+			rows = battle.skills.filter(func(sk): return sk.side == side)
+			rows.sort_custom(func(a, b): return int(a.fired) > int(b.fired))
+		else:
+			rows = (battle.A if i == 0 else battle.E).filter(func(u): return not JS.truthy(u.h.get("mob")) or float(u.stats.dealt) > 0)
+			rows.sort_custom(func(a, b): return float(a.stats.dealt) > float(b.stats.dealt))
+		rows = rows.slice(0, 5)
 		var top := 1.0
-		for u in units:
-			top = maxf(top, float(u.stats.dealt))
+		for x in rows:
+			top = maxf(top, float(x.fired) if rel else float(x.stats.dealt))
+		var h := rows.size() * 60 if not rows.is_empty() else 42
 		var x0 := 123.0 if i == 0 else 807.0
-		var box := Rect2(x0, 246, 349, 63 + units.size() * 60)
+		var box := Rect2(x0, 246, 349, 63 + h)
 		draw_rect(box, Color("17141d"))
 		draw_rect(box.grow(-3), Color("3b3447"))
-		var body := Rect2(x0 + 5, 289, 339, units.size() * 60 + 15)
+		var body := Rect2(x0 + 5, 289, 339, h + 15)
 		draw_rect(body, Color("17141d"))
 		draw_rect(body.grow(-3), Color("262030"))
 		if i == 0:
 			_t2(Vector2(x0 + 14, 275), "우리 DPS", 19, Color.WHITE)
 		else:
 			_t2(Vector2(x0, 275), "상대 DPS", 19, Color.WHITE, 336, HORIZONTAL_ALIGNMENT_RIGHT)
-		for k in units.size():
-			var u: BattleUnit = units[k]
+		var tx := x0 + (232 if i == 0 else 11)
+		var tab := Rect2(tx, 254, 108, 25)
+		draw_rect(tab.grow(1), Color("5d5470"))
+		draw_rect(tab, Color("17141d"))
+		for k in 2:
+			var tr := Rect2(tx + (0 if k == 0 else 64), 254, 64 if k == 0 else 44, 25)
+			var on: bool = rel == (k == 1)
+			if on:
+				draw_rect(tr, Color("6a4fb0"))
+			_t2(Vector2(tr.position.x, 272), "캐릭터" if k == 0 else "유물", 15, Color.WHITE if on else Color("a99f90"), tr.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
+			btns.append({"rect": tr, "id": "dpt%d%d" % [i, k]})
+		if rel and rows.is_empty():
+			_t2(Vector2(x0, 326), "유물 없음", 15, Color("a99f90"), 349, HORIZONTAL_ALIGNMENT_CENTER, false)
+		var L := i == 0
+		for k in rows.size():
+			var x = rows[k]
 			var y := 295.0 + k * 60
-			var fr := Rect2(x0 + (14 if i == 0 else 288), y + 6, 48, 48)
-			draw_rect(fr, Color("17141d"))
-			_face(str(u.id), fr.grow(-2), i == 1)   # 상대는 왼쪽 보기
-			draw_rect(fr.grow(-1), GRADE_COL[clampi(u.grade, 1, 4) - 1], false, 2.0)
-			var f := float(u.stats.dealt) / top
-			var num := str(int(u.stats.dealt))
-			var sub := str(int(u.stats.taken))
-			var heart := _tex("res://assets/ui/dps_taken.png")
-			if i == 0:
-				_t2(Vector2(x0 + 72, y + 28), num, 20, Color.WHITE)
-				draw_rect(Rect2(x0 + 142, y + 12, 195, 11), Color("17141d"))
-				draw_rect(Rect2(x0 + 144, y + 14, 191 * f, 7), Color("f2b53a"))
-				_bolt(Vector2(x0 + 75, y + 36))
-				_t2(Vector2(x0 + 88, y + 50), str(int(u.stats.ults)), 16, Color("ffd34d"))
-				if heart:
-					draw_texture_rect(heart, Rect2(x0 + 122, y + 35, 18, 18), false)
-				_t2(Vector2(x0 + 144, y + 50), sub, 15)
+			var fr := Rect2(x0 + (14 if L else 288), y + 6, 48, 48)
+			var val: float
+			var label: String
+			var cells: Array
+			var bar := Color("f2b53a") if L else Color("e0554f")
+			var dim := 1.0
+			if rel:
+				var id = x.def.id
+				var g := Rules.skill_grade_now(D, {"id": id, "level": int(x.lv)})
+				_relic_icon(id, fr, clampi(g, 1, 4))
+				var cnt := -1 if str(x.def.get("trigger", "")) == "line" else int(x.fired)
+				val = maxf(0.0, cnt)
+				label = "상시" if cnt < 0 else "%d회" % cnt
+				cells = [["deal", float(x.stats.dealt)], ["heal", float(x.stats.healed)]]
+				bar = Color("a77bff")
 			else:
-				_t2(Vector2(x0, y + 28), num, 20, Color.WHITE, 283, HORIZONTAL_ALIGNMENT_RIGHT)
-				draw_rect(Rect2(x0 + 14, y + 12, 195, 11), Color("17141d"))
-				draw_rect(Rect2(x0 + 16 + 191 * (1 - f), y + 14, 191 * f, 7), Color("d8443e"))
-				_bolt(Vector2(x0 + 254, y + 36))
-				_t2(Vector2(x0, y + 50), str(int(u.stats.ults)), 16, Color("ffd34d"), 278, HORIZONTAL_ALIGNMENT_RIGHT)
-				if heart:
-					draw_texture_rect(heart, Rect2(x0 + 150, y + 35, 18, 18), false)
-				_t2(Vector2(x0 + 172, y + 50), sub, 15)
+				draw_rect(fr, Color("17141d"))
+				_face(str(x.id), fr.grow(-2), not L)   # 상대는 왼쪽 보기
+				draw_rect(fr.grow(-1), GRADE_COL[clampi(x.grade, 1, 4) - 1], false, 2.0)
+				val = float(x.stats.dealt)
+				label = _dps_num(val)
+				cells = [["taken", float(x.stats.taken)], ["heal", float(x.stats.healed)], ["block", float(x.stats.shield)]]
+				if not x.alive:
+					dim = 0.55
+			var f := val / top
+			var bx := x0 + (142 if L else 14)
+			if L:
+				_t2(Vector2(x0 + 72, y + 28), label, 20, Color(1, 1, 1, dim))
+			else:
+				_t2(Vector2(x0, y + 28), label, 20, Color(1, 1, 1, dim), 283, HORIZONTAL_ALIGNMENT_RIGHT)
+			draw_rect(Rect2(bx, y + 12, 195, 11), Color("17141d"))
+			draw_rect(Rect2(bx + 2 + (0.0 if L else 191 * (1 - f)), y + 14, 191 * f, 7), Color(bar, dim))
+			var cx := 72.0
+			if not rel:
+				var bolt_x := x0 + (75 if L else 265)
+				_bolt(Vector2(bolt_x, y + 36))
+				_t2(Vector2(bolt_x + 12, y + 50), str(int(x.stats.ults)), 15, Color("ffd34d"))
+				cx = 104.0
+			for cell in cells:
+				if float(cell[1]) >= 0.5:
+					var ic := _tex("res://assets/ui/dps_%s.png" % cell[0])
+					var txt := _dps_num(cell[1])
+					if L:
+						if ic:
+							draw_texture_rect(ic, Rect2(x0 + cx, y + 35, 18, 18), false)
+						_t2(Vector2(x0 + cx + 19, y + 49), txt, 13, Color(Color("f3e6c4"), dim))
+					else:
+						var rx := x0 + 349 - cx
+						if ic:
+							draw_texture_rect(ic, Rect2(rx - 76, y + 35, 18, 18), false)
+						_t2(Vector2(rx - 57, y + 49), txt, 13, Color(Color("f3e6c4"), dim))
+				cx += 79.0 if not rel else 120.0
 
 
 func _p2_bars() -> void:

@@ -68,8 +68,9 @@ func after(sec: float, fn: Callable) -> void:
 
 
 ## wait: 동작 그림의 쏘는 칸까지 기다렸다 출발
-func shoot(from: Vector2, to: Vector2, col: Color, land: Callable, wait := 0.0) -> void:
-	shots.append({"from": from, "to": to, "t": -wait, "dur": clampf(from.distance_to(to) / 900.0, 0.08, 0.3), "col": col, "land": land})
+## kind: 원작 h.shot (arrow, stone, fire, ice, bolt, orb, note, firearrow, bullet) + leaf, spit
+func shoot(from: Vector2, to: Vector2, col: Color, land: Callable, wait := 0.0, kind := "", big := false) -> void:
+	shots.append({"from": from, "to": to, "t": -wait, "dur": 0.2, "col": col, "land": land, "kind": kind, "big": big})
 
 
 func update(dt: float) -> void:
@@ -114,6 +115,102 @@ func _tex(name: String) -> Texture2D:
 
 
 ## off·z: 전장 좌표를 화면으로 옮기는 값 (1280x720 판 화면)
+const PXPAL := {"k": Color("17141d"), "G": Color("5aa83a"), "L": Color("c4ee6e"), "B": Color("8fd8f0"), "W": Color.WHITE, "d": Color("4a9cc0"), "h": Color("d9f6ff")}
+const PXM := {
+	"glob": ["....kkkkk...", "..kkBBBBBk..", "k.kBBhhBBBk.", ".kkBhWWhBBBk", "kBBBhhBBBBBk", ".kkdBBBBBBdk", "k.kddBBBBdk.", "..kkdddddk..", "....kkkkk..."],
+	"leaf": [".....kkkk", "...kkGGLk", "..kGGGLGk", ".kGGLLGGk", ".kGLGGGk.", "kkLGGkk..", "k.kkk...."],
+	"drop": ["....kkk.", "..kkBBBk", "kkBBBWBk", "..kkBBBk", "....kkk."],
+	"dot": [".k.", "kBk", ".k."],
+}
+
+
+func _px(ci: CanvasItem, name: String, c: Vector2, P: float, fx_: bool, fy: bool) -> void:
+	var M: Array = PXM[name]
+	var w: int = M[0].length()
+	var h := M.size()
+	var o := (c - Vector2(w, h) * P / 2).round()
+	for j in h:
+		var row: String = M[h - 1 - j if fy else j]
+		for i in w:
+			var ch := row[w - 1 - i if fx_ else i]
+			if ch != ".":
+				ci.draw_rect(Rect2(o + Vector2(i, j) * P, Vector2(P, P)), PXPAL[ch])
+
+
+## 날아가는 것 하나. K = 원작 점 → 화면
+func _draw_shot(ci: CanvasItem, s: Dictionary, off: Vector2, z: float, K: float) -> void:
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var k: float = clampf(s.t / s.dur, 0, 1)
+	var from: Vector2 = off + s.from * z
+	var to: Vector2 = off + s.to * z
+	var dv := to - from
+	var fl := dv.x < 0
+	var at := func(q: float) -> Vector2: return from + dv * q + Vector2(0, -26 - sin(q * PI) * 20) * K
+	var p: Vector2 = at.call(k)
+	var kind: String = s.kind
+	var ms := Time.get_ticks_msec()
+	var P := 1.2
+	match kind:
+		"bullet":
+			var a := from + Vector2((-26 if fl else 26), -28 * K)
+			var b := to + Vector2(0, -44 * K)
+			var u := (b - a).normalized()
+			var d := a.distance_to(b) * k
+			for i in range(7, 1, -1):
+				if d - i * 12 > 0:
+					var tp := a + u * (d - i * 12)
+					var tw := 2.5 if i > 4 else 5.0
+					ci.draw_rect(Rect2(tp - Vector2(tw, tw) / 2, Vector2(tw, tw)), Color("a8794a") if i > 4 else Color("ff9a30"))
+			for c in [[14.0, 12.0, "17141d"], [7.0, 12.0, "17141d"], [0.0, 12.0, "17141d"], [14.0, 8.5, "ff9a30"], [7.0, 8.5, "ffd34d"], [0.0, 7.0, "fff6d6"]]:
+				var cp: Vector2 = a + u * (d - c[0])
+				ci.draw_rect(Rect2(cp - Vector2(c[1], c[1]) / 2, Vector2(c[1], c[1])), Color(str(c[2])))
+		"leaf":
+			for e in [[0.22, 5.0, 2], [0.11, -5.0, 1], [0.0, 0.0, 0]]:
+				var q: float = k - e[0]
+				if q <= 0:
+					continue
+				var f: int = (ms / 90 + int(e[2])) % 4
+				_px(ci, "leaf", at.call(q) + Vector2(0, e[1] * P), P * K, f == 1 or f == 2, f >= 2)
+		"spit":
+			for e in [[0.34, "dot", 4.0], [0.24, "dot", -3.0], [0.13, "drop", 1.0], [0.0, "glob", 0.0]]:
+				var q: float = k - e[0]
+				if q <= 0 and str(e[1]) != "glob":
+					continue
+				_px(ci, str(e[1]), at.call(maxf(0.0, q)) + Vector2(0, e[2] * P), P * K * 1.2, fl, false)
+		_:
+			var t := _tex_path("res://assets/fx/shot_%s.png" % ("arrow" if kind == "firearrow" else kind))
+			if t == null:
+				ci.draw_circle(p, 4 * K, s.col)
+				ci.draw_circle(p, 2 * K, Color.WHITE)
+				return
+			var w := float(t.get_width())
+			var h := float(t.get_height())
+			var fw := w / 2 if w > h * 1.5 else w
+			var fr := int(ms / 80) % 2 if fw < w else 0
+			var sz := Vector2(fw, h) * K * (1.5 if s.big else 1.0)
+			var ang := atan2(dv.y / K - cos(k * PI) * PI * 20, absf(dv.x / K))
+			var xf := Transform2D(Vector2(-1 if fl else 1, 0), Vector2(0, 1), p.round()) * Transform2D(ang, Vector2.ZERO)
+			ci.draw_set_transform_matrix(xf)
+			if kind == "firearrow":
+				var fk := int(ms / 60) % 2
+				var i := 0
+				for e in [[30.0, 5.0, "a8321a"], [21.0, 7.0, "d8421c"], [11.0, 10.0, "ff8a24"], [0.0, 8.0, "ffcb3c"]]:
+					var wob: float = (2.5 if (fk + i) % 2 else -2.5) if i < 3 else 0.0
+					var c := Vector2(sz.x / 2 - e[0], wob)
+					var r: float = e[1]
+					ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r)]), Color(str(e[2])))
+					i += 1
+			var mod: Color = Color.WHITE.lerp(s.col, 0.6) if kind == "orb" else Color.WHITE
+			ci.draw_texture_rect_region(t, Rect2(-sz / 2, sz), Rect2(fr * fw, 0, fw, h), mod)
+			ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _tex_path(p: String) -> Texture2D:
+	if not tex.has(p):
+		tex[p] = load(p) if ResourceLoader.exists(p) else null
+	return tex[p]
+
+
 const DMG_LINE := {"crit": "5a1500", "combo": "3a0a34", "burn": "4a0d00", "heal": "0f3a1c", "frost": "123a6a"}
 
 
@@ -201,12 +298,9 @@ func draw(ci: CanvasItem, font: Font, off := Vector2.ZERO, z := 1.0, s_k := 1.0)
 		dc.a = clampf(d.t / d.max * 2.0, 0, 1)
 		ci.draw_rect(Rect2(d.pos.round() - Vector2(1.5, 1.5), Vector2(3, 3)), dc)
 	for s in shots:
-		if s.t < 0:
-			continue
-		var k: float = clampf(s.t / s.dur, 0, 1)
-		var p: Vector2 = s.from.lerp(s.to, k) + Vector2(0, -24 - sin(k * PI) * 18) * s_k
-		ci.draw_circle(p, 4, s.col)
-		ci.draw_circle(p, 2, Color.WHITE)
+		if s.t >= 0:
+			_draw_shot(ci, s, off, z, z * s_k)
+	ci.draw_set_transform(off, 0, Vector2(z, z))
 	for f in list:
 		var t := _tex(f.name)
 		if t == null:
