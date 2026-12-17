@@ -197,55 +197,6 @@ func _slot_delete(n: int) -> void:
 	_to_slots()
 
 
-func _draw_slots() -> void:
-	draw_rect(Rect2(0, 0, W, 680), Color("12101a"))
-	_txt(Vector2(0, 92), "저장 칸", 26, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	for i in SLOTS:
-		var n := i + 1
-		var q: Dictionary = slot_info[i]
-		var r := Rect2(20 + i * 232, 130, 216, 330)
-		var pic := Rect2(r.position + Vector2(10, 42), Vector2(196, 120))
-		if q.is_empty():
-			draw_rect(r, Color("0c0b12"))
-			draw_rect(r, Color("2a2533"), false, 2.0)
-			draw_rect(pic, Color("08070c"))
-			_txt(Vector2(pic.position.x, pic.position.y + 84), "+", 64, Color(1, 1, 1, 0.12), pic.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-			_txt(Vector2(r.position.x, r.position.y + 28), "칸 %d" % n, 16, Color("6f6a80"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-			_txt(Vector2(r.position.x, r.position.y + 224), "빈 칸", 16, Color("6f6a80"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		else:
-			draw_rect(r, Color("2a2533"))
-			draw_rect(r, Color("ffd34d"), false, 2.0)
-			_txt(Vector2(r.position.x, r.position.y + 28), "칸 %d" % n, 16, Color("fff8e6"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-			var t := _tex("res://assets/bg/%s" % str(_chap(q.ch).get("bg", "bg_field.png")).get_file())
-			if t:
-				var tw := float(t.get_width())
-				var sh := tw * pic.size.y / pic.size.x
-				draw_texture_rect_region(t, pic, Rect2(0, t.get_height() - sh, tw, sh))
-			var ids: Array = q.ids
-			for k in ids.size():
-				_hero_sprite(ids[k], Vector2(pic.get_center().x + (k - (ids.size() - 1) / 2.0) * 58, pic.end.y - 10), false, 64)
-			var lines := [
-				["%d장 %s" % [q.ch, _chap(q.ch).get("name", "")], Color("fff8e6")],
-				["%s  ·  스테이지 %s" % [str(q.diff).to_upper(), q.stage], Color("a3a8c6")],
-				["체력 %d/%d" % [q.life, q.max], Color("ff8a8f")],
-				["훈장 %d" % q.medals, Color("ffd34d")],
-			]
-			for k in lines.size():
-				_txt(Vector2(r.position.x, r.position.y + 198 + k * 30), lines[k][0], 13, lines[k][1], r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		_button(Rect2(r.position.x, r.end.y + 14, 216, 48), "시작하기" if q.is_empty() else "이어 하기", "slot%d" % n, true, "yellow")
-		_button(Rect2(r.position.x + 48, r.end.y + 76, 120, 34), "지우기", "sdel%d" % n, not q.is_empty(), "red")
-	if slot_del > 0:
-		btns = []   # 뒤에 깔린 버튼은 안 눌리게
-		draw_rect(Rect2(0, 0, W, 680), Color(0, 0, 0, 0.7))
-		var b := Rect2(W / 2 - 190, 240, 380, 190)
-		draw_rect(b, Color("2a2533"))
-		draw_rect(b, Color("17141d"), false, 2.0)
-		_txt(Vector2(b.position.x, b.position.y + 56), "칸 %d을 지울까요?" % slot_del if slot_del != 2 else "칸 2를 지울까요?", 20, Color("fff8e6"), b.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		_txt(Vector2(b.position.x, b.position.y + 94), "진행, 훈장, 영구 강화가 모두 없어져요.", 13, Color("a3a8c6"), b.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		_button(Rect2(b.position.x + 40, b.position.y + 124, 140, 42), "지우기", "sdelok", true, "red")
-		_button(Rect2(b.position.x + 200, b.position.y + 124, 140, 42), "취소", "sdelno", true, "gray")
-
-
 # ───── 챕터·난이도 해금 (원작 chOk·diffOk) ─────
 func _prog() -> Dictionary:
 	var v = GameDB.load_json(PROG_PATH) if FileAccess.file_exists(PROG_PATH) else null
@@ -1016,9 +967,7 @@ func _hire() -> void:
 
 # ───── 매 프레임 ─────
 func _layout() -> void:
-	var full: bool = phase in ["slots", "chsel", "meta"] or D.is_empty()
-	position = Vector2.ZERO if full or _p2() else GAME_POS
-	var sz := Vector2i(720, 680) if full else (Vector2i(1280, 720) if _p2() else GAME_SIZE)
+	var sz := Vector2i(1280, 720)
 	if get_window().content_scale_size != sz:
 		get_window().content_scale_size = sz
 
@@ -1141,6 +1090,9 @@ func _cheat() -> void:
 
 func _press(id: String) -> void:
 	sfx.play("click", -6.0)
+	if id.begins_with("chf"):
+		ch_feat = int(id.substr(3))
+		return
 	if id.begins_with("wsel"):
 		win_sel = int(id.substr(4))
 		eq_sel = -1
@@ -1409,56 +1361,20 @@ func _tier_tag(p: Vector2, id, star) -> void:
 	_txt(p + Vector2(4, 10), str(g), 10)
 
 
-func _draw_bg() -> void:
-	draw_rect(Rect2(-position, Vector2(GAME_SIZE)), Color("17141d"))
-	draw_rect(Rect2(0, FY, W, 400), Color("b8a0a6"))
-	if bg:
-		var k := W / bg.get_width()
-		var bh := bg.get_height() * k
-		var y0 := FY + 401.0 - bh - BGUP
-		draw_texture_rect(bg, Rect2(Vector2(0, y0), Vector2(W, bh)), false)
-		var src := Rect2(0, bg.get_height() - BGUP / k, bg.get_width(), BGUP / k)
-		var yb := y0 + bh
-		draw_set_transform(Vector2(0, 2.0 * yb + BGUP), 0, Vector2(1, -1))
-		draw_texture_rect_region(bg, Rect2(Vector2(0, yb), Vector2(W, BGUP)), src)
-		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-
-
 func _draw() -> void:
 	_layout()
 	btns = []
-	if phase == "slots":
-		_draw_slots()
-		return
-	if D.is_empty():
-		return
-	if _p2():
-		_draw_prep2()
-		return
-	_draw_bg()
-	if phase == "battle" and battle:
-		_draw_battle()
-	else:
-		_draw_field()
-	_draw_frame()
-	_draw_bars()
-	if phase == "battle" and battle and dps_on:
-		_draw_dps()
-	_draw_hud()
-	_draw_panel()
 	match phase:
+		"slots": _p2_slots()
 		"chsel":
-			btns = []   # 뒤에 깔린 버튼은 안 눌리게
-			_draw_chsel()
+			if not D.is_empty():
+				_p2_chsel()
 		"meta":
-			btns = []
-			_draw_meta()
-	if drag != null and drag.start.distance_to(drag.pos) > 6:
-		var u = _unit(drag.uid)
-		if u:
-			_hero_sprite(u.id, drag.pos + Vector2(0, 24), false)
-	if msg_t > 0:
-		_txt(Vector2(0, FY + 342), msg, 14, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
+			if not D.is_empty():
+				_p2_meta()
+		_:
+			if not D.is_empty():
+				_draw_prep2()
 
 
 const HEX := [Vector2(0, -27), Vector2(38, -13), Vector2(38, 13), Vector2(0, 27), Vector2(-38, 13), Vector2(-38, -13)]
@@ -1472,62 +1388,6 @@ func _hex(p: Vector2, fill: Color, line: Color, lw := 1.0) -> void:
 	draw_colored_polygon(pts, fill)
 	pts.append(pts[0])
 	draw_polyline(pts, line, lw)
-
-
-func _draw_field() -> void:
-	var lines: Array = D.battle.arena.lines
-	var foe_on := {}
-	for e in st.get("team", []):
-		foe_on[int(e.slot)] = true
-	var dragging: bool = drag != null and drag.start.distance_to(drag.pos) > 6
-	for side in 2:
-		for c in D.battle.arena.pos.size():
-			var fp := _cell_pos(c)
-			if side == 1:
-				fp.x = W - fp.x
-			var fill: Color = HEX_LINE[int(lines[c])]
-			var occ: bool = S.cells.has(str(c)) if side == 0 else foe_on.has(c)
-			if not occ:
-				_hex(fp, Color(0.06, 0.04, 0.02, 0.36), Color(1, 0.93, 0.75, 0.28))
-				fill.a *= 0.65
-			_hex(fp, fill, Color(1, 0.93, 0.75, 0.5 if side == 0 else 0.35))
-			if side == 0:
-				if S.pads.has(str(c)):
-					var pc := _pad_col(S.pads[str(c)])
-					_hex(fp, Color(pc, 0.4), pc, 2.0)
-					_txt(fp + Vector2(-30, 20), _pad_name(S.pads[str(c)]), 9, pc.lightened(0.3), 60, HORIZONTAL_ALIGNMENT_CENTER)
-				if dragging and fp.distance_to(drag.pos) < 30:
-					_hex(fp, Color(1, 0.9, 0.4, 0.22), Color("ffe27a"), 2.0)
-	_draw_marks()
-	var list := []
-	for k in S.cells:
-		var u = _unit(S.cells[k])
-		if u and not (drag != null and drag.uid == int(u.uid) and drag.start.distance_to(drag.pos) > 6):
-			list.append({"id": u.id, "star": u.star, "foot": _cell_pos(int(k)), "flip": false, "eq": u.get("eq")})
-	for e in st.get("team", []):
-		var p: Array = D.battle.arena.pos[int(e.slot)]
-		list.append({"id": _eid(e), "star": e.get("star", 1), "foot": Vector2(W - float(p[0]), float(p[1]) + OFF + FOOT + FY), "flip": true, "lv": e.level, "boss": e.get("boss", false), "mob": JS.truthy(e.get("mob")), "merc": JS.truthy(e.get("merc"))})
-	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
-	for x in list:
-		_hero_sprite(x.id, x.foot, x.flip)
-		if not x.get("mob", false):
-			_tier_tag(x.foot + Vector2(-24, -SZ - 4), x.id, x.star)
-		if x.flip:
-			_txt(x.foot + Vector2(-10, 12), ("보스 " if x.boss else "") + "Lv%d" % int(x.lv), 9, Color("ffb0a0") if x.boss else Color.WHITE)
-		if x.get("eq") is Array:
-			var ex := 0
-			for it in x.eq:
-				if it != null:
-					draw_rect(Rect2(x.foot + Vector2(-14 + ex * 10, 4), Vector2(8, 8)), _eq_col(it))
-					ex += 1
-		if x.get("merc", false):
-			var mt := _tex("res://assets/events/ev_merc.png")
-			if mt:
-				draw_texture_rect(mt, Rect2(x.foot + Vector2(8, -SZ - 10), Vector2(18, 18)), false)
-			_txt(x.foot + Vector2(-20, 24), "용병", 9, Color("ffd54a"), 40, HORIZONTAL_ALIGNMENT_CENTER)
-	if _ev_stage():
-		_draw_npc()
-	fx.draw(self, font)
 
 
 ## 미믹 색깔별 그림
@@ -1565,124 +1425,6 @@ func _draw_npc() -> void:
 		_t2(Vector2(r.position.x, r.position.y + 31), line, 19, Color("3a2410"), w, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
-func _draw_battle() -> void:
-	_draw_marks()
-	_draw_ground()
-	var units: Array = battle.A + battle.E
-	units.sort_custom(func(a, b): return a.y < b.y)
-	for u in units:
-		if not u.alive:
-			continue
-		var foot := Vector2(u.x, u.y + OFF + FOOT + FY)
-		var kb = knocks.get(u.uid)
-		if kb != null and float(kb.t) > 0:
-			var kk := maxf(0.0, float(kb.t)) / 0.15
-			foot.x -= float(kb.dx) * kk * kk   # 처음엔 빠르게, 끝에 살짝 느리게
-		var hs = hstop.get(u.uid)
-		var stop: bool = hs != null and float(hs.t) > 0
-		if stop and float(hs.flash) > 0:
-			var shk := 2.0 if float(hs.flash) >= 0.8 else 1.0
-			foot.x += shk if randf() < 0.5 else -shk
-			foot.y += 1.0 if randf() < 0.3 else 0.0
-		var sid: String = str(u.id)
-		if u.side == "E":
-			for e in st.get("team", []):
-				if int(e.slot) == u.slot:
-					sid = _eid(e)
-		_hero_sprite(sid, foot, u.side == "E")
-		if stop and float(hs.flash) > 0:
-			_hero_white(sid, foot, u.side == "E", float(hs.flash) * minf(1.0, 1.6 * float(hs.t) / float(hs.max)))
-		if (u.shield > 1 and u.alive) or float(brk.get(u.uid, 0.0)) > 0:
-			_draw_bubble(u, foot)
-		var w := 36.0
-		var top := Vector2(foot.x - w / 2.0, foot.y - SZ - 6.0)
-		draw_rect(Rect2(top, Vector2(w, 4)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(top, Vector2(w * clampf(u.hp / maxf(u.maxHp, 1.0), 0, 1), 4)), Color.LIME_GREEN if u.side == "A" else Color.ORANGE_RED)
-		if u.shield > 0:
-			draw_rect(Rect2(top + Vector2(0, -2), Vector2(w * clampf(u.shield / maxf(u.maxHp, 1.0), 0, 1), 2)), Color.WHITE)
-		draw_rect(Rect2(top + Vector2(0, 5), Vector2(w * clampf(u.energy / maxf(u.enMax, 1.0), 0, 1), 2)), Color.GOLD)
-	_draw_embers()
-	fx.draw(self, font)
-
-
-## 전장 밖을 가리고 테두리를 둘러요
-func _draw_frame() -> void:
-	var o := -position
-	var bgc := Color("17141d")
-	draw_rect(Rect2(o, Vector2(GAME_SIZE.x, FY - o.y)), bgc)
-	draw_rect(Rect2(o.x, FY, -o.x, 400), bgc)
-	draw_rect(Rect2(W, FY, GAME_SIZE.x + o.x - W, 400), bgc)
-	draw_rect(Rect2(o.x, FY + 400, GAME_SIZE.x, GAME_SIZE.y + o.y - FY - 400), bgc)
-	draw_rect(Rect2(-5, FY - 5, W + 10, 410), Color("0c0a10"), false, 2.0)
-	draw_rect(Rect2(-2.5, FY - 2.5, W + 5, 405), Color("b9a67e"), false, 3.0)
-
-
-func _draw_hud() -> void:
-	draw_rect(Rect2(-position, Vector2(GAME_SIZE.x, 46)), Color("1d1724"))
-	var icon := func(n: String, x: float) -> void:
-		var t := _tex("res://assets/ui/%s.png" % n)
-		if t:
-			draw_texture_rect(t, Rect2(x, -1, 22, 22), false)
-	var pl := Rules.player_level(D, S.xp)
-	icon.call("hud_level", -72.0)
-	_txt(Vector2(-46, 15), "Lv %d" % pl.level, 13)
-	draw_rect(Rect2(2, 6, 70, 9), Color(0, 0, 0, 0.6))
-	draw_rect(Rect2(2, 6, 70.0 * (1.0 if pl.max else float(pl.cur) / maxf(1, pl.need)), 9), Color("7ec8ff"))
-	icon.call("hud_gold", 88.0)
-	_txt(Vector2(114, 16), str(S.gold), 14, Color("ffd54a"))
-	icon.call("ui_heart", 176.0)
-	_txt(Vector2(202, 16), "%d/%d" % [S.life, int(D.life.max)], 14)
-	icon.call("hud_team", 266.0)
-	_txt(Vector2(292, 16), "%d/%d" % [_field_count(), int(_perk().field)], 14)
-	var sn := Rules.stage_name(D, mini(S.stage, Rules.stage_count(D) - 1))
-	var boss: bool = st.get("boss", false)
-	var evn := ""
-	if _ev_kind() != "" and _ev_kind() != "campfire":
-		evn = "  " + _ev_name(_ev_kind())
-	_txt(Vector2(340, 4), "%d장 %s" % [S.ch, str(S.diff).to_upper()], 10, Color("c9b8ff"), 206, HORIZONTAL_ALIGNMENT_CENTER)
-	_txt(Vector2(340, 23), "스테이지 %s%s%s" % [sn, "  보스" if boss else "", evn], 13, Color("ffb0a0") if boss else (Color("ffe27a") if evn != "" else Color.WHITE), 206, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(550, -6, 72, 32), "x%d" % int(bspeed), "speed")
-	_button(Rect2(626, -6, 76, 32), "스킵", "skip", phase == "battle")
-	var can: bool = phase == "battle" or (phase == "prep" and not dex_open and not S.cells.is_empty() and not _ev_stage())
-	_button(Rect2(706, -6, 90, 32), "원펀치", "punch", can, "gray")
-
-
-## 왼쪽 백팩 기둥, 오른쪽 버튼 줄, 전장 안 유물 줄과 주 버튼
-func _draw_panel() -> void:
-	var bag := _tex("res://assets/ui/hud_bag.png")
-	if bag:
-		draw_texture_rect(bag, Rect2(-68, FY + 2, 18, 18), false)
-	var b := _bench()
-	_txt(Vector2(-47, FY + 16), "%d/%d" % [b.size(), int(_perk().bag)], 11)
-	for i in maxi(int(_perk().bag), b.size()):
-		var r := _bench_rect(i)
-		var has: bool = i < b.size() and not (drag != null and drag.uid == int(b[i].uid) and drag.start.distance_to(drag.pos) > 6)
-		draw_rect(r, Color("0f0c13"))
-		if has:
-			_face(b[i].id, r.grow(-2))
-			draw_rect(r, GRADE_COL[Rules.hero_grade_at(D, b[i].id, b[i].star) - 1], false, 2.0)
-		else:
-			draw_rect(r, Color(1, 1, 1, 0.16), false, 1.0)
-			_txt(r.position + Vector2(0, 34), "+", 22, Color(1, 1, 1, 0.18), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	var idle: bool = phase == "prep" and not dex_open
-	var x := W + 8
-	_button(Rect2(x, FY, 70, 36), "상점", "shop", idle)
-	_button(Rect2(x, FY + 42, 70, 36), "장비", "equip", idle)
-	_button(Rect2(x, FY + 84, 70, 36), "DPS", "dps", true, "blue" if dps_on else "gray")
-	_button(Rect2(x, FY + 126, 70, 36), "도감", "dex", idle)
-	_button(Rect2(x, FY + 280, 70, 34), "새로 시작", "new", idle, "gray")
-	_button(Rect2(x, FY + 320, 70, 34), "저장 칸", "slots", idle, "gray")
-	_mute_btn(Rect2(x, FY + 360, 70, 34))
-	_draw_relics()
-	_draw_cry_pot()
-	if idle and _ev_stage():
-		_button(Rect2(W / 2 - 104, FY + 352, 160, 42), "이벤트", "evopen", true, "yellow")
-		_button(Rect2(W / 2 + 62, FY + 352, 42, 42), "", "leave", true, "red", "icon/ui_exit")
-	elif idle:
-		_draw_bell()
-		_button(Rect2(W / 2 - 100, FY + 352, 200, 42), "미믹 잡기" if _ev_kind() == "mimic" else "전투 시작", "fight", not S.cells.is_empty(), "yellow")
-
-
 func _relic_icon(id, r: Rect2, g: int) -> void:
 	draw_rect(r, Color("17141d"))
 	draw_rect(r, Color(1, 1, 1, 0.2), false, 1.0)
@@ -1706,28 +1448,6 @@ func _num(v) -> String:
 		var x := snappedf(float(v), 0.01)
 		return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
 	return str(v)
-
-
-func _draw_relics() -> void:
-	var mouse := get_local_mouse_position()
-	var tip := -1
-	for i in maxi(int(_perk().skillSlots), S.skills.size()):
-		var r := Rect2(8 + i * 42, FY + 28, 38, 38)
-		if i < S.skills.size():
-			_relic_icon(S.skills[i].id, r, Rules.skill_grade_now(D, S.skills[i]))
-			if r.has_point(mouse):
-				tip = i
-		else:
-			draw_rect(r, Color(0.06, 0.05, 0.08, 0.6))
-			draw_rect(r, Color(1, 1, 1, 0.16), false, 1.0)
-			_txt(r.position + Vector2(0, 27), "+", 18, Color(1, 1, 1, 0.18), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	if tip >= 0 and drag == null and not _detail_open():
-		var s: Dictionary = S.skills[tip]
-		var box := Rect2(8, FY + 72, 250, 84)
-		draw_rect(box, Color(0.1, 0.08, 0.14, 0.96))
-		draw_rect(box, GRADE_COL[Rules.skill_grade_now(D, s) - 1], false, 1.0)
-		_txt(box.position + Vector2(8, 18), "%s  티어 %d" % [_sname(s.id), Rules.skill_grade_now(D, s)], 12)
-		draw_multiline_string(font, box.position + Vector2(8, 38), _skill_desc(s.id), HORIZONTAL_ALIGNMENT_LEFT, 234, 10, 4, Color(0.85, 0.85, 0.85))
 
 
 ## 얼굴 아이콘: 그림의 머리 꼭대기를 찾아 위 3%에 두고 2.05배로 (화면규칙 공7)
@@ -1770,69 +1490,8 @@ func _preview() -> Array:
 	return pv_units
 
 
-## 전장 맨 위: 전투력 · 우리 체력 합 · 시간 · 적 체력 합 · 적 전투력
-func _draw_bars() -> void:
-	if not phase in ["prep", "battle", "roul", "shop", "equip"]:
-		return
-	var sides: Array = [battle.A, battle.E] if phase == "battle" and battle else _preview()
-	draw_rect(Rect2(0, FY, W, 22), Color(0.07, 0.05, 0.1, 0.82))
-	for i in 2:
-		if sides[i].is_empty() and i == 1:
-			continue
-		var hp := 0.0
-		var mx := 0.0
-		var pw := 0.0
-		for u in sides[i]:
-			hp += maxf(0.0, u.hp) if u.alive else 0.0
-			mx += u.maxHp
-			if u.atk > 0:
-				pw += sqrt(u.maxHp * u.atk / maxf(u.interval, 0.01))
-		var bx := 68.0 if i == 0 else 394.0
-		var r := Rect2(bx, FY + 4, 258, 14)
-		var col := Color("4fbf58") if i == 0 else Color("d84b4b")
-		draw_rect(r, Color(0, 0, 0, 0.6))
-		var fw := r.size.x * clampf(hp / maxf(mx, 1.0), 0, 1)
-		draw_rect(Rect2(r.position.x + (0.0 if i == 0 else r.size.x - fw), r.position.y, fw, r.size.y), col)
-		draw_rect(r, Color(0, 0, 0, 0.8), false, 1.0)
-		_txt(Vector2(bx, FY + 16), "%d" % int(hp), 10, Color.WHITE, 258, HORIZONTAL_ALIGNMENT_CENTER)
-		_txt(Vector2(6 if i == 0 else W - 64, FY + 16), "%d" % int(pw), 11, Color("ffd54a") if i == 0 else Color("ff8a8a"), 58, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-	var t := int(battle.t) if phase == "battle" and battle else 0
-	_txt(Vector2(326, FY + 16), "%02d:%02d" % [t / 60, t % 60], 12, Color.WHITE, 68, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-## 전투 중 영웅별 피해량
-func _draw_dps() -> void:
-	for i in 2:
-		var units: Array = (battle.A if i == 0 else battle.E).duplicate()
-		units.sort_custom(func(a, b): return float(a.stats.dealt) > float(b.stats.dealt))
-		units = units.slice(0, 5)
-		var top := 1.0
-		for u in units:
-			top = maxf(top, float(u.stats.dealt))
-		var p := Vector2(8 if i == 0 else W - 198, FY + 72)
-		var box := Rect2(p, Vector2(190, 22 + units.size() * 28))
-		draw_rect(box, Color(0.08, 0.06, 0.11, 0.78))
-		draw_rect(box, Color("5d5470"), false, 1.0)
-		_txt(p + Vector2(6, 15), "우리 DPS" if i == 0 else "상대 DPS", 11, Color("c9b8ff"))
-		for k in units.size():
-			var u = units[k]
-			var rp := p + Vector2(6, 22 + k * 28)
-			var fr := Rect2(rp, Vector2(24, 24))
-			draw_rect(fr, Color("17141d"))
-			_face(str(u.id), fr)
-			draw_rect(fr, GRADE_COL[clampi(u.grade, 1, 4) - 1] if i == 0 else Color("d84b4b"), false, 1.0)
-			_txt(rp + Vector2(30, 11), "%d" % int(u.stats.dealt), 11)
-			_txt(rp + Vector2(96, 11), "받음 %d" % int(u.stats.taken), 9, Color(0.75, 0.75, 0.75), 82, HORIZONTAL_ALIGNMENT_RIGHT)
-			draw_rect(Rect2(rp + Vector2(30, 15), Vector2(148, 6)), Color(0, 0, 0, 0.6))
-			draw_rect(Rect2(rp + Vector2(30, 15), Vector2(148.0 * float(u.stats.dealt) / top, 6)), Color("ffc23d") if i == 0 else Color("e05a5a"))
-
-
 func _detail_open() -> bool:
 	return phase == "prep" and sel_uid > 0 and _unit(sel_uid) != null and not (drag != null and drag.start.distance_to(drag.pos) > 6)
-
-
-func _mute_btn(r: Rect2) -> void:
-	_button(r, "소리", "mute", true, "gray", "btn/toggle_sound_off" if sfx.mute else "btn/toggle_sound_on")
 
 
 func _key_label(key: String) -> Dictionary:
@@ -1844,22 +1503,6 @@ func _key_label(key: String) -> Dictionary:
 	if p.type == "p":
 		return {"name": _pad_name(p.id), "grade": 0, "pad": p.id}
 	return {"name": "%d G" % p.amt, "grade": 0}
-
-
-## 룰렛 칸 하나의 그림 (큰 칸·얼굴 띠 공용). foot = 그림 아래 가운데
-func _roul_icon(key: String, foot: Vector2, size: float) -> void:
-	var lb := _key_label(key)
-	if lb.has("id"):
-		_hero_sprite(lb.id, foot, false, size)
-	elif lb.has("pad"):
-		_hex(foot - Vector2(0, size * 0.4), Color(_pad_col(lb.pad), 0.7), _pad_col(lb.pad).lightened(0.3))
-	elif key.begins_with("g:"):
-		var gt := _tex("res://assets/ui/hud_gold.png")
-		if gt:
-			draw_texture_rect(gt, Rect2(foot.x - size * 0.3, foot.y - size * 0.72, size * 0.6, size * 0.6), false)
-	else:
-		var id = Rules.loot_parse(key).id
-		_relic_icon(id, Rect2(foot.x - size * 0.4, foot.y - size * 0.86, size * 0.8, size * 0.8), Rules.skill_grade(D, id))
 
 
 ## 작은 도트 폭죽 (화면규칙 전12): 멈춘 순간 3발, 그 뒤 2.5초에 한 발
@@ -2131,101 +1774,6 @@ func _cry_sell(slot: int) -> void:
 
 
 # ───── 챕터·난이도 선택 화면 (원작 chRender) ─────
-func _draw_chsel() -> void:
-	draw_rect(Rect2(0, 0, W, 680), Color(0.06, 0.05, 0.09, 0.97))
-	_txt(Vector2(0, 34), "챕터 선택", 20, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	var chs: Array = CHI.get("chapters", [])
-	var m := _prog()
-	_txt(Vector2(W - 200, 34), "훈장 %d" % m.medals, 14, Color("ffd54a"))
-	_button(Rect2(W - 112, 14, 96, 28), "영구 강화", "meta", true, "blue")
-	for i in chs.size() + 1:
-		var r := Rect2(20 + i * 172, 52, 164, 92)
-		if i >= chs.size():
-			draw_rect(r, Color(1, 1, 1, 0.06))
-			_txt(Vector2(r.position.x, r.position.y + 52), "???", 18, Color(1, 1, 1, 0.4), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-			continue
-		var c: Dictionary = chs[i]
-		var no := int(c.no)
-		var t := _tex("res://assets/bg/%s" % str(c.bg).get_file())
-		var ok := _ch_ok(no)
-		if t:
-			draw_texture_rect_region(t, r, Rect2(0, t.get_height() * 0.25, t.get_width(), t.get_width() * r.size.y / r.size.x), Color.WHITE if ok else Color(0.35, 0.35, 0.35))
-		draw_rect(r, Color("ffe27a") if no == pick_c else Color(1, 1, 1, 0.3), false, 3.0 if no == pick_c else 1.0)
-		draw_rect(Rect2(r.position + Vector2(0, 64), Vector2(r.size.x, 28)), Color(0, 0, 0, 0.55))
-		_txt(r.position + Vector2(8, 84), ("%d  %s" % [no, c.name]) if ok else "%d  잠김" % no, 12)
-		var mx := 0
-		for d in DIFFS:
-			if JS.truthy(m.cleared.get("%d:%s" % [no, d])):
-				var mt := _tex("res://assets/chapter/ch_medal_%s.png" % d)
-				if mt:
-					draw_texture_rect(mt, Rect2(r.position + Vector2(4 + mx * 22, 4), Vector2(20, 20)), false)
-				mx += 1
-		btns.append({"rect": r, "id": "chc%d" % no})
-	var tiers: Array = CHI.get("tiers", [])
-	for i in tiers.size():
-		var tr: Dictionary = tiers[i]
-		var r := Rect2(20 + i * 140, 158, 132, 40)
-		var ok := _diff_ok(pick_c, tr.id)
-		var on: bool = tr.id == pick_d
-		draw_rect(r, (Color("c4442f") if on else Color("3d6bd1")) if ok else Color(0.3, 0.3, 0.3))
-		draw_rect(r, Color(1, 1, 1, 0.9 if on else 0.4), false, 2.0 if on else 1.0)
-		_txt(Vector2(r.position.x, r.position.y + 26), "%s %s" % [str(tr.id).to_upper(), tr.name], 13, Color.WHITE if ok else Color(0.7, 0.7, 0.7), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		btns.append({"rect": r, "id": "chd" + str(tr.id)})
-	var C := _chap(pick_c)
-	var I: Dictionary = C.get("info", {})
-	var y := 228.0
-	_txt(Vector2(24, y), "챕터 %d %s" % [pick_c, C.get("name", "")], 16, Color("ffe27a"))
-	y += 22
-	if ch_why != "":
-		_txt(Vector2(24, y), "잠김: " + ch_why, 13, Color("ff9a8a"))
-		y += 22
-	else:
-		for tr in tiers:
-			if tr.id == pick_d:
-				_txt(Vector2(24, y), "%s: %s" % [tr.name, " · ".join(tr.get("lines", [tr.get("desc", "")]))], 12, Color(0.9, 0.9, 0.9))
-				y += 20
-	var story := str(I.get("story", ""))
-	if story != "":
-		for l in _wrap(story, 44):
-			_txt(Vector2(24, y), l, 11, Color(0.75, 0.75, 0.8))
-			y += 16
-	y += 10
-	_txt(Vector2(24, y), "특징", 14, Color("9fd0ff"))
-	y += 20
-	var items := []
-	for f in I.get("feats", []):
-		items.append({"icon": "res://assets/chapter/%s" % ("ui_swampcell.png" if f.name == "늪지대" else "ui_crycell.png"), "name": f.name, "desc": f.desc})
-	for v in I.get("events", []):
-		items.append({"icon": "res://assets/chapter/%s" % str(v.icon).get_file(), "name": v.name, "desc": str(v.desc) + " " + str(v.get("note", ""))})
-	if items.is_empty():
-		_txt(Vector2(24, y), "기본 챕터예요. 특별한 칸이나 상인이 없어요.", 12, Color(0.8, 0.8, 0.8))
-		y += 18
-	for x in items:
-		var t := _tex(x.icon)
-		if t:
-			draw_texture_rect(t, Rect2(24, y - 14, 20, 20), false)
-		_txt(Vector2(50, y), str(x.name), 13, Color.WHITE)
-		y += 18
-		for l in _wrap(str(x.desc), 44):
-			_txt(Vector2(50, y), l, 11, Color(0.8, 0.8, 0.85))
-			y += 15
-		y += 6
-	var BL: Array = I.get("bell", [])
-	if not BL.is_empty():
-		_txt(Vector2(24, y + 4), "분노 단계", 14, Color("ff9a8a"))
-		y += 24
-		for b in BL:
-			var bt := _tex("res://assets/chapter/%s" % str(b.get("tierIcon", "")).get_file())
-			if bt:
-				draw_texture_rect(bt, Rect2(24, y - 14, 20, 20), false)
-			_txt(Vector2(50, y), "%d단계 %s  %s" % [int(b.tier), str(b.name), str(b.desc)], 11, Color(0.85, 0.85, 0.9))
-			y += 20
-	_button(Rect2(W - 220, 610, 200, 50), "입장", "chgo", _ch_ok(pick_c) and _diff_ok(pick_c, pick_d), "yellow")
-	if not S.get("units", []).is_empty() and S.stage < Rules.stage_count(D) and S.life > 0:
-		_button(Rect2(20, 616, 120, 40), "닫기", "chx", true, "gray")
-	_txt(Vector2(160, 642), "입장하면 지금 판은 새 판으로 바뀌어요.", 11, Color(0.7, 0.7, 0.7))
-
-
 # ───── 영구 강화 · 훈장 (원작 upRender · payMedals) ─────
 ## 판이 끝날 때(목숨 0 또는 챕터 클리어) 한 번만 훈장을 줘요
 func _pay_medals() -> void:
@@ -2267,60 +1815,6 @@ func _meta_desc(N: Dictionary, n: int) -> String:
 	if base != null:
 		t += " 기존 %s%s" % [fmt.call(JS.num(base)), u]
 	return t.strip_edges()
-
-
-func _draw_meta() -> void:
-	draw_rect(Rect2(0, 0, W, 680), Color(0.07, 0.05, 0.1, 0.98))
-	var m := _prog()
-	_txt(Vector2(20, 32), "영구 강화", 20, Color("ffe27a"))
-	_txt(Vector2(150, 32), "훈장 %d" % m.medals, 15, Color("ffd54a"))
-	_txt(Vector2(250, 32), "찍은 강화는 다음 판부터 적용돼요", 11, Color(0.75, 0.75, 0.8))
-	_button(Rect2(W - 110, 12, 90, 28), "닫기", "mclose", true, "gray")
-	for i in META_TABS.size():
-		_button(Rect2(20 + i * 120, 50, 112, 32), META_TABS[i][0], "mt%d" % i, true, "tab_on" if i == meta_tab else "tab_off")
-	var rows := []
-	for L in D.meta.lines:
-		var ok := false
-		for pre in META_TABS[meta_tab][1]:
-			if str(L.id) == pre or (pre == "h_" and str(L.id).begins_with("h_")):
-				ok = true
-		if ok:
-			for N in L.nodes:
-				rows.append({"N": N, "L": L})
-	var per := 16
-	for i in rows.size():
-		var N: Dictionary = rows[i].N
-		var L: Dictionary = rows[i].L
-		var r := Rect2(20 + (i / per) * 345, 92 + (i % per) * 36, 337, 33)
-		var n := mini(int(m.nodes.get(N.id, 0)), N.cost.size())
-		var stt = Rules.meta_status(D, m.nodes, N.id)
-		var col := Color(META_COL.get(str(L.id), "555060"))
-		draw_rect(r, Color(1, 1, 1, 0.05))
-		draw_rect(Rect2(r.position, Vector2(5, r.size.y)), col if stt != "locked" else Color(0.3, 0.3, 0.3))
-		var nm := str(N.name)
-		if str(L.id).begins_with("h_") and str(L.id) != "h_all":
-			nm = nm
-		var lock: bool = stt == "locked"
-		_txt(r.position + Vector2(10, 14), nm + ("  %d/%d" % [n, N.cost.size()]), 11, Color(0.55, 0.55, 0.6) if lock else Color.WHITE)
-		var sub := ""
-		if lock:
-			var need := []
-			for q in N.get("req", []):
-				var qn = Rules.meta_node(D, q)
-				need.append(str(qn.name) if qn != null else str(q))
-			sub = "먼저: " + " 또는 ".join(need)
-		else:
-			sub = _meta_desc(N, n)
-		if META_NOT_YET.has(N.id):
-			sub = "고도판에 아직 없는 기능 · " + sub
-		_txt(r.position + Vector2(10, 28), sub, 9, Color(0.75, 0.75, 0.8))
-		var br := Rect2(r.position.x + r.size.x - 64, r.position.y + 4, 60, 25)
-		if stt == "max":
-			draw_style_box(_sb("btn_gray_normal", 30, 8, 4, 8), br)
-			_txt(Vector2(br.position.x, br.position.y + 15), "MAX", 12, Color("ffd34d"), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		elif not lock:
-			var cost := int(N.cost[n])
-			_button(br, "%d 훈장" % cost, "mu" + str(N.id), m.medals >= cost, "green")
 
 
 # ───── 분노(종) ─────
@@ -2368,40 +1862,6 @@ func _ring_bell() -> void:
 	var nm := str(_bell_fx_info(str(fx[n])).name) if fx.size() > n else ""
 	_say("분노 %d단계: %s%s" % [n + 1, nm, ("  +%d G" % gain) if gain > 0 else ""] if n > 0 else "종을 울렸어요! 이번 판은 되돌릴 수 없어요  %s%s" % [nm, ("  +%d G" % gain) if gain > 0 else ""])
 	_save()
-
-
-func _draw_bell() -> void:
-	if not _bell_ok():
-		return
-	var mx := Rules.bell_max(D, S.stage, S.get("event"))
-	var n := mini(int(S.get("bell", 0)), mx)
-	var cols := [Color("8a7652"), Color("ffd34d"), Color("ff9a3c"), Color("ff4a4a")]
-	var r := Rect2(W / 2 - 36, FY + 28, 72, 82)
-	draw_rect(r, Color("3a1f28") if n >= 3 else Color(0.09, 0.08, 0.11, 0.75))
-	draw_rect(r, cols[n], false, 3.0)
-	var ic := str(JS.g(_chap(S.ch).info, "foeIcon")).get_file().get_basename()   # ui_foe1 → ui_foe
-	ic = ic.substr(0, ic.length() - 1) + str(maxi(1, n))
-	var t := _tex("res://assets/chapter/%s.png" % ic)
-	if t:
-		draw_texture_rect(t, Rect2(r.position.x + 16, r.position.y + 6, 40, 40), false, Color(1, 1, 1, 1.0 if n > 0 else 0.5))
-	for i in mx:
-		var dr := Rect2(r.position.x + 12 + i * 18, r.position.y + 52, 12, 12)
-		draw_rect(dr, cols[n] if i < n else Color("17141d"))
-		draw_rect(dr, Color("5d5470"), false, 1.0)
-	_txt(Vector2(r.position.x, r.position.y + 78), "분노 %d단계" % n, 10, Color("f3e6c4"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	btns.append({"rect": r, "id": "bell"})
-	# 받은 효과 아이콘 줄과 다음 단계 안내
-	var got: Array = st.get("bellFx", [])
-	var y := r.position.y + r.size.y + 4
-	for i in got.size():
-		var f := _bell_fx_info(str(got[i]))
-		_txt(Vector2(W / 2 - 110, y + 12 + i * 14), "%d %s" % [i + 1, str(f.name)], 10, cols[i + 1], 220, HORIZONTAL_ALIGNMENT_CENTER)
-	var T: Array = JS.g(D.bell, "tiers") if JS.g(D.bell, "tiers") is Array else []
-	if n < mx and n < T.size():
-		var nf := _bell_fx_info(str(T[n][0])) if T[n].size() == 1 else {"name": "무작위", "desc": ""}
-		var paid := int(S.get("bellPaid", 0))
-		var g := Rules.bell_gold(D, S.stage, n, n + 1, _plv()) if n + 1 > paid else 0
-		_txt(Vector2(W / 2 - 130, y + 12 + got.size() * 14), "다음: %s%s" % [str(nf.name), ("  +%d G" % g) if g > 0 else ""], 10, Color("ffd34d"), 260, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # ───── 전투 연출: 전투 기록(log)을 읽어 이펙트·숫자를 띄워요 (원작 index.html의 로그 연출) ─────
@@ -3984,3 +3444,241 @@ func _p2_dex() -> void:
 	if dex_sel == "":
 		_panel2(Rect2(928, 117, 333, 92), Color("221e2b"))
 		draw_multiline_string(font_b, Vector2(946, 153), "칸을 누르면 여기에 자세한 정보가 나와요.", HORIZONTAL_ALIGNMENT_LEFT, 300, 16, 3, Color("a99f90"))
+
+
+# ───── 전체 화면: 저장 칸 · 챕터 고르기 · 업그레이드 (HTML판 머리줄·틀) ─────
+const GOLD_LINE := Color("8a7652")
+var ch_feat := 0
+
+
+func _p2_page(title: String) -> void:
+	if font_b == null:
+		_t2(Vector2(-999, -999), "", 12)
+	draw_rect(Rect2(0, 0, 1280, 720), Color("120e20"))
+	draw_rect(Rect2(0, 0, 1280, 82), Color("241c38"))
+	draw_rect(Rect2(0, 81, 1280, 4), GOLD_LINE)
+	_t2(Vector2(0, 58), title, 40, Color("ffe9a8"), 1280, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _frame2(r: Rect2, fill := Color("1b1530")) -> void:
+	draw_rect(r, GOLD_LINE)
+	draw_rect(r.grow(-4), fill)
+
+
+func _p2_slots() -> void:
+	_p2_page("저장 칸")
+	for i in SLOTS:
+		var n := i + 1
+		var q: Dictionary = slot_info[i]
+		var r := Rect2(95 + i * 375, 108, 340, 432)
+		var pic := Rect2(r.position + Vector2(16, 56), Vector2(308, 192))
+		if q.is_empty():
+			draw_rect(r, Color("2a2533"))
+			draw_rect(r.grow(-4), Color("0c0a14"))
+			draw_rect(pic, Color("08060e"))
+			_t2(Vector2(pic.position.x, pic.position.y + 132), "+", 96, Color(1, 1, 1, 0.12), pic.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_t2(Vector2(r.position.x, r.position.y + 39), "칸 %d" % n, 24, Color("6f6a80"), 340, HORIZONTAL_ALIGNMENT_CENTER)
+			_t2(Vector2(r.position.x, r.position.y + 330), "빈 칸", 24, Color("6f6a80"), 340, HORIZONTAL_ALIGNMENT_CENTER)
+		else:
+			_frame2(r)
+			_t2(Vector2(r.position.x, r.position.y + 39), "칸 %d" % n, 24, Color("ffe9a8"), 340, HORIZONTAL_ALIGNMENT_CENTER)
+			var t := _tex("res://assets/bg/%s" % str(_chap(q.ch).get("bg", "bg_field.png")).get_file())
+			if t:
+				var tw := float(t.get_width())
+				var sh := tw * pic.size.y / pic.size.x
+				draw_texture_rect_region(t, pic, Rect2(0, t.get_height() - sh, tw, sh))
+			var ids: Array = q.ids
+			for k in ids.size():
+				_spr2(ids[k], Vector2(pic.get_center().x + (k - (ids.size() - 1) / 2.0) * 70, pic.end.y - 14), false, 0)
+			var lines := [
+				["%d장 %s" % [q.ch, _chap(q.ch).get("name", "")], INK],
+				["%s  ·  스테이지 %s" % [str(q.diff).to_upper(), q.stage], Color("a3a8c6")],
+				["체력 %d/%d" % [q.life, q.max], Color("ff8a8f")],
+				["훈장 %d" % q.medals, Color("ffd34d")],
+			]
+			for k in lines.size():
+				_t2(Vector2(r.position.x, r.position.y + 294 + k * 38), lines[k][0], 19, lines[k][1], 340, HORIZONTAL_ALIGNMENT_CENTER)
+		_btn2(Rect2(r.position.x, 558, 340, 60), "시작하기" if q.is_empty() else "이어 하기", "slot%d" % n, true, "yellow", 23)
+		_btn2(Rect2(r.position.x + 80, 634, 180, 46), "지우기", "sdel%d" % n, not q.is_empty(), "red", 19)
+	if slot_del > 0:
+		btns = []   # 뒤에 깔린 버튼은 안 눌리게
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0, 0, 0, 0.7))
+		var b := Rect2(390, 220, 500, 270)
+		_panel2(b)
+		_t2(Vector2(b.position.x, b.position.y + 82), "칸 2를 지울까요?" if slot_del == 2 else "칸 %d을 지울까요?" % slot_del, 28, INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
+		_t2(Vector2(b.position.x, b.position.y + 134), "진행, 훈장, 영구 강화가 모두 없어져요.", 19, Color("a3a8c6"), 500, HORIZONTAL_ALIGNMENT_CENTER)
+		_btn2(Rect2(b.position.x + 46, b.position.y + 176, 196, 56), "지우기", "sdelok", true, "red")
+		_btn2(Rect2(b.position.x + 258, b.position.y + 176, 196, 56), "취소", "sdelno", true, "gray")
+
+
+func _p2_chsel() -> void:
+	_p2_page("챕터")
+	var m := _prog()
+	_btn2(Rect2(22, 22, 158, 40), "업그레이드", "meta", true, "blue", 18)
+	_t2(Vector2(980, 54), "훈장 %d" % m.medals, 22, Color("ffd34d"), 214, HORIZONTAL_ALIGNMENT_RIGHT)
+	if not S.get("units", []).is_empty() and S.stage < Rules.stage_count(D) and S.life > 0:
+		_x2(Vector2(1210, 17), "chx")
+	# 왼쪽: 챕터 그림 + 난이도 + 설명
+	_frame2(Rect2(22, 97, 628, 609))
+	var map := Rect2(29, 104, 614, 595)
+	var C := _chap(pick_c)
+	var I: Dictionary = C.get("info", {})
+	var bgt := _tex("res://assets/bg/%s" % str(C.get("bg", "bg_field.png")).get_file())
+	if bgt:
+		var sw := minf(bgt.get_width(), bgt.get_height() * map.size.x / map.size.y)
+		draw_texture_rect_region(bgt, map, Rect2((bgt.get_width() - sw) / 2.0, 0, sw, sw * map.size.y / map.size.x))
+	draw_rect(Rect2(29, 104, 614, 64), Color(0.09, 0.08, 0.114, 0.82))
+	_t2(Vector2(29, 148), "챕터 %d %s" % [pick_c, C.get("name", "")], 29, Color("ffe9a8"), 614, HORIZONTAL_ALIGNMENT_CENTER)
+	var tiers: Array = CHI.get("tiers", [])
+	for i in tiers.size():
+		var tr: Dictionary = tiers[i]
+		var r := Rect2(40 + i * 123, 178, 117, 50)
+		var ok := _diff_ok(pick_c, tr.id)
+		var on: bool = tr.id == pick_d
+		draw_rect(r, Color("17141d"))
+		draw_rect(r.grow(-3), Color("2e6a3a") if on else Color("1f1f1f"))
+		if on:
+			draw_rect(r.grow(2), Color("ffc93c"), false, 4.0)
+		_t2(Vector2(r.position.x, r.position.y + 35), str(tr.id).to_upper(), 23, Color.WHITE if ok else Color("6b6b6b"), 117, HORIZONTAL_ALIGNMENT_CENTER, on)
+		btns.append({"rect": r, "id": "chd" + str(tr.id)})
+	draw_rect(Rect2(43, 587, 587, 98), Color(0.09, 0.08, 0.114, 0.8))
+	if ch_why != "":
+		draw_multiline_string(font_b, Vector2(58, 625), "잠김: " + ch_why, HORIZONTAL_ALIGNMENT_LEFT, 560, 19, 3, Color("ff9a8a"))
+	else:
+		for tr in tiers:
+			if tr.id == pick_d:
+				_t2(Vector2(58, 617), str(tr.name), 19, Color("ffd34d"))
+				var lines: Array = tr.get("lines", [tr.get("desc", "")])
+				for k in mini(2, lines.size()):
+					_t2(Vector2(58, 643 + k * 25), str(lines[k]), 17, Color.WHITE)
+	# 오른쪽 위: 챕터 고르기
+	_frame2(Rect2(667, 97, 592, 105))
+	var chs: Array = CHI.get("chapters", [])
+	var x := 963.0 - (67 + chs.size() * 64) / 2.0
+	for i in chs.size() + 1:
+		var no := int(chs[i].no) if i < chs.size() else 0
+		var big: bool = no == pick_c
+		var sz := 67.0 if big else 51.0
+		var r := Rect2(roundf(x), 149 - sz / 2, sz, sz)
+		x += sz + 13
+		if i >= chs.size():
+			draw_rect(r, Color("b9aecf"))
+			draw_rect(r.grow(-3), Color("17141d"))
+			_t2(Vector2(r.position.x, r.position.y + sz / 2 + 6), "???", 15, Color("9d94ab"), sz, HORIZONTAL_ALIGNMENT_CENTER, false)
+			continue
+		var ok := _ch_ok(no)
+		draw_rect(r, Color("ffc93c") if big else Color("b9aecf"))
+		var t := _tex("res://assets/bg/%s" % str(chs[i].bg).get_file())
+		var ir := r.grow(-4 if big else -3)
+		if t:
+			var q := float(t.get_height())
+			draw_texture_rect_region(t, ir, Rect2((t.get_width() - q) / 2.0, 0, q, q), Color.WHITE if ok else Color(0.35, 0.35, 0.35))
+		_t2(ir.position + Vector2(3, ir.size.y - 4), str(no), 19, Color.WHITE)
+		var mx := 0
+		for d in DIFFS:
+			if JS.truthy(m.cleared.get("%d:%s" % [no, d])):
+				var mt := _tex("res://assets/chapter/ch_medal_%s.png" % d)
+				if mt:
+					draw_texture_rect(mt, Rect2(r.position + Vector2(mx * 16 - 4, -10), Vector2(18, 18)), false)
+				mx += 1
+		btns.append({"rect": r, "id": "chc%d" % no})
+	# 오른쪽: 특징 (아이콘을 누르면 아래에 설명)
+	_frame2(Rect2(667, 219, 592, 393))
+	_t2(Vector2(688, 259), "특징", 22, Color("ffe9a8"))
+	draw_rect(Rect2(688, 268, 549, 3), Color("3b3252"))
+	var items := []
+	for f in I.get("feats", []):
+		items.append({"icon": "res://assets/chapter/%s" % ("ui_swampcell.png" if f.name == "늪지대" else "ui_crycell.png"), "name": str(f.name), "desc": str(f.desc)})
+	for v in I.get("events", []):
+		items.append({"icon": "res://assets/chapter/%s" % str(v.icon).get_file(), "name": str(v.name), "desc": str(v.desc) + " " + str(v.get("note", ""))})
+	var BL: Array = I.get("bell", [])
+	if not BL.is_empty():
+		var rows := []
+		for b in BL:
+			rows.append("%d단계 %s · %s" % [int(b.tier), str(b.name), str(b.desc)])
+		items.append({"icon": "res://assets/chapter/%s" % str(BL[0].get("tierIcon", "")).get_file(), "name": "분노", "desc": "\n".join(rows)})
+	if items.is_empty():
+		_t2(Vector2(688, 316), "기본 챕터예요.", 17, Color("c9bfae"))
+	else:
+		ch_feat = clampi(ch_feat, 0, items.size() - 1)
+		for k in items.size():
+			var r := Rect2(687 + k * 71, 276, 63, 63)
+			draw_rect(r, Color("ffc93c") if k == ch_feat else Color("3b3252"))
+			draw_rect(r.grow(-4), Color("100d18"))
+			var t := _tex(items[k].icon)
+			if t:
+				draw_texture_rect(t, r.grow(-9), false)
+			btns.append({"rect": r, "id": "chf%d" % k})
+		var box := Rect2(689, 351, 548, 176)
+		draw_rect(box, Color("3b3252"))
+		draw_rect(box.grow(-3), Color("100d18"))
+		_t2(box.position + Vector2(10, 30), items[ch_feat].name, 19, Color("ffe9a8"))
+		draw_multiline_string(font_b, box.position + Vector2(10, 60), items[ch_feat].desc, HORIZONTAL_ALIGNMENT_LEFT, 528, 17, 6, Color("e4dcf2"))
+	draw_multiline_string(font, Vector2(689, 558), str(I.get("story", "")), HORIZONTAL_ALIGNMENT_LEFT, 548, 15, 3, Color("8d84a6"))
+	_btn2(Rect2(667, 629, 592, 69), "입장", "chgo", _ch_ok(pick_c) and _diff_ok(pick_c, pick_d), "yellow", 27)
+	_t2(Vector2(667, 716), "입장하면 지금 판은 새 판으로 바뀌어요.", 13, Color("8d84a6"), 592, HORIZONTAL_ALIGNMENT_CENTER, false)
+
+
+func _p2_meta() -> void:
+	_p2_page("업그레이드")
+	draw_set_transform(Vector2(640, 402), 0, Vector2(1.25, 1))
+	for k in 7:
+		draw_circle(Vector2.ZERO, 560 - k * 72, Color("634264").lerp(Color("1d1530"), 1.0 - k / 6.0))
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_rect(Rect2(0, 0, 1280, 82), Color("241c38"))
+	draw_rect(Rect2(0, 81, 1280, 4), GOLD_LINE)
+	_t2(Vector2(0, 58), "업그레이드", 40, Color("ffe9a8"), 1280, HORIZONTAL_ALIGNMENT_CENTER)
+	var m := _prog()
+	draw_rect(Rect2(1071, 29, 26, 28), Color("17141d"))
+	draw_rect(Rect2(1074, 32, 20, 22), Color("ffd34d"))
+	_t2(Vector2(1106, 56), str(m.medals), 30, INK)
+	_t2(Vector2(22, 54), "찍은 강화는 다음 판부터 적용돼요", 16, Color("bdb2d6"))
+	_x2(Vector2(1210, 17), "mclose")
+	for i in META_TABS.size():
+		var tr := Rect2(22 + i * 158, 96, 150, 38)
+		draw_rect(tr, Color("17141d"))
+		draw_rect(tr.grow(-3), Color("ffd34d") if i == meta_tab else Color("2a2533"))
+		_t2(Vector2(tr.position.x, 123), META_TABS[i][0], 19, Color("2a1d05") if i == meta_tab else Color("c9bfae"), 150, HORIZONTAL_ALIGNMENT_CENTER, false)
+		btns.append({"rect": tr, "id": "mt%d" % i})
+	var rows := []
+	for L in D.meta.lines:
+		var ok := false
+		for pre in META_TABS[meta_tab][1]:
+			if str(L.id) == pre or (pre == "h_" and str(L.id).begins_with("h_")):
+				ok = true
+		if ok:
+			for N in L.nodes:
+				rows.append({"N": N, "L": L})
+	var per := 16
+	for i in rows.size():
+		var N: Dictionary = rows[i].N
+		var L: Dictionary = rows[i].L
+		var r := Rect2(22 + (i / per) * 622, 144 + (i % per) * 36, 612, 33)
+		var n := mini(int(m.nodes.get(N.id, 0)), N.cost.size())
+		var stt = Rules.meta_status(D, m.nodes, N.id)
+		var col := Color(META_COL.get(str(L.id), "555060"))
+		var lock: bool = stt == "locked"
+		draw_rect(r, Color(0.07, 0.055, 0.11, 0.82))
+		draw_rect(Rect2(r.position, Vector2(7, r.size.y)), col if not lock else Color("4a4a4a"))
+		var head := "%s  %d/%d" % [str(N.name), n, N.cost.size()]
+		_t2(r.position + Vector2(16, 23), head, 17, Color("8d869c") if lock else INK)
+		var hw := font_b.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var sub := ""
+		if lock:
+			var need := []
+			for q in N.get("req", []):
+				var qn = Rules.meta_node(D, q)
+				need.append(str(qn.name) if qn != null else str(q))
+			sub = "먼저: " + " 또는 ".join(need)
+		else:
+			sub = _meta_desc(N, n)
+		if META_NOT_YET.has(N.id):
+			sub = "고도판에 아직 없는 기능 · " + sub
+		var room := 612 - hw - 30 - (0 if lock else 122)
+		draw_string(font, r.position + Vector2(28 + hw, 22), sub, HORIZONTAL_ALIGNMENT_LEFT, room, 13, Color("bdb2d6"))
+		var br := Rect2(r.end.x - 116, r.position.y + 1, 114, 31)
+		if stt == "max":
+			_t2(Vector2(br.position.x, br.position.y + 23), "MAX", 17, Color("ffd34d"), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		elif not lock:
+			var cost := int(N.cost[n])
+			_btn2(br, "%d 훈장" % cost, "mu" + str(N.id), m.medals >= cost, "green", 15)
