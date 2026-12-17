@@ -3109,13 +3109,25 @@ func _p2_bars() -> void:
 			draw_rect(Rect2(fx0, 113, fw, 15), Color("5fc85a") if i == 0 else Color("d8443e"))
 			draw_rect(Rect2(fx0, 113, fw, 5), Color("8fe57f") if i == 0 else Color("f07065"))
 		_t2(Vector2(x, 128), _comma(int(hp)) if mx > 0 else "???", 17, Color.WHITE, 378, HORIZONTAL_ALIGNMENT_CENTER)
-		var c := Color("ffd34d") if i == 0 else Color("ff8a8a")
+		var c := Color("ffd34d") if i == 0 else Color("ff9a8a")
+		if i == 1 and pws[0] > 0 and pws[1] > 0:   # 상대 전투력: 약하면 초록, 비슷하면 노랑, 세면 빨강
+			var q: float = pws[1] / pws[0]
+			c = Color("5fcf6a") if q <= 0.9 else (Color("ff6b6b") if q >= 1.1 else Color("ffd34d"))
 		var sx := 146.0 if i == 0 else 1088.0
-		draw_line(Vector2(sx, 115), Vector2(sx + 11, 127), c, 2.0)
-		draw_line(Vector2(sx + 11, 115), Vector2(sx, 127), c, 2.0)
-		_t2(Vector2(sx + 14, 128), str(int(pw)), 19, c)
+		_swords(Vector2(sx - 1, 114), c)
+		_t2(Vector2(sx + 14, 128), _comma(int(pw)), 17 if pw < 10000 else 15, c)
 	var t := int(battle.t) if fighting else 0
 	_t2(Vector2(600, 128), "%02d:%02d" % [t / 60, t % 60], 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+const SWORDS := ["#.........#", "##.......##", ".##.....##.", "..##...##..", "...##.##...", "....###....", "#..##.##..#", ".###...###.", "..#.....#..", ".#.#...#.#.", "#...#.#...#"]
+
+
+func _swords(at: Vector2, c: Color) -> void:
+	for j in 11:
+		for i in 11:
+			if SWORDS[j][i] == "#":
+				draw_rect(Rect2(at + Vector2(i, j) * 1.3, Vector2(1.3, 1.3)), c)
 
 
 func _rel_open() -> bool:
@@ -3165,19 +3177,24 @@ func _p2_relics() -> void:
 		draw_rect(box, GRADE_COL[Rules.skill_grade_now(D, sk) - 1], false, 2.0)
 		_t2(box.position + Vector2(12, 28), "%s  티어 %d" % [_sname(sk.id), Rules.skill_grade_now(D, sk)], 17)
 		draw_multiline_string(font, box.position + Vector2(12, 56), _skill_desc(sk.id), HORIZONTAL_ALIGNMENT_LEFT, 336, 15, 4, Color(0.86, 0.86, 0.88))
-	if not _ev_stage() and _bell_ok() and phase == "prep" and not dex_open:
+	if not _ev_stage() and _bell_ok() and phase in ["prep", "battle"] and not dex_open:
 		var mx := Rules.bell_max(D, S.stage, S.get("event"))
 		var n := mini(int(S.get("bell", 0)), mx)
 		var at := Vector2(645, 150)
-		_ib("bell", at, "bell")
+		var live := phase == "prep"   # 전투 중엔 보여 주기만 (어둡게)
+		var dim := 1.0 if live else 0.75
+		if live:
+			_ib("bell", at, "bell")
+		else:
+			draw_texture(_h("bell"), at, Color(dim, dim, dim))
 		var ic := str(JS.g(_chap(S.ch).info, "foeIcon")).get_file().get_basename()
 		ic = ic.substr(0, ic.length() - 1) + str(maxi(1, n))
 		var t := _tex("res://assets/chapter/%s.png" % ic)
 		if t:
-			draw_texture_rect(t, Rect2(663, 153, 48, 48), false, Color.WHITE if n > 0 else Color(0.35, 0.35, 0.4))
+			draw_texture_rect(t, Rect2(663, 153, 48, 48), false, (Color.WHITE if n > 0 else Color(0.35, 0.35, 0.4)) * Color(dim, dim, dim))
 		if n > 0:
-			draw_rect(Rect2(660, 150, 53, 53), [Color.WHITE, Color("ffd34d"), Color("ff9a3c"), Color("ff4a4a")][n], false, 3.0)
-		if Rect2(at, Vector2(83, 53)).has_point(mouse):
+			draw_rect(Rect2(660, 150, 53, 53), [Color.WHITE, Color("ffd34d"), Color("ff9a3c"), Color("ff4a4a")][n] * Color(dim, dim, dim), false, 3.0)
+		if live and Rect2(at, Vector2(83, 53)).has_point(mouse):
 			var rows: Array = []
 			var got: Array = st.get("bellFx", [])
 			for i in got.size():
@@ -3217,11 +3234,15 @@ func _p2_hud() -> void:
 		var idx := first + i
 		var cur: bool = idx == n
 		var p := Vector2(roundf(1083 + i * 34.5), 43 if cur else 47)
-		draw_texture(_h("stg_cur" if cur else "stg_off"), p)
+		var box := _h("stg_cur" if cur else "stg_off")
+		var done: bool = not cur and idx < maxi(int(S.get("best", 0)), int(S.stage))
+		draw_texture(box, p)
+		if done:
+			draw_rect(Rect2(p, box.get_size()).grow(-3), Color("6a2424") if Rules.is_boss(D, idx) else Color("2f4a2c"))
 		if Rules.is_boss(D, idx):
 			draw_texture_rect(_h("ui_boss"), Rect2(p + Vector2(4, 7 if cur else 3), Vector2(21, 21)), false)
 		else:
-			_t2(p + Vector2(0, 26 if cur else 20), str(i + 1), 21 if cur else 16, Color("3a2208") if cur else (Color(INK, 0.55) if idx < n else INK), 29, HORIZONTAL_ALIGNMENT_CENTER, not cur)
+			_t2(p + Vector2(0, 26 if cur else 20), str(i + 1), 21 if cur else 16, Color("3a2208") if cur else (Color("bfe6a8") if done else INK), 29, HORIZONTAL_ALIGNMENT_CENTER, not cur)
 
 
 # ───── 치트·시험 버튼 (HTML판과 같은 것) ─────
