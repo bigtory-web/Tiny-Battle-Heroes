@@ -11,7 +11,7 @@ const BGUP := 58.0
 const SZ := 48.0        # 캐릭터 그림 크기
 const PY := 440.0       # 아래 판 시작
 var SAVE_PATH := ""   # 고른 저장 칸의 판 진행 (user://slotN/campaign_save.json)
-const GRADE_COL := [Color("b9c3cf"), Color("5fb0ff"), Color("c07bff"), Color("ffb347")]
+const GRADE_COL := [Color("d9dde8"), Color("5fcf6a"), Color("4fa3ff"), Color("ffb02e")]
 const NPC := {"fairy": "ev_fairy", "merchant": "ev_trader_anim", "groll": "ev_dealer_anim", "altar": "ev_seeress_anim", "dais": "ev_sheep_anim",
 	"swampShop": "ev_swampshop_anim", "crystalShop": "ev_cryshop_anim"}
 const EV_PHASE := {"merchant": "merch", "groll": "groll", "altar": "altar", "swampShop": "pshop", "crystalShop": "pshop"}
@@ -77,6 +77,8 @@ var dex_tab := 0
 var dex_sel := ""
 var amb = preload("res://scripts/view/amb.gd").new()
 var leave_arm := ""   # 떠나기를 한 번 누른 이벤트 판 ("스테이지:종류"). 다른 곳을 누르면 풀림
+var eq_pick := {}   # 상세 창에서 고른 장비 {uid, k: bag|slot, i}
+var eq_arm := false   # 장비 판매를 한 번 누름
 var dex_f := {}   # 도감 필터 {g, job, race, el}
 var face_cache := {}
 var pv_key := 0
@@ -393,6 +395,7 @@ func _ev_acted() -> bool:
 		"merchant": return not ev.get("sold", []).is_empty() or int(ev.get("rerolls", 0)) > 0
 		"swampShop", "crystalShop": return not ev.get("bought", []).is_empty() or int(ev.get("rerolls", 0)) > 0
 		"campfire": return not ev.get("got", []).is_empty()
+		"dais": return JS.truthy(ev.get("dsDone"))
 	return false
 
 
@@ -761,13 +764,31 @@ func _roul_decide(take: bool) -> void:
 			if take and ev.get("start") and ev.get("got", []).size() < int(JS.orv(JS.g(D.events.get("campfire"), "startPicks"), 1)) and ev.ids.size() > ev.get("got", []).size():
 				_open_camp()
 				return
-			_next_event(false)
-			_enter_stage()
+			_camp_done()
+		"dais":
+			if take:   # 깐 뒤에도 판에 남아 인사하고, 떠나기로 나간다
+				S.event.dsDone = true
+				phase = "prep"
+				_save()
+			else:
+				_finish_event()
 		"groll":
 			phase = "groll"
 			_save()
 		_:
 			_finish_event()
+
+
+## 모닥불 끝. 새 판 시작 모닥불이면 덤 영웅을 전장 빈 칸(없으면 백팩)에 (원작 finishCamp)
+func _camp_done() -> void:
+	var ev: Dictionary = S.event
+	if ev.get("start"):
+		var stars := []
+		var ex: Array = load("res://scripts/core/bot.gd").start_extras(D, rf, ev.get("got", []), stars)
+		for i in ex.size():
+			_recruit(ex[i], int(JS.orv(stars[i], 1)))
+	_next_event(false)
+	_enter_stage()
 
 
 # ───── 이벤트 ─────
@@ -804,8 +825,6 @@ func _ev_name(kind: String) -> String:
 
 func _open_event() -> void:
 	var ev: Dictionary = S.event
-	if not ev.has("line"):
-		ev.line = _ev_line(ev.kind, "enter")
 	match ev.kind:
 		"campfire":
 			_open_camp()
@@ -857,16 +876,12 @@ func _open_event() -> void:
 
 
 func _finish_event() -> void:
-	var k := _ev_kind()
-	var bye := _ev_line(k, "done") if k != "" else ""
 	S.erase("evOffer")
 	S.erase("evLoot")
 	_next_event(false)
 	_restock()
 	R = {}
 	_enter_stage()
-	if bye != "":
-		_say(bye)
 
 
 ## 전리품 키 하나를 받고 설명을 돌려줘요(미믹 보상)
@@ -1098,7 +1113,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				test_menu = ""
 				return
 			if phase == "prep" and not dex_open:
-				if _detail_open() and Rect2(783, 174, 368, 505).has_point(pos):
+				if _detail_open() and Rect2(783, 113, 368, 563).has_point(pos):
 					return
 				if _rel_open() and _rel_rect().has_point(pos):
 					return
@@ -1138,6 +1153,12 @@ func _cheat() -> void:
 func _press(id: String) -> void:
 	if id != "leave":
 		leave_arm = ""
+	if id != "dqsell":
+		eq_arm = false
+	if id.begins_with("dq"):
+		sfx.play("click", -6.0)
+		_eq_detail_press(id)
+		return
 	if id.begins_with("dxf:"):
 		sfx.play("click", -6.0)
 		var fp := id.split(":")
@@ -1269,8 +1290,7 @@ func _press(id: String) -> void:
 				return
 			leave_arm = ""
 			if _ev_kind() == "campfire":   # 상점은 다시 채우지 않는다(룰렛에서 안 받은 것과 같게)
-				_next_event(false)
-				_enter_stage()
+				_camp_done()
 			else:
 				_finish_event()
 		"spin": _groll_spin()
@@ -1531,18 +1551,47 @@ func _draw_camp() -> void:
 	_ev_bubble(CF_FEET[1], 77.0)
 
 
+## 이벤트 대사: 나타나고 잠깐 뒤 한 번(enter), 뭔가 하고 창을 닫은 뒤 한 번(done). 한 글자씩 (원작 spkSay)
+var spk_key := ""
+var spk_at := 0   # 말할 때를 기다리기 시작한 시각(ms)
+var spk_t0 := -1   # 타이핑 시작 시각(ms), 불러온 말이면 -1
+
+
 func _ev_bubble(foot: Vector2, sz: float) -> void:
 	var ev: Dictionary = S.event
-	if not ev.has("line"):
-		ev.line = _ev_line(ev.kind, "enter")
-	var line := str(ev.get("line", ""))
-	if line != "" and phase == "prep":
-		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 38
-		var r := Rect2(roundf(minf(foot.x - w / 2, 1140 - w)), roundf(foot.y - sz - 58), w, 46)
-		draw_rect(r, Color("17141d"))
-		draw_rect(r.grow(-4), Color("fff8e6"))
-		draw_colored_polygon(PackedVector2Array([Vector2(foot.x - 10, r.end.y - 1), Vector2(foot.x + 10, r.end.y - 1), Vector2(foot.x, r.end.y + 11)]), Color("17141d"))
-		_t2(Vector2(r.position.x, r.position.y + 31), line, 19, Color("3a2410"), w, HORIZONTAL_ALIGNMENT_CENTER, false)
+	var now := Time.get_ticks_msec()
+	var key := _leave_key()
+	if key != spk_key:
+		spk_key = key
+		spk_at = now
+		spk_t0 = -1
+	if phase != "prep":
+		spk_at = now
+		return
+	var said: Dictionary = _d(ev.get("said"))
+	var when := "enter" if not said.has("enter") else ("done" if not said.has("done") and _ev_acted() else "")
+	if when == "":
+		spk_at = now
+	elif now - spk_at >= 900:
+		said[when] = 1
+		ev.said = said
+		ev.line = _ev_line(ev.kind, when)
+		spk_t0 = now
+		_save()
+	var line := str(ev.get("line", "")) if said.has("enter") else ""
+	if line == "":
+		return
+	var shown := line
+	if spk_t0 >= 0:
+		var ms := 220 if line.replace(".", "").strip_edges() == "" else 70
+		shown = line.substr(0, (now - spk_t0) / ms)
+	var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 38
+	var r := Rect2(roundf(minf(foot.x - w / 2, 1140 - w)), roundf(foot.y - sz - 58), w, 46)
+	draw_rect(r, Color("17141d"))
+	draw_rect(r.grow(-4), Color("fff8e6"))
+	draw_colored_polygon(PackedVector2Array([Vector2(foot.x - 10, r.end.y - 1), Vector2(foot.x + 10, r.end.y - 1), Vector2(foot.x, r.end.y + 11)]), Color("17141d"))
+	if shown != "":
+		_t2(Vector2(r.position.x + 19, r.position.y + 31), shown, 19, Color("3a2410"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 
 
 var ring_cache := {}
@@ -2743,7 +2792,11 @@ func _draw_prep2() -> void:
 	if prep:
 		var full_ok: bool = not S.cells.is_empty()
 		if _ev_stage():
-			_ib({"altar": "transcend", "groll": "groll_btn"}.get(_ev_kind(), "talk"), Vector2(533, 614), "evopen")
+			var open_btn: String = {"altar": "transcend", "groll": "groll_btn"}.get(_ev_kind(), "talk")
+			if _ev_kind() == "dais" and _ev_acted():
+				draw_texture(_h(open_btn), Vector2(533, 614), Color(0.5, 0.5, 0.5))
+			else:
+				_ib(open_btn, Vector2(533, 614), "evopen")
 			if _ev_kind() == "campfire" and S.units.is_empty():   # 영웅이 없으면 먼저 말 걸기
 				draw_texture(_h("leave"), Vector2(757, 614), Color(0.5, 0.5, 0.5))
 			else:
@@ -2752,7 +2805,7 @@ func _draw_prep2() -> void:
 			_ib("fight_on" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
 		if _detail_open():
 			var n0 := btns.size()
-			_p2_detail(Vector2(783, 174), _unit(sel_uid), true)
+			_p2_detail(Vector2(783, 113), _unit(sel_uid), true)
 			var mine := btns.slice(n0)
 			btns.resize(n0)
 			btns = mine + btns
@@ -3184,7 +3237,18 @@ func _p2_bars() -> void:
 		if au and (not fighting or live[0].has(int(k))):
 			pws[0] += BOT.unit_power(D, au, Rules.hero_level(D, _plv()))
 	for e in st.get("team", []):
-		if not JS.truthy(e.get("mob")) and (not fighting or live[1].has(int(e.slot))):
+		if fighting and not live[1].has(int(e.slot)):
+			continue
+		var mob := str(Rules.hero(D, e.id).get("mob", ""))
+		if mob != "":
+			if mob in ["slime", "bat", "skeleton", "ogre", "mimic"]:
+				for u in sides[1]:
+					if int(u.slot) == int(e.slot):
+						var a: float = JS.num(_d(D.events.get("mimic")).get("dmg")) if mob == "mimic" else float(u.atk)
+						if a > 0:
+							pws[1] += sqrt(u.maxHp * a / maxf(float(u.interval), 0.01))
+			continue
+		if not JS.truthy(e.get("mob")):
 			var m: Dictionary = _d(e.get("mul"))
 			pws[1] += BOT.unit_power(D, {"id": e.id, "star": e.get("star", 1)}, e.level) * sqrt(float(m.get("hp", 1)) * float(m.get("atk", 1)))
 	pws[0] *= BOT.relic_power_mul(D, S.skills)
@@ -4047,6 +4111,61 @@ func _p2_merc() -> void:
 	_btn2(Rect2(644, 547, 165, 52), "거절", "nohire", true, "gray")
 
 
+## 상세 창 안 장비: 가방 것을 누르고 끼울 칸을 누른다 (원작 hinfo [data-eq])
+func _eq_detail_press(id: String) -> void:
+	var u = _unit(sel_uid)
+	if u == null:
+		return
+	var mine: Dictionary = eq_pick if int(eq_pick.get("uid", 0)) == sel_uid else {}
+	var bag: Array = S.eqBag
+	if id == "dqsell":
+		if mine.get("k") != "bag" or int(mine.i) >= bag.size():
+			return
+		if not eq_arm:
+			eq_arm = true
+			return
+		eq_arm = false
+		S.gold += Rules.equip_sell_price(D, bag[int(mine.i)])
+		bag.remove_at(int(mine.i))
+		eq_pick = {}
+	elif id == "dqout":
+		if mine.get("k") != "slot" or bag.size() >= _eq_bag_max():
+			return
+		var it = u.eq[int(mine.i)]
+		Rules.equip_put(D, u, int(mine.i), null)
+		bag.append(it)
+		eq_pick = {}
+	else:
+		var k := "bag" if id.begins_with("dqb") else "slot"
+		var i := int(id.substr(3))
+		if k == "slot" and mine.get("k") == "bag" and int(mine.i) < bag.size():
+			var it = bag[int(mine.i)]
+			bag.remove_at(int(mine.i))
+			var old = Rules.equip_put(D, u, i, it)
+			if old != null:
+				bag.append(old)
+			eq_pick = {}
+		elif mine.get("k") == k and int(mine.i) == i:
+			eq_pick = {}
+			return
+		elif k == "bag" or (u.get("eq") is Array and i < u.eq.size() and u.eq[i] != null):
+			eq_pick = {"uid": sel_uid, "k": k, "i": i}
+			return
+		else:
+			eq_pick = {}
+			return
+	_save()
+
+
+## 궁극기 칸 오른쪽: 발동형은 "패시브"·"전투 시작", 게이지형은 필요한 에너지 (원작 ultNum)
+func _ult_num(h: Dictionary) -> String:
+	var t = _d(h.get("ult")).get("trig")
+	if t is Dictionary:
+		return "전투 시작" if t.get("kind") == "start" else "패시브"
+	var B: Dictionary = _d(D.get("battle"))
+	return str(int(JS.num(JS.orv(h.get("ultCost"), JS.orv(_d(B.get("energyCost")).get(h.get("job")), JS.orv(B.get("energyMax"), 100))))))
+
+
 # ───── 영웅 상세 창 (화면규칙 전5, HTML판 자리). o = 창 왼쪽 위. owned면 장비와 판매 ─────
 func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 	var h := Rules.hero(D, u.id)
@@ -4058,7 +4177,8 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 	if bu == null:
 		bu = Battle.new(D, [Rules.battle_spec(D, u, 4, _plv())], [], {"seed": 1}).A[0]
 	var g := Rules.hero_grade_at(D, u.id, u.star)
-	_panel2(Rect2(o, Vector2(368, 505)), Color("221e2b"))
+	var ph := 563.0 if owned else 505.0
+	_panel2(Rect2(o, Vector2(368, ph)), Color("221e2b"))
 	btns.append({"rect": Rect2(o, Vector2.ZERO), "id": ""})
 	var fr := Rect2(o + Vector2(19, 19), Vector2(67, 67))
 	draw_rect(fr, Color("17141d"))
@@ -4084,8 +4204,11 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 		_t2(q, stats[i][0], 15, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 		_t2(q + Vector2(40, 0), stats[i][1], 17, INK, 104, HORIZONTAL_ALIGNMENT_RIGHT, false)
 	var y := 228.0
+	var mine: Dictionary = eq_pick if owned and int(eq_pick.get("uid", 0)) == int(u.uid) else {}
+	var picked = null
 	if owned:
-		draw_rect(Rect2(o + Vector2(19, y), Vector2(331, 55)), Color("17141d"))
+		y = 223.0
+		draw_rect(Rect2(o + Vector2(19, y), Vector2(331, 100)), Color("17141d"))
 		_t2(o + Vector2(31, y + 34), "장비", 16, INK, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 		for sl in _eq_slots():
 			var sr := Rect2(o + Vector2(84 + sl * 87, y + 9), Vector2(80, 37))
@@ -4096,21 +4219,60 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 			else:
 				draw_rect(sr.grow(-1), _eq_col(it), false, 2.0)
 				_t2(Vector2(sr.position.x, sr.position.y + 25), _eq_name(it), 14, _eq_col(it).lightened(0.3), 80, HORIZONTAL_ALIGNMENT_CENTER)
-		y += 68
-	var kb := Rect2(o + Vector2(19, y), Vector2(331, (428 if owned else 486) - y))
+			if mine.get("k") == "slot" and int(mine.i) == sl and it != null:
+				picked = it
+				draw_rect(sr.grow(1), INK, false, 2.0)
+			btns.append({"rect": sr, "id": "dqs%d" % sl})
+		_t2(o + Vector2(31, y + 73), "가방", 16, INK, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		_t2(o + Vector2(31, y + 91), "%d/%d" % [S.eqBag.size(), _eq_bag_max()], 12, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var nb := maxi(_eq_bag_max(), S.eqBag.size())
+		var bw := minf(42.0, floorf(258.0 / nb))
+		for k in nb:
+			var br := Rect2(o + Vector2(84 + k * bw, y + 56), Vector2(bw - 3, 37))
+			draw_rect(br, Color("120f18"))
+			if k < S.eqBag.size():
+				var it: Dictionary = S.eqBag[k]
+				draw_rect(br.grow(-1), _eq_col(it), false, 2.0)
+				_t2(Vector2(br.position.x, br.position.y + 24), _eq_name(it).left(2), 13, _eq_col(it).lightened(0.3), br.size.x, HORIZONTAL_ALIGNMENT_CENTER, false)
+				if mine.get("k") == "bag" and int(mine.i) == k:
+					picked = it
+					draw_rect(br.grow(1), INK, false, 2.0)
+				btns.append({"rect": br, "id": "dqb%d" % k})
+			else:
+				draw_rect(br.grow(-1), Color("3b3447"), false, 2.0)
+		y = 333.0
+	var kb := Rect2(o + Vector2(19, y), Vector2(331, (496 if owned else 486) - y))
 	draw_rect(kb, Color("17141d"))
-	_t2(kb.position + Vector2(14, 29), str(h.get("ultName", "스킬")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_t2(kb.position + Vector2(14, 29), str(D.elements.names.get(h.get("el"), "")), 16, Color("f2b53a"), 303, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	var ut := _tex("res://assets/ui/ult/%s.png" % u.id)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
-	var tx := 14.0
-	if ut:
-		var ir := Rect2(kb.position + Vector2(14, 43), Vector2(52, 52))
-		draw_texture_rect(ut, ir.grow(-3), false)
-		draw_rect(ir, Color("5d5470"), false, 2.0)
-		tx = 76.0
-	draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(h.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - 56) / 19) + 1, Color("c9bfae"))
+	if picked != null:   # 고른 장비: 이름·능력치와 판매 또는 빼기
+		_t2(kb.position + Vector2(14, 32), _eq_name(picked), 18, _eq_col(picked).lightened(0.2))
+		_t2(kb.position + Vector2(14, 63), "티어%d  %s" % [int(picked.grade), _eq_desc(picked)], 16, Color("7effa0"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var qr := Rect2(kb.position + Vector2(14, kb.size.y - 57), Vector2(303, 44))
+		if mine.k == "bag":
+			if eq_arm:
+				_t2(Vector2(qr.position.x, qr.position.y - 12), "한 번 더 터치하면 판매됩니다.", 15, Color("ffd34d"), 303, HORIZONTAL_ALIGNMENT_CENTER, false)
+			_btn2(qr, "판매 %dG" % Rules.equip_sell_price(D, picked), "dqsell", true, "red", 19)
+		else:
+			_btn2(qr, "빼기", "dqout", S.eqBag.size() < _eq_bag_max(), "yellow", 19)
+	else:
+		_t2(kb.position + Vector2(14, 29), str(h.get("ultName", "스킬")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var un := _ult_num(h)
+		_t2(kb.position + Vector2(14, 29), un, 16, Color("5fc8ff") if un.is_valid_int() else Color("f2b53a"), 303, HORIZONTAL_ALIGNMENT_RIGHT, false)
+		if un.is_valid_int():
+			var bp := kb.position + Vector2(312 - font_b.get_string_size(un, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x - 12, 14)
+			draw_colored_polygon(PackedVector2Array([bp + Vector2(6, 0), bp + Vector2(0, 10), bp + Vector2(5, 10), bp + Vector2(3, 18), bp + Vector2(10, 7), bp + Vector2(5, 7), bp + Vector2(9, 0)]), Color("ffd34d"))
+		var ut := _tex("res://assets/ui/ult/%s.png" % u.id)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
+		var tx := 14.0
+		if ut:
+			var ir := Rect2(kb.position + Vector2(14, 43), Vector2(52, 52))
+			draw_texture_rect(ut, ir.grow(-3), false)
+			draw_rect(ir, Color("5d5470"), false, 2.0)
+			tx = 76.0
+		var hint: bool = owned and not S.eqBag.is_empty()
+		draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(h.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - (80 if hint else 56)) / 19) + 1, Color("c9bfae"))
+		if hint:
+			_t2(Vector2(kb.position.x, kb.end.y - 9), "가방 장비를 누른 뒤, 끼울 칸을 눌러요", 13, Color("8d869c"), 331, HORIZONTAL_ALIGNMENT_CENTER, false)
 	if owned:
-		_btn2(Rect2(o + Vector2(19, 437), Vector2(331, 52)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
+		_btn2(Rect2(o + Vector2(19, 503), Vector2(331, 49)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
 	_x2(o + Vector2(-48, 0), "dclose")
 
 
@@ -4259,36 +4421,49 @@ func _dex_events() -> void:
 
 func _dex_mobs() -> void:
 	var MV: Dictionary = _d(D.events.get("mimic"))
-	var list := [["mimic", "갈색 미믹", 1.0], ["mimicBlue", "파랑 미믹", float(JS.orv(MV.get("blueHp"), 1))], ["mimicKing", "왕관 미믹", 1.0]]
+	var RNG := {"melee": "1칸", "mid": "3칸", "long": "4칸", "far": "5칸"}
+	var list := [["mimic", "갈색 미믹", 1.0, "w", "hitSlow"], ["mimicBlue", "파랑 미믹", float(JS.orv(MV.get("blueHp"), 1)), "b", "ultBlind"], ["mimicKing", "왕관 미믹", 1.0, "k", "shieldBreakStun"]]
 	for i in 3:
 		var e: Array = list[i]
-		var h: Dictionary = Rules.hero(D, "mimic" if e[0] == "mimicBlue" else e[0])
+		var hid: String = "mimic" if e[0] == "mimicBlue" else e[0]
+		var h: Dictionary = Rules.hero(D, hid)
 		var r := Rect2(19 + (i % 2) * 455, 114 + (i / 2) * 302, 438, 290)
 		draw_rect(r, Color("2a2533"))
 		draw_rect(r, Color("4a4259"), false, 2.0)
 		var p := r.position
+		var gc: Color = GRADE_COL[clampi(Rules.hero_grade_at(D, hid, 1), 1, 4) - 1]
 		var fr := Rect2(p + Vector2(14, 14), Vector2(66, 66))
 		draw_rect(fr, Color("17141d"))
 		var t := _tex("res://assets/events/%s.png" % {"mimic": "mimic", "mimicBlue": "mimic_g2", "mimicKing": "mimic_king"}[e[0]])
 		if t:
 			var th := float(t.get_height())
 			draw_texture_rect_region(t, fr.grow(-3), Rect2(0, 0, minf(float(t.get_width()), th), th))
-		draw_rect(fr, Color("9a94a6"), false, 2.0)
+		draw_rect(fr, gc, false, 2.0)
 		_t2(p + Vector2(94, 40), str(e[1]), 21, Color("ff9a3a"))
+		_t2(p + Vector2(324, 40), "Lv 1", 16, Color("ffd34d"), 100, HORIZONTAL_ALIGNMENT_RIGHT)
 		_t2(p + Vector2(94, 74), "몬스터", 15, Color("5fcf6a"))
 		var sb := Rect2(p + Vector2(14, 94), Vector2(410, 104))
 		draw_rect(sb, Color("221e2b"))
-		var rg = h.get("range", "")
-		var cells := [["체력", _comma(int(float(h.get("hp", 0)) * float(e[2])))], ["공격", str(int(JS.num(h.get("atk"))))], ["방어", str(int(JS.num(h.get("def"))))], ["공속", str(h.get("interval", "-"))], ["사거리", "근거리" if str(rg) == "melee" else "원거리"]]
+		var rg: String = RNG.get(str(h.get("range", "")), "-")
+		if e[3] == "b":
+			rg = RNG.get(str(MV.get("blueRange", "")), "2칸")
+		var aspd := str(snappedf(1.0 / maxf(JS.num(h.get("interval")), 0.01), 0.01)).trim_suffix(".0")
+		var cells := [["체력", _comma(int(roundf(float(h.get("hp", 0)) * float(e[2]))))], ["공격", str(int(roundf(JS.num(MV.get("dmg")))))], ["방어", str(int(roundf(JS.num(h.get("def")))))], ["공속", aspd], ["사거리", rg]]
 		for j in cells.size():
 			var q := sb.position + Vector2(12 + (j % 2) * 205, 28 + (j / 2) * 31)
 			_t2(q, cells[j][0], 15, Color("a99f90"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
 			_t2(q + Vector2(58, 0), cells[j][1], 17, INK, 124, HORIZONTAL_ALIGNMENT_RIGHT)
-		var sk: Dictionary = _d(_d(D.events.get("mimicSkills")).get(["w", "b", "k"][i]))
+		var sk: Dictionary = _d(_d(D.events.get("mimicSkills")).get(e[3]))
 		var kb := Rect2(p + Vector2(14, 208), Vector2(410, 70))
 		draw_rect(kb, Color("221e2b"))
-		_t2(kb.position + Vector2(12, 25), str(sk.get("name", "")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		draw_multiline_string(font_b, kb.position + Vector2(12, 46), str(sk.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 386, 14, 2, Color("c9bfae"))
+		var ir := Rect2(kb.position + Vector2(10, 12), Vector2(46, 46))
+		draw_rect(ir, Color("17141d"))
+		var it := _tex("res://assets/ui/pas/%s.png" % e[4])
+		if it:
+			draw_texture_rect(it, ir.grow(-5), false)
+		draw_rect(ir, gc, false, 2.0)
+		_t2(kb.position + Vector2(68, 25), str(sk.get("name", "")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		draw_multiline_string(font_b, kb.position + Vector2(68, 46), str(sk.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 332, 14, 2, Color("c9bfae"))
 
 
 func _dex_levels() -> void:
