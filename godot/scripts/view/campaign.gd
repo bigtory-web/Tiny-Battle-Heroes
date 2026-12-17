@@ -1513,7 +1513,7 @@ func _num(v) -> String:
 
 
 ## 얼굴 아이콘: 그림의 머리 꼭대기를 찾아 위 3%에 두고 2.05배로 (화면규칙 공7)
-func _face(id, r: Rect2) -> void:
+func _face(id, r: Rect2, flip := false) -> void:
 	var t := _tex("res://assets/heroes/%s.png" % id)
 	if t == null:
 		return
@@ -1534,7 +1534,16 @@ func _face(id, r: Rect2) -> void:
 				break
 		var sz := w / 2.05
 		face_cache[id] = Rect2((w - sz) / 2.0, top - sz * 0.03, sz, sz)
-	draw_texture_rect_region(t, r, face_cache[id])
+	draw_texture_rect_region(t, Rect2(r.position, Vector2(-r.size.x, r.size.y)) if flip else r, face_cache[id])
+
+
+## DPS 창의 궁극기 횟수 앞 번개 (HTML판 BOLT)
+func _bolt(p: Vector2) -> void:
+	var pts := PackedVector2Array()
+	for q in [[3, 0], [7, 0], [5, 4], [7, 4], [2, 11], [3, 6], [0, 6], [3, 0]]:
+		pts.append(p + Vector2(q[0], q[1]) * 1.45)
+	draw_polyline(pts, Color("17141d"), 2.6)
+	draw_colored_polygon(pts.slice(0, 7), Color("ffd34d"))
 
 
 ## 편성 그대로 전투를 하나 만들어 유닛 능력치를 읽어요 (바뀐 때만)
@@ -1949,11 +1958,12 @@ func _battle_fx() -> void:
 				var mag := JS.truthy(ev.get("mag"))
 				var bp := _bfoot(b)
 				if JS.truthy(ev.get("burn")):
-					fx.pop(bp + Vector2(0, -48) / 1.2, str(amt), Color("ffd04a"), 13)
+					fx.dmg(bp + Vector2(0, -48) / 1.2, str(amt), "burn", Color("ffd04a"), Color("ff3a1a"), 13, 0.8)
 					continue
 				var zsrc := pzones.filter(func(z): return int(z.src) == a.uid)
 				if not zsrc.is_empty():   # 바닥 효과 피해: 화살·베기 없이 숫자만
-					fx.pop(bp + Vector2(0, -56) / 1.2, str(amt), Color("ff9a3a") if zsrc[0].k == "ember" else Color("8ee06a"), 16, 0.85)
+					var zc := Color("ff9a3a") if zsrc[0].k == "ember" else Color("8ee06a")
+					fx.dmg(bp + Vector2(0, -56) / 1.2, str(amt), "skill", zc, zc, 16, 0.85)
 					_hit_stop(b.uid, 0.09, 0.6)
 					continue
 				var ck := "%d>%d" % [a.uid, b.uid]
@@ -1967,7 +1977,9 @@ func _battle_fx() -> void:
 				var cn: int = cg.n
 				var col: Color = Color("ffd02e") if crit else (ELC.get(str(a.el), Color("c99bff")) if mag else (Color.WHITE if a.side == "A" else Color("ffb3a8")))
 				var txt := (str(amt) + "!") if crit else str(amt)
-				var size := 22 if crit else (18 if mag else 14)
+				var more := clampi(roundi((amt / maxf(1.0, float(a.atk)) - 1) * 4), 0, 8)   # 피해가 클수록 크게
+				var size := (24 if crit else (18 if mag else 14)) + more
+				var kind := "crit" if crit else (("frost" if str(a.el) == "water" else "skill") if mag else "hit")
 				var melee: bool = a.range == "melee"
 				var auid := a.uid
 				var buid := b.uid
@@ -1977,7 +1989,7 @@ func _battle_fx() -> void:
 					_hit_stop(buid, 0.18 if crit else 0.13, 1.0)   # 맞은 쪽 멈칫+번쩍
 					if melee:
 						_hit_stop(auid, 0.07, 0.0)                  # 근접 공격자도 짧게 멈칫
-					_combo_pop(cg, cn, amt, bp + Vector2(0, -56) / 1.2, txt, col, size, crit)
+					_combo_pop(cg, cn, amt, bp + Vector2(0, -56) / 1.2, txt, col, size, kind)
 				_mo(auid).atk = 0.4
 				if a.range == "melee":
 					_mo(auid).lunge = 0.18
@@ -1995,7 +2007,7 @@ func _battle_fx() -> void:
 				var hu := _bu(ev.get("to"))
 				if hu and int(JS.num(ev.get("amt"))) > 0:
 					sfx.play("heal", -8.0)
-					fx.pop(_bfoot(hu) + Vector2(0, -60) / 1.2, "+%d" % int(JS.num(ev.amt)), Color("7fe08a"), 14)
+					fx.dmg(_bfoot(hu) + Vector2(0, -60) / 1.2, "+%d" % int(JS.num(ev.amt)), "heal", Color("e9ffd8"), Color("4fd86a"), 15, 1.1)
 			"shield":
 				var su := _bu(ev.get("to"))
 				if su and not ts_ult.is_empty() and ev.get("from") == ts_ult.uid and is_equal_approx(float(ev.t), float(ts_ult.t)):
@@ -2147,25 +2159,27 @@ func _hit_stop(uid: int, dur: float, flash: float) -> void:
 
 
 ## 연타: 두 번째부터 숫자가 아래에 생기며 앞 숫자를 위로 밀고, 끝나면 합계
-func _combo_pop(cg: Dictionary, n: int, amt: int, pos: Vector2, txt: String, col: Color, size: int, crit: bool) -> void:
+func _combo_pop(cg: Dictionary, n: int, amt: int, pos: Vector2, txt: String, col: Color, size: int, kind: String) -> void:
 	cg.sum = int(cg.sum) + amt
+	var crit := kind == "crit"
+	var c2: Color = Color("ff7a1a") if crit else (Color("6fc4ff") if kind == "frost" else col)
+	if kind == "frost":
+		col = Color("dff6ff")
+	var life: float = {"crit": 1.0, "skill": 0.85, "frost": 0.95}.get(kind, 0.75)
 	if n == 1:
 		cg.base = pos
-		cg.pops = [fx.pop(pos, txt, col, size)]
+		cg.pops = [fx.dmg(pos, txt, kind, col, c2, size, life)]
 		return
-	var pink := Color("ffc4ee")
 	for q in cg.pops:
-		q.pos.y -= size * 0.95
-		if not q.get("crit", false) and q.get("combo") == null:
-			q.crit = q.col == Color("ffd02e")
-		q.combo = true
-		if not q.crit:
-			q.col = pink
+		if q.fx != "combo":
+			q.crit = q.fx == "crit"
+			_as_combo(q)
+			q.life = 0.8
+		q.pos.y -= size * 0.8
 		q.life = maxf(float(q.life), 0.8)
-		q.max = maxf(float(q.max), float(q.life))
-	var o := fx.pop(cg.base, txt, col if crit else pink, size, 1.0)
-	o.combo = true
-	o.crit = crit
+	var o := fx.pop(Vector2(cg.pops[0].pos.x, cg.base.y), txt, col, size, 1.0)
+	o.merge({"c2": c2, "x0": cg.base.x, "dir": 1.0, "crit": crit})
+	_as_combo(o)
 	cg.pops.append(o)
 	cg.tok = int(cg.tok) + 1
 	var tok: int = cg.tok
@@ -2173,7 +2187,17 @@ func _combo_pop(cg: Dictionary, n: int, amt: int, pos: Vector2, txt: String, col
 		if cg.tok != tok or battle == null:
 			return
 		var top: Vector2 = cg.pops[0].pos
-		fx.pop(Vector2(cg.base.x, minf(top.y, cg.base.y) - 20), "=%d" % int(cg.sum), Color("ffd34d"), 17))
+		fx.dmg(Vector2(cg.base.x, minf(top.y, cg.base.y) - 17), "=%d" % int(cg.sum), "sum", Color.WHITE, Color("ffd34d"), 17, 0.8))
+
+
+func _as_combo(q: Dictionary) -> void:
+	q.fx = "combo"
+	q.rot = 0.0
+	q.max = 1.0
+	q.life = 1.0
+	if not q.crit:
+		q.col = Color("ffc4ee")
+		q.c2 = Color("ff4fb0")
 
 
 func _hero_white(id: String, foot: Vector2, flip: bool, alpha: float) -> void:
@@ -2681,7 +2705,7 @@ func _p2_board(dragging: bool) -> void:
 		_draw_npc()
 	if _walking():
 		_p2_whoosh()
-	fx.draw(self, font, BT, BK, 1.0 / 1.2)
+	fx.draw(self, font_b if font_b else font, BT, BK, 1.0 / 1.2)
 	_p2_front()
 	for x in list:
 		if x.bar:
@@ -2807,7 +2831,7 @@ func _p2_battle() -> void:
 	draw_set_transform(BT, 0, Vector2(BK, BK))
 	_draw_embers()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	fx.draw(self, font, BT, BK, 1.0 / 1.2)
+	fx.draw(self, font_b if font_b else font, BT, BK, 1.0 / 1.2)
 
 
 ## 전투 중 영웅별 피해량 (HTML판 DPS 창)
@@ -2835,17 +2859,18 @@ func _p2_dps() -> void:
 			var y := 295.0 + k * 60
 			var fr := Rect2(x0 + (14 if i == 0 else 288), y + 6, 48, 48)
 			draw_rect(fr, Color("17141d"))
-			_face(str(u.id), fr.grow(-2))
+			_face(str(u.id), fr.grow(-2), i == 1)   # 상대는 왼쪽 보기
 			draw_rect(fr.grow(-1), GRADE_COL[clampi(u.grade, 1, 4) - 1], false, 2.0)
 			var f := float(u.stats.dealt) / top
 			var num := str(int(u.stats.dealt))
 			var sub := str(int(u.stats.taken))
-			var heart := _tex("res://assets/ui/ui_heart.png")
+			var heart := _tex("res://assets/ui/dps_taken.png")
 			if i == 0:
 				_t2(Vector2(x0 + 72, y + 28), num, 20, Color.WHITE)
 				draw_rect(Rect2(x0 + 142, y + 12, 195, 11), Color("17141d"))
 				draw_rect(Rect2(x0 + 144, y + 14, 191 * f, 7), Color("f2b53a"))
-				_t2(Vector2(x0 + 74, y + 50), "궁 %d" % int(u.stats.ults), 15, Color("ffd34d"))
+				_bolt(Vector2(x0 + 75, y + 36))
+				_t2(Vector2(x0 + 88, y + 50), str(int(u.stats.ults)), 16, Color("ffd34d"))
 				if heart:
 					draw_texture_rect(heart, Rect2(x0 + 122, y + 35, 18, 18), false)
 				_t2(Vector2(x0 + 144, y + 50), sub, 15)
@@ -2853,7 +2878,8 @@ func _p2_dps() -> void:
 				_t2(Vector2(x0, y + 28), num, 20, Color.WHITE, 283, HORIZONTAL_ALIGNMENT_RIGHT)
 				draw_rect(Rect2(x0 + 14, y + 12, 195, 11), Color("17141d"))
 				draw_rect(Rect2(x0 + 16 + 191 * (1 - f), y + 14, 191 * f, 7), Color("d8443e"))
-				_t2(Vector2(x0, y + 50), "궁 %d" % int(u.stats.ults), 15, Color("ffd34d"), 278, HORIZONTAL_ALIGNMENT_RIGHT)
+				_bolt(Vector2(x0 + 254, y + 36))
+				_t2(Vector2(x0, y + 50), str(int(u.stats.ults)), 16, Color("ffd34d"), 278, HORIZONTAL_ALIGNMENT_RIGHT)
 				if heart:
 					draw_texture_rect(heart, Rect2(x0 + 150, y + 35, 18, 18), false)
 				_t2(Vector2(x0 + 172, y + 50), sub, 15)
