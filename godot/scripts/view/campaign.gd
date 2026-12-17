@@ -79,6 +79,8 @@ var amb = preload("res://scripts/view/amb.gd").new()
 var leave_arm := ""   # 떠나기를 한 번 누른 이벤트 판 ("스테이지:종류"). 다른 곳을 누르면 풀림
 var eq_pick := {}   # 상세 창에서 고른 장비 {uid, k: bag|slot, i}
 var eq_arm := false   # 장비 판매를 한 번 누름
+var mm_t0 := -1   # 미믹 결과 창이 뜬 시각(ms)
+var tr_done := {}   # 초월 결과 창 {uid, mid, t0}
 var dex_f := {}   # 도감 필터 {g, job, race, el}
 var face_cache := {}
 var pv_key := 0
@@ -611,10 +613,19 @@ func _end_battle() -> void:
 	S.xp += xpk
 	var n: int = S.stage
 	if _ev_kind() == "mimic":
-		var got := []
-		for k in Rules.mob_loot(st, r.units):
-			got.append(_grant_key(k, true))
-		S.evLoot = {"title": "미믹을 모두 잡았어요!" if r.win else "미믹 사냥이 끝났어요", "items": got}
+		var died := []
+		for e in battle.log:
+			if e.kind == "die":
+				died.append(e.uid)
+		var order: Array = battle.E.duplicate()
+		order.sort_custom(func(a, b): return died.find(a.uid) < died.find(b.uid))
+		var caught := []
+		var miss := []
+		for x in order:
+			var id := "mimic:g2" if x.id == "mimic" and int(x.slot) % 2 else str(x.id)
+			(miss if x.alive or JS.truthy(x.get("escaped")) else caught).append(id)
+		S.evLoot = {"m": caught, "miss": miss, "loot": Rules.mob_loot(st, r.units)}
+		mm_t0 = -1
 		_next_event(false)
 		_restock()
 		phase = "evloot"
@@ -994,7 +1005,7 @@ func _altar_do() -> void:
 		sel_uid = 0
 	ev.used = int(ev.used) + 1
 	ev.m = 0
-	_say("%s 초월! %s의 스킬을 더 쓴다" % [_hname(res.unit.id), _hname(mid)])
+	tr_done = {"uid": int(res.unit.uid), "mid": str(mid), "t0": Time.get_ticks_msec()}
 	_save()
 
 
@@ -1300,8 +1311,14 @@ func _press(id: String) -> void:
 			S.erase("evOffer")
 			_enter_stage()
 		"evok":
+			for k in _d(S.get("evLoot")).get("loot", []):
+				_grant_key(k, true)
 			S.erase("evLoot")
 			_enter_stage()
+		"trok":
+			tr_done = {}
+			phase = "prep"
+			_save()
 		"shopre": _shop_reroll()
 		"roulre": _roul_reroll()
 		"merchre": _merch_reroll()
@@ -3717,6 +3734,15 @@ func _p2_roul() -> void:
 		_btn2(Rect2(553, 547, 175, 52), "두구두구…", "", false, "gray", 19)
 		return
 	var L := _roul_left()
+	if R.mode == "groll":
+		_btn2(Rect2(471, 547, 165, 52), "받기", "take")
+		_btn2(Rect2(644, 547, 165, 52), "포기", "pass", true, "blue", 19)
+		var xr := Rect2(325, 161, 48, 48)
+		draw_rect(xr, Color("17141d"))
+		draw_rect(xr.grow(-3), Color("4a4a4f"))
+		draw_line(xr.position + Vector2(15, 13), xr.position + Vector2(33, 31), Color("8d8d92"), 6.0)
+		draw_line(xr.position + Vector2(33, 13), xr.position + Vector2(15, 31), Color("8d8d92"), 6.0)
+		return
 	if int(L.mx) <= 0:
 		_btn2(Rect2(563, 547, 155, 52), "받기", "take")
 	else:
@@ -4047,8 +4073,50 @@ func _altar_row2(y: float, units: Array, pick: int, prefix: String, skip: int) -
 			btns.append({"rect": r, "id": prefix + str(int(u.uid))})
 
 
+## 초월 뒤: 본체와 얻은 스킬, 오른쪽에 상세 창, [확인]
+func _p2_tr_done(u: Dictionary) -> void:
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
+	_panel2(Rect2(203, 150, 528, 485))
+	var b := Rect2(234, 176, 466, 260)
+	draw_rect(b.grow(3), Color("17141d"))
+	draw_rect(b, Color(0.17, 0.11, 0.25))
+	for j in 7:
+		draw_rect(b.grow_individual(-24 - j * 28, -10 - j * 15, -24 - j * 28, -10 - j * 15), Color(0.5, 0.33, 0.75, 0.07))
+	draw_rect(b.grow(-2), GRADE_COL[Rules.hero_grade_at(D, u.id, u.star) - 1], false, 4.0)
+	draw_set_transform(Vector2(467, 270) * (1.0 - 1.7), 0, Vector2(1.7, 1.7))
+	_fireworks(Vector2(467, 270), (Time.get_ticks_msec() - int(tr_done.t0)) / 1000.0)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var ped := _tex("res://assets/ui/pedestal.png")
+	if ped:
+		draw_texture_rect(ped, Rect2(371, 326, 192, 66), false, Color(0.9, 0.72, 1.2))
+	var t := _tex("res://assets/heroes/%s.png" % u.id)
+	if t:
+		draw_texture_rect(t, Rect2(403, 240, 128, 128), false)
+	_t2(Vector2(234, 422), _hname(u.id), 19, INK, 466, HORIZONTAL_ALIGNMENT_CENTER)
+	var kb := Rect2(230, 455, 474, 87)
+	draw_rect(kb, Color("221e2b"))
+	draw_rect(kb.grow(-1), Color("6a4fa0"), false, 3.0)
+	var txt := "%s 스킬 획득" % str(Rules.hero(D, tr_done.mid).get("ultName", "스킬"))
+	var tw := font_b.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var x := roundf(kb.get_center().x - (tw + 58) / 2)
+	var ut := _tex("res://assets/ui/ult/%s.png" % tr_done.mid)
+	if ut:
+		var ir := Rect2(x, kb.position.y + 21, 45, 45)
+		draw_texture_rect(ut, ir.grow(-3), false)
+		draw_rect(ir, Color("5d5470"), false, 2.0)
+	_t2(Vector2(x + 58, kb.position.y + 53), txt, 26, Color("e2d4ff"))
+	_btn2(Rect2(347, 562, 239, 50), "확인", "trok")
+	_p2_detail(Vector2(739, 130), u, false, str(tr_done.mid))
+	_x2(Vector2(151, 150), "trok")
+
+
 func _p2_altar() -> void:
 	var ev: Dictionary = S.event
+	if not tr_done.is_empty():
+		if _unit(tr_done.uid) != null:
+			_p2_tr_done(_unit(tr_done.uid))
+			return
+		tr_done = {}
 	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
 	_panel2(Rect2(281, 122, 718, 493))
 	_t2(Vector2(281, 156), "초월 제단", 24, INK, 718, HORIZONTAL_ALIGNMENT_CENTER)
@@ -4087,19 +4155,71 @@ func _p2_altar() -> void:
 	_ib("leave", Vector2(757, 622), "leave")
 
 
+## 미믹 결과 (원작 showMimicPop): 상자가 하나씩 떨어지고, 잡은 것만 열린 뒤 보상이 나온다
 func _p2_evloot() -> void:
 	var L: Dictionary = _d(S.get("evLoot"))
-	var items: Array = L.get("items", [])
-	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
-	var h := 180.0 + maxi(1, items.size()) * 32
-	var r := Rect2(390, roundf(392 - h / 2), 500, h)
-	_panel2(r)
-	_t2(Vector2(r.position.x, r.position.y + 48), str(L.get("title", "")), 24, Color("ffe27a"), 500, HORIZONTAL_ALIGNMENT_CENTER)
-	if items.is_empty():
-		_t2(Vector2(r.position.x, r.position.y + 110), "얻은 것이 없어요", 19, INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
-	for i in items.size():
-		_t2(Vector2(r.position.x, r.position.y + 106 + i * 32), str(items[i]), 19, Color("ffd34d"), 500, HORIZONTAL_ALIGNMENT_CENTER)
-	_btn2(Rect2(563, r.end.y - 76, 155, 52), "확인", "evok")
+	var caught: Array = L.get("m", [])
+	var all: Array = caught + L.get("miss", [])
+	var loot: Array = L.get("loot", [])
+	if mm_t0 < 0:
+		mm_t0 = Time.get_ticks_msec()
+	var t := Time.get_ticks_msec() - mm_t0
+	var t_open := 500 + all.size() * 300
+	var t_loot := t_open + 250
+	var t_btn := t_loot + maxi(loot.size() * 90 + 250, 600) if not caught.is_empty() else t_open + 100
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.45))
+	_panel2(Rect2(373, 161, 533, 463), Color(0.165, 0.145, 0.2, 0.92))
+	var stg := Rect2(403, 185, 475, 263)
+	draw_rect(stg.grow(3), Color("17141d"))
+	draw_texture_rect(_h("rstage_loot"), stg, false)
+	var n := all.size()
+	var step := minf(107.0, (stg.size.x - 12) / maxf(1.0, n))
+	var x := roundf(stg.get_center().x - step * n / 2)
+	for i in n:
+		var king: bool = all[i] == "mimicKing"
+		var sz := minf(122.0 if king else 104.0, step * (1.15 if king else 1.0))
+		var at := t - 200 - i * 300
+		if at >= 0:
+			var p := clampf(at / 280.0, 0, 1)
+			var drop := roundf(-52.0 * pow(1.0 - p, 2))
+			var f := 0
+			if i < caught.size() and t >= t_open:
+				var q := (t - t_open) / 450.0
+				f = 0 if q < 0.25 else (1 if q < 0.55 else (2 if q < 1.0 else 3))
+			var tex := _tex("res://assets/events/%s_open.png" % {"mimic": "mimic", "mimic:g2": "mimic_g2", "mimicKing": "mimic_king"}.get(all[i], "mimic"))
+			if tex:
+				var fw := tex.get_width() / 4.0
+				draw_texture_rect_region(tex, Rect2(roundf(x + (step - sz) / 2), 396 - sz + drop, sz, sz), Rect2(f * fw, 0, fw, tex.get_height()))
+		x += step
+	var deco := _h("mm_deco")
+	if deco:
+		for c in [[stg.position + Vector2(5, 5), Vector2(1, 1)], [Vector2(stg.end.x - 5, stg.position.y + 5), Vector2(-1, 1)], [Vector2(stg.position.x + 5, stg.end.y - 5), Vector2(1, -1)], [stg.end - Vector2(5, 5), Vector2(-1, -1)]]:
+			draw_set_transform(c[0], 0, c[1])
+			draw_texture_rect(deco, Rect2(0, 0, 42, 42), false)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_rect(stg.grow(-1), Color("5d5470"), false, 2.0)
+	if caught.is_empty():
+		if t >= t_btn:
+			_t2(Vector2(373, 499), "잡은 미믹이 없습니다.", 19, Color("c9c1d6"), 533, HORIZONTAL_ALIGNMENT_CENTER, false)
+	else:
+		var lw := minf(68.0, (490.0 - 8 * (loot.size() - 1)) / maxf(1.0, loot.size()))
+		var lx := roundf(640 - (lw * loot.size() + 8 * (loot.size() - 1)) / 2)
+		for i in loot.size():
+			var at := t - t_loot - i * 90
+			if at >= 0:
+				var r := Rect2(lx + i * (lw + 8), 460 + roundf(8 * (1.0 - clampf(at / 250.0, 0, 1))), lw, 68)
+				draw_rect(r, Color("17141d"))
+				draw_rect(r.grow(-1), Color("5d5470"), false, 2.0)
+				var ic := minf(46.0, lw - 8)
+				_key_pic(loot[i], Rect2(r.get_center() - Vector2(ic, ic) / 2, Vector2(ic, ic)))
+				var pr := Rules.loot_parse(loot[i])
+				if pr.type == "g":
+					_t2(Vector2(r.position.x, r.end.y - 5), _comma(int(round(int(pr.amt) * clampf((t - t_loot) / 550.0, 0, 1)))), 16, Color("ffd34d"), lw - 4, HORIZONTAL_ALIGNMENT_RIGHT)
+	if t >= t_btn and not caught.is_empty():
+		draw_set_transform(Vector2(640, 280) * (1.0 - 1.7), 0, Vector2(1.7, 1.7))
+		_fireworks(Vector2(640, 280), (t - t_btn) / 1000.0)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	_btn2(Rect2(589, 549, 102, 50), "받기", "evok", t >= t_btn)
 
 
 func _p2_merc() -> void:
@@ -4167,10 +4287,12 @@ func _ult_num(h: Dictionary) -> String:
 
 
 # ───── 영웅 상세 창 (화면규칙 전5, HTML판 자리). o = 창 왼쪽 위. owned면 장비와 판매 ─────
-func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
+func _p2_detail(o: Vector2, u: Dictionary, owned: bool, gained := "") -> void:
 	var h := Rules.hero(D, u.id)
+	var sid: String = u.id if gained == "" else gained
+	var sh := Rules.hero(D, sid)
 	var bu = null
-	if owned and _cell_of(int(u.uid)) >= 0:
+	if (owned or gained != "") and _cell_of(int(u.uid)) >= 0:
 		for x in _preview()[0]:
 			if int(x.slot) == _cell_of(int(u.uid)):
 				bu = x
@@ -4254,13 +4376,15 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 		else:
 			_btn2(qr, "빼기", "dqout", S.eqBag.size() < _eq_bag_max(), "yellow", 19)
 	else:
-		_t2(kb.position + Vector2(14, 29), str(h.get("ultName", "스킬")), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var un := _ult_num(h)
+		if gained != "":
+			draw_rect(kb.grow(-1), Color("c9a6ff"), false, 3.0)
+		_t2(kb.position + Vector2(14, 29), str(sh.get("ultName", "스킬")) + ("  초월" if gained != "" else ""), 17, Color("ff9a3a"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var un := _ult_num(sh)
 		_t2(kb.position + Vector2(14, 29), un, 16, Color("5fc8ff") if un.is_valid_int() else Color("f2b53a"), 303, HORIZONTAL_ALIGNMENT_RIGHT, false)
 		if un.is_valid_int():
 			var bp := kb.position + Vector2(312 - font_b.get_string_size(un, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x - 12, 14)
 			draw_colored_polygon(PackedVector2Array([bp + Vector2(6, 0), bp + Vector2(0, 10), bp + Vector2(5, 10), bp + Vector2(3, 18), bp + Vector2(10, 7), bp + Vector2(5, 7), bp + Vector2(9, 0)]), Color("ffd34d"))
-		var ut := _tex("res://assets/ui/ult/%s.png" % u.id)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
+		var ut := _tex("res://assets/ui/ult/%s.png" % sid)   # 설명 상자: 왼쪽 아이콘, 오른쪽 글 (화면규칙 전5)
 		var tx := 14.0
 		if ut:
 			var ir := Rect2(kb.position + Vector2(14, 43), Vector2(52, 52))
@@ -4268,12 +4392,13 @@ func _p2_detail(o: Vector2, u: Dictionary, owned: bool) -> void:
 			draw_rect(ir, Color("5d5470"), false, 2.0)
 			tx = 76.0
 		var hint: bool = owned and not S.eqBag.is_empty()
-		draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(h.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - (80 if hint else 56)) / 19) + 1, Color("c9bfae"))
+		draw_multiline_string(font_b, kb.position + Vector2(tx, 58), str(_d(sh.get("ult")).get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 317 - tx, 15, int((kb.size.y - (80 if hint else 56)) / 19) + 1, Color("c9bfae"))
 		if hint:
 			_t2(Vector2(kb.position.x, kb.end.y - 9), "가방 장비를 누른 뒤, 끼울 칸을 눌러요", 13, Color("8d869c"), 331, HORIZONTAL_ALIGNMENT_CENTER, false)
 	if owned:
 		_btn2(Rect2(o + Vector2(19, 503), Vector2(331, 49)), "판매 %dG" % Rules.hero_sell_price(D, u.id, int(u.star)), "sell", true, "red", 20)
-	_x2(o + Vector2(-48, 0), "dclose")
+	if gained == "":
+		_x2(o + Vector2(-48, 0), "dclose")
 
 
 # ───── 도감 (HTML판: 화면 전체, 왼쪽 목록 + 오른쪽 설명) ─────
