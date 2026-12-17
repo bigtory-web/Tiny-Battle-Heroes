@@ -75,6 +75,7 @@ var dps_on := true
 var dex_open := false
 var dex_tab := 0
 var dex_sel := ""
+var amb = preload("res://scripts/view/amb.gd").new()
 var dex_f := {}   # 도감 필터 {g, job, race, el}
 var face_cache := {}
 var pv_key := 0
@@ -354,8 +355,10 @@ func _new_run(c := 1, t := "easy") -> void:
 	var stars := []
 	var ids := Rules.roll_campfire(D, rf, 1, 0, stars)
 	S.event = {"kind": "campfire", "start": true, "ids": ids, "stars": stars}
+	phase = "prep"
+	R = {}
 	_refresh_stage()
-	_open_camp()
+	_save()
 
 
 func _refresh_stage() -> void:
@@ -373,7 +376,7 @@ func _refresh_stage() -> void:
 ## 전투 없는 이벤트 스테이지인지(모닥불은 따로 열리고, 미믹은 전투예요)
 func _ev_stage() -> bool:
 	var ev = S.get("event")
-	return ev is Dictionary and NPC.has(ev.kind) and Rules.is_event_stage(D, ev.kind)
+	return ev is Dictionary and (NPC.has(ev.kind) or (ev.kind == "campfire" and ev.has("ids"))) and Rules.is_event_stage(D, ev.kind)
 
 
 func _ev_kind() -> String:
@@ -644,7 +647,7 @@ func _end_battle() -> void:
 			for id in ids:
 				bn.append(Rules.hero_bonus(D, id, n, rf, _plv()))
 			S.event = {"kind": "campfire", "lose": true, "ids": ids, "stars": stars, "bonus": bn}
-			_open_camp()
+			phase = "prep"
 		else:
 			_next_event(false)
 			phase = "prep"
@@ -770,8 +773,6 @@ func _next_event(fresh: bool) -> void:
 func _enter_stage() -> void:
 	phase = "prep"
 	_refresh_stage()
-	if _ev_stage():
-		_open_event()
 	_save()
 
 
@@ -789,6 +790,9 @@ func _open_event() -> void:
 	if not ev.has("line"):
 		ev.line = _ev_line(ev.kind, "enter")
 	match ev.kind:
+		"campfire":
+			_open_camp()
+			return
 		"fairy":
 			var keys := []
 			for id in ev.get("ids", []):
@@ -1239,7 +1243,12 @@ func _press(id: String) -> void:
 		"mclose": phase = meta_back
 		"pclose": phase = "prep"
 		"evopen": _open_event()
-		"leave": _finish_event()
+		"leave":
+			if _ev_kind() == "campfire":   # 상점은 다시 채우지 않는다(룰렛에서 안 받은 것과 같게)
+				_next_event(false)
+				_enter_stage()
+			else:
+				_finish_event()
 		"spin": _groll_spin()
 		"tr": _altar_do()
 		"hire": _hire()
@@ -1472,6 +1481,34 @@ func _draw_npc() -> void:
 		draw_texture_rect_region(t, dst, Rect2(fr * h, 0, h, h))
 	elif t:
 		draw_texture_rect(t, dst, false)
+	_ev_bubble(foot, sz)
+
+
+## 둘러앉는 자리: 왼쪽·오른위·오른아래 먼저, 그다음 왼위·오른쪽·왼아래 (HTML판 CF_POS)
+const CF_FEET := [Vector2(758, 523), Vector2(952, 455), Vector2(952, 591), Vector2(824, 455), Vector2(1016, 523), Vector2(824, 591)]
+
+
+func _draw_camp() -> void:
+	var ev: Dictionary = S.event
+	var list := [{"foot": Vector2(888.5, 523), "id": ""}]
+	for i in mini(ev.ids.size(), CF_FEET.size()):
+		if not ev.get("got", []).has(ev.ids[i]):
+			var sv := int(JS.orv(ev.stars[i] if i < ev.get("stars", []).size() else null, 1))
+			list.append({"foot": CF_FEET[i], "id": str(ev.ids[i]), "flip": i in [1, 2, 4], "g": Rules.hero_grade_at(D, ev.ids[i], sv)})
+	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
+	for x in list:
+		if x.id == "":
+			var t := _tex("res://assets/events/ev_campfire.png")
+			if t:
+				var h := float(t.get_height())
+				draw_texture_rect_region(t, Rect2(x.foot.x - 43, x.foot.y - 77, 87, 87), Rect2(int(Time.get_ticks_msec() / 180) % 3 * h, 0, h, h))
+		else:
+			_spr2(x.id, x.foot, x.flip, x.g)
+	_ev_bubble(CF_FEET[1], 77.0)
+
+
+func _ev_bubble(foot: Vector2, sz: float) -> void:
+	var ev: Dictionary = S.event
 	if not ev.has("line"):
 		ev.line = _ev_line(ev.kind, "enter")
 	var line := str(ev.get("line", ""))
@@ -2654,6 +2691,8 @@ func _draw_prep2() -> void:
 		_p2_battle()
 	else:
 		_p2_board(dragging)
+	if not dex_open and S.get("event") is Dictionary and S.stage < Rules.stage_count(D) and not _walking():
+		amb.draw(self, font_b if font_b else font, _ev_kind(), fighting)
 	_p2_bars()
 	if fighting:
 		_p2_ult_cuts()
@@ -2667,7 +2706,10 @@ func _draw_prep2() -> void:
 		var full_ok: bool = not S.cells.is_empty()
 		if _ev_stage():
 			_ib({"altar": "transcend", "groll": "groll_btn"}.get(_ev_kind(), "talk"), Vector2(533, 614), "evopen")
-			_ib("leave", Vector2(757, 614), "leave")
+			if _ev_kind() == "campfire" and S.units.is_empty():   # 영웅이 없으면 먼저 말 걸기
+				draw_texture(_h("leave"), Vector2(757, 614), Color(0.5, 0.5, 0.5))
+			else:
+				_ib("leave", Vector2(757, 614), "leave")
 		else:
 			_ib("fight_on" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
 		if _detail_open():
@@ -2837,7 +2879,10 @@ func _p2_board(dragging: bool) -> void:
 		_spr2(x.id, Vector2.ZERO, x.flip, x.g, x.sz)
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if _ev_stage() and not _walking():
-		_draw_npc()
+		if _ev_kind() == "campfire":
+			_draw_camp()
+		else:
+			_draw_npc()
 	if _walking():
 		_p2_whoosh()
 	fx.draw(self, font_b if font_b else font, BT, BK, 1.0 / 1.2)
@@ -3331,8 +3376,6 @@ func _test_press(id: String) -> void:
 				S.bell = 0
 			sel_uid = 0
 			_refresh_stage()
-			if _ev_kind() == "campfire":
-				_open_camp()
 			walk_stage = -1
 			_save()
 
@@ -3509,6 +3552,10 @@ func _p2_rbox(theme: String, keys: Array, at: int, f: float, gone: Array, extra:
 		rx = _chip2(rx, 196, str(D.jobs.get(h.get("job"), "")), Color("5fb0ff"))
 		_chip2(rx, 196, str(D.races.get(h.get("race"), "")), Color("5fcf6a"))
 	else:
+		if theme == "fairy":
+			var w := 53.0 * (0.91 + 0.09 * cos(Time.get_ticks_msec() / 3200.0 * TAU))
+			draw_texture_rect(amb._png("wing_l"), Rect2(608 - w, 244, w, 67), false)
+			draw_texture_rect(amb._png("wing_r"), Rect2(672, 244, w, 67), false)
 		_key_pic(cur, Rect2(592, 261, 96, 96))
 		if int(lb.grade) > 0:
 			_chip2(867, 196, "티어%d" % int(lb.grade), gc)
