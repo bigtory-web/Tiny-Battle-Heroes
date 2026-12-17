@@ -66,6 +66,7 @@ var meta_back := "chsel"
 
 func _ready() -> void:
 	add_child(sfx)
+	_migrate_old()
 	var cfg = GameDB.load_json(SET_PATH) if FileAccess.file_exists(SET_PATH) else null
 	sfx.mute = JS.truthy(cfg.get("mute", true)) if cfg is Dictionary else true   # 기본은 소리 끔
 	AudioServer.set_bus_mute(0, sfx.mute)
@@ -99,6 +100,31 @@ func _chap(c: int) -> Dictionary:
 # ───── 저장 칸 ─────
 func _slot_file(n: int, file: String) -> String:
 	return "user://slot%d/%s" % [n, file]
+
+
+## 저장 칸이 생기기 전의 저장을 칸 1로 옮겨요(칸 1이 비어 있을 때만). 예전 파일은 .old 로 남겨요.
+func _migrate_old() -> void:
+	var files := ["campaign_save.json", "progress.json"]
+	for file in files:
+		if FileAccess.file_exists(_slot_file(1, file)):
+			return
+	var found := files.filter(func(x): return FileAccess.file_exists("user://" + x))
+	if found.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute("user://slot1")
+	for file in found:
+		if DirAccess.copy_absolute("user://" + file, _slot_file(1, file)) != OK:
+			for x in found:   # 반만 옮겨지지 않게 되돌리고 다음에 다시
+				DirAccess.remove_absolute(_slot_file(1, x))
+			return
+	var p = GameDB.load_json("user://progress.json") if found.has("progress.json") else null
+	if p is Dictionary and p.has("mute") and not FileAccess.file_exists(SET_PATH):
+		var cf := FileAccess.open(SET_PATH, FileAccess.WRITE)
+		if cf:
+			cf.store_string(JSON.stringify({"mute": JS.truthy(p.mute)}))
+			cf.close()
+	for file in found:
+		DirAccess.rename_absolute("user://" + file, "user://" + file + ".old")
 
 
 func _to_slots() -> void:
