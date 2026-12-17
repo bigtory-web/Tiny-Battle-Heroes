@@ -3318,13 +3318,15 @@ func _merch_reroll() -> void:
 const KEYS := {KEY_SPACE: "fight", KEY_Q: "speed", KEY_W: "skip", KEY_E: "punch"}
 const AK := Vector2(1020.0 / 720.0, 567.0 / 400.0)   # 전장 좌표 → 화면
 const INK := Color("f3e6c4")
+const BT := Vector2(28, -58.8)   # 예전 전장 좌표 → 화면: BT + p * BK
+const BK := 1.7
 var font_b: Font
 var aim_key := -1
 var aims: Array = []   # [{side, slot, from, foe}] 첫 공격 대상 머리 위 얼굴
 
 
 func _p2() -> bool:
-	return phase == "prep" and not dex_open and not D.is_empty()
+	return not D.is_empty() and not phase in ["slots", "chsel", "meta"]
 
 
 func _arena(x: float, y: float) -> Vector2:
@@ -3377,18 +3379,24 @@ func _hex2(p: Vector2, fill: Color, line: Color, lw := 1.0) -> void:
 
 
 ## HTML판 drawBars: 발밑 체력 4칸 + 기력 줄
-func _feet_bar(foot: Vector2, ally: bool) -> void:
+func _feet_bar(foot: Vector2, ally: bool, hp := 1.0, en := 0.0, sh := 0.0) -> void:
 	var o := Vector2(roundf(foot.x - 31), roundf(foot.y + 6))
 	draw_rect(Rect2(o - Vector2(3, 3), Vector2(68, 17)), Color("17141d"))
-	draw_rect(Rect2(o, Vector2(62, 6)), Color("5fc85a") if ally else Color("d8443e"))
-	draw_rect(Rect2(o, Vector2(62, 3)), Color("b6f59a") if ally else Color("ff8f7a"))
+	draw_rect(Rect2(o, Vector2(62, 6)), Color("3a2c34"))
+	var w := roundf(62 * clampf(hp, 0, 1))
+	var low := ally and hp < 0.3
+	draw_rect(Rect2(o, Vector2(w, 6)), Color("e8a23a") if low else (Color("5fc85a") if ally else Color("d8443e")))
+	draw_rect(Rect2(o, Vector2(w, 3)), Color("ffd27a") if low else (Color("b6f59a") if ally else Color("ff8f7a")))
+	if sh > 0:
+		draw_rect(Rect2(o, Vector2(roundf(62 * clampf(sh, 0, 1)), 2)), Color.WHITE)
 	for k in range(1, 4):
 		draw_rect(Rect2(o + Vector2(roundf(k * 15.5) - 1, 0), Vector2(3, 6)), Color("17141d"))
 	draw_rect(Rect2(o + Vector2(0, 8), Vector2(62, 3)), Color("2a2533"))
+	if en > 0:
+		draw_rect(Rect2(o + Vector2(0, 8), Vector2(roundf(62 * clampf(en, 0, 1)), 3)), Color("ffe08a") if en >= 0.999 else Color("f2b53a"))
 
 
-func _spr2(id, foot: Vector2, flip: bool, grade: int) -> void:
-	var sz := 77.0
+func _spr2(id, foot: Vector2, flip: bool, grade: int, sz := 77.0) -> void:
 	var r := Rect2(foot.x - sz / 2, foot.y - sz + 3, sz, sz)
 	if flip:
 		r.size.x = -sz   # Godot 4: 음수 너비 = 같은 자리에서 좌우 뒤집기
@@ -3437,10 +3445,90 @@ func _detail_screen() -> Rect2:
 	return Rect2((r.position + GAME_POS) * k, r.size * k)
 
 
+## 판 화면 하나: 틀 → 전장 → 유닛 → 위 막대·유물·HUD·옆 버튼 → 창·팝업
 func _draw_prep2() -> void:
+	var prep: bool = phase == "prep" and not dex_open
+	var fighting: bool = phase == "battle" and battle != null
 	draw_texture(_h("chrome"), Vector2.ZERO)
 	draw_texture(_h("field%d" % clampi(int(S.ch), 1, 3)), Vector2(130, 109))
 	var dragging: bool = drag != null and drag.start.distance_to(drag.pos) > 6
+	if fighting:
+		_p2_battle()
+	else:
+		_p2_board(dragging)
+	_p2_bars()
+	if fighting and dps_on:
+		_p2_dps()
+	_p2_relics()
+	_p2_hud()
+	_p2_side()
+	_p2_cry_pot()
+	if prep:
+		var full_ok: bool = not S.cells.is_empty()
+		if _ev_stage():
+			_ib("talk", Vector2(533, 614), "evopen")
+			_ib("leave", Vector2(757, 614), "leave")
+		elif _ev_kind() == "mimic":
+			_ib("fight_blank" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
+			if full_ok:
+				_t2(Vector2(552, 652), "미믹 잡기", 25, Color("3a2208"), 176, HORIZONTAL_ALIGNMENT_CENTER, false)
+		else:
+			_ib("fight_on" if full_ok else "fight_off", Vector2(552, 613), "fight", full_ok)
+		if _detail_open():
+			var n0 := btns.size()
+			_old(func(): _draw_detail(_detail_rect(true), _unit(sel_uid), true))
+			var mine := btns.slice(n0)
+			btns.resize(n0)
+			btns = mine + btns
+		if dragging and _unit(drag.uid):
+			_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
+	else:
+		_p2_popup()
+	if msg_t > 0:
+		_t2(Vector2(130, 596), msg, 20, Color("ffe27a"), 1020, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## 아직 예전 좌표(880x496)로 그리는 창: 키워서 그리고 버튼 자리도 같이 옮겨요
+func _old(fn: Callable) -> void:
+	var k := 1280.0 / GAME_SIZE.x
+	var n0 := btns.size()
+	draw_set_transform(GAME_POS * k, 0, Vector2(k, k))
+	fn.call()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	for i in range(n0, btns.size()):
+		btns[i].rect = Rect2((btns[i].rect.position + GAME_POS) * k, btns[i].rect.size * k)
+
+
+func _p2_popup() -> void:
+	match phase:
+		"roul": _old(_draw_roul)
+		"shop": _old(_draw_shop)
+		"equip": _old(_draw_equip)
+		"merch": _old(_draw_merch)
+		"groll": _old(_draw_groll)
+		"altar": _old(_draw_altar)
+		"evloot": _old(_draw_evloot)
+		"merc": _old(_draw_merc)
+		"pshop": _old(_draw_pshop)
+		"over": _old(func(): _draw_end("패배", "체력이 0이 됐어요. 스테이지 %s까지 왔어요." % Rules.stage_name(D, S.stage)))
+		"clear": _old(func(): _draw_end("모험 완료!", "%d장 %s(%s) %d스테이지를 모두 깼어요." % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper(), Rules.stage_count(D)]))
+		"prep":
+			if dex_open:
+				btns = []
+				_old(_draw_dex)
+
+
+func _p2_cry_pot() -> void:
+	var from_btn := btns.size()
+	var sh := Vector2(140, 638 - (FY + 408))
+	draw_set_transform(sh, 0, Vector2.ONE)
+	_draw_cry_pot()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	for i in range(from_btn, btns.size()):
+		btns[i].rect.position += sh
+
+
+func _p2_board(dragging: bool) -> void:
 	var lines: Array = D.battle.arena.lines
 	var team: Array = st.get("team", [])
 	var foe_on := {}
@@ -3465,23 +3553,27 @@ func _draw_prep2() -> void:
 				if dragging and fp.distance_to(drag.pos) < 46:
 					_hex2(fp, Color(1, 0.9, 0.4, 0.22), Color("ffe27a"), 2.0)
 	_draw_marks()
-	# 캐릭터
 	var list := []
 	for k in S.cells:
 		var u = _unit(S.cells[k])
 		if u and not (dragging and drag.uid == int(u.uid)):
-			list.append({"id": u.id, "g": Rules.hero_grade_at(D, u.id, u.star), "foot": _cell_pos(int(k)), "flip": false})
+			list.append({"id": u.id, "g": Rules.hero_grade_at(D, u.id, u.star), "foot": _cell_pos(int(k)), "flip": false, "sz": 77.0})
 	for e in team:
 		var fp := _cell_pos(int(e.slot))
 		fp.x = 1280 - fp.x
-		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true})
+		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true, "sz": 115.0 if JS.truthy(e.get("boss")) else 77.0})
 	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
 	for x in list:
-		_spr2(x.id, x.foot, x.flip, x.g)
-	draw_texture_rect(_h("fg%d" % clampi(int(S.ch), 1, 3)), Rect2(130, 563, 1020, 113), false)
+		_spr2(x.id, x.foot, x.flip, x.g, x.sz)
+	if _ev_stage():
+		draw_set_transform(Vector2(130, 109 - FY * AK.y), 0, AK)
+		_draw_npc()
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	fx.draw(self, font, BT, BK)
+	_p2_front()
 	for x in list:
 		_feet_bar(x.foot, not x.flip)
-	if not dragging:
+	if not dragging and phase == "prep" and not dex_open:
 		var seen := {}
 		for a in _aims():
 			var key := "%s%d" % [a.side, a.slot]
@@ -3494,81 +3586,163 @@ func _draw_prep2() -> void:
 			draw_rect(r, Color("17141d"))
 			_face(a.from, r.grow(-3))
 			draw_rect(r.grow(-1), Color("e0483e") if a.foe else Color("4fbf58"), false, 2.0)
-	if _ev_stage():
-		draw_set_transform(Vector2(130, 109 - FY * AK.y), 0, AK)
-		_draw_npc()
-		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	fx.draw(self, font)
-	_p2_bars()
-	_p2_relics()
-	_p2_hud()
-	_p2_side()
-	# 수정·물약 줄 (전장 왼쪽 아래)
-	var from_btn := btns.size()
-	var sh := Vector2(140, 638 - (FY + 408))
-	draw_set_transform(sh, 0, Vector2.ONE)
-	_draw_cry_pot()
+
+
+func _p2_front() -> void:
+	draw_texture_rect(_h("fg%d" % clampi(int(S.ch), 1, 3)), Rect2(130, 563, 1020, 113), false)
+
+
+func _p2_battle() -> void:
+	draw_set_transform(BT, 0, Vector2(BK, BK))
+	_draw_ground()
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	for i in range(from_btn, btns.size()):
-		btns[i].rect.position += sh
-	if _ev_stage():
-		_ib("talk", Vector2(533, 614), "evopen")
-		_ib("leave", Vector2(757, 614), "leave")
-	elif _ev_kind() == "mimic":
-		_ib("fight_blank" if not S.cells.is_empty() else "fight_off", Vector2(552, 613), "fight", not S.cells.is_empty())
-		if not S.cells.is_empty():
-			_t2(Vector2(552, 652), "미믹 잡기", 25, Color("3a2208"), 176, HORIZONTAL_ALIGNMENT_CENTER, false)
-	else:
-		_ib("fight_on" if not S.cells.is_empty() else "fight_off", Vector2(552, 613), "fight", not S.cells.is_empty())
-	if _detail_open():
-		var k := 1280.0 / GAME_SIZE.x
-		var n0 := btns.size()
-		draw_set_transform(GAME_POS * k, 0, Vector2(k, k))
-		_draw_detail(_detail_rect(true), _unit(sel_uid), true)
+	_draw_marks()
+	var units: Array = battle.A + battle.E
+	units.sort_custom(func(a, b): return a.y < b.y)
+	var bars := []
+	for u in units:
+		if not u.alive:
+			continue
+		var of := _bfoot(u)
+		var kb = knocks.get(u.uid)
+		if kb != null and float(kb.t) > 0:
+			var kk := maxf(0.0, float(kb.t)) / 0.15
+			of.x -= float(kb.dx) * kk * kk   # 처음엔 빠르게, 끝에 살짝 느리게
+		var hs = hstop.get(u.uid)
+		var stop: bool = hs != null and float(hs.t) > 0
+		if stop and float(hs.flash) > 0:
+			var shk := 1.2 if float(hs.flash) >= 0.8 else 0.6
+			of.x += shk if randf() < 0.5 else -shk
+		var foot := (BT + of * BK).round()
+		var sid: String = str(u.id)
+		var flip: bool = u.side == "E"
+		var mob := false
+		if flip:
+			for e in st.get("team", []):
+				if int(e.slot) == u.slot:
+					sid = _eid(e)
+					mob = JS.truthy(e.get("mob"))
+		var sz := 115.0 if u.boss else 77.0
+		draw_set_transform(foot, 0, Vector2(1, 0.24))
+		draw_circle(Vector2.ZERO, sz * 0.34, Color(0, 0, 0, 0.4))
 		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		var mine := btns.slice(n0)
-		btns.resize(n0)
-		for b in mine:
-			b.rect = Rect2((b.rect.position + GAME_POS) * k, b.rect.size * k)
-		btns = mine + btns
-	if dragging and _unit(drag.uid):
-		_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
-	if msg_t > 0:
-		_t2(Vector2(130, 596), msg, 20, Color("ffe27a"), 1020, HORIZONTAL_ALIGNMENT_CENTER)
+		_spr2(sid, foot, flip, 0 if mob else clampi(u.grade, 1, 4), sz)
+		if stop and float(hs.flash) > 0:
+			var w: Texture2D = wsil.get("res://assets/heroes/%s.png" % sid)
+			if w:
+				var r := Rect2(foot.x - sz / 2, foot.y - sz + 3, sz, sz)
+				if flip:
+					r.size.x = -sz
+				draw_texture_rect(w, r, false, Color(1, 1, 1, float(hs.flash) * minf(1.0, 1.6 * float(hs.t) / float(hs.max))))
+		if (u.shield > 1 and u.alive) or float(brk.get(u.uid, 0.0)) > 0:
+			draw_set_transform(BT, 0, Vector2(BK, BK))
+			_draw_bubble(u, of)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		bars.append([foot, u])
+	_p2_front()
+	for b in bars:
+		var u: BattleUnit = b[1]
+		var m := maxf(u.maxHp, 1.0)
+		_feet_bar(b[0], u.side == "A", u.hp / m, u.energy / maxf(u.enMax, 1.0), u.shield / m if u.shield > 1 else 0.0)
+	draw_set_transform(BT, 0, Vector2(BK, BK))
+	_draw_embers()
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	fx.draw(self, font, BT, BK)
+
+
+## 전투 중 영웅별 피해량 (HTML판 DPS 창)
+func _p2_dps() -> void:
+	for i in 2:
+		var units: Array = (battle.A if i == 0 else battle.E).duplicate()
+		units.sort_custom(func(a, b): return float(a.stats.dealt) > float(b.stats.dealt))
+		units = units.slice(0, 5)
+		var top := 1.0
+		for u in units:
+			top = maxf(top, float(u.stats.dealt))
+		var x0 := 123.0 if i == 0 else 807.0
+		var box := Rect2(x0, 246, 349, 63 + units.size() * 60)
+		draw_rect(box, Color("17141d"))
+		draw_rect(box.grow(-3), Color("3b3447"))
+		var body := Rect2(x0 + 5, 289, 339, units.size() * 60 + 15)
+		draw_rect(body, Color("17141d"))
+		draw_rect(body.grow(-3), Color("262030"))
+		if i == 0:
+			_t2(Vector2(x0 + 14, 275), "우리 DPS", 19, Color.WHITE)
+		else:
+			_t2(Vector2(x0, 275), "상대 DPS", 19, Color.WHITE, 336, HORIZONTAL_ALIGNMENT_RIGHT)
+		for k in units.size():
+			var u: BattleUnit = units[k]
+			var y := 295.0 + k * 60
+			var fr := Rect2(x0 + (14 if i == 0 else 288), y + 6, 48, 48)
+			draw_rect(fr, Color("17141d"))
+			_face(str(u.id), fr.grow(-2))
+			draw_rect(fr.grow(-1), GRADE_COL[clampi(u.grade, 1, 4) - 1], false, 2.0)
+			var f := float(u.stats.dealt) / top
+			var num := str(int(u.stats.dealt))
+			var sub := str(int(u.stats.taken))
+			var heart := _tex("res://assets/ui/ui_heart.png")
+			if i == 0:
+				_t2(Vector2(x0 + 72, y + 28), num, 20, Color.WHITE)
+				draw_rect(Rect2(x0 + 142, y + 12, 195, 11), Color("17141d"))
+				draw_rect(Rect2(x0 + 144, y + 14, 191 * f, 7), Color("f2b53a"))
+				_t2(Vector2(x0 + 74, y + 50), "궁 %d" % int(u.stats.ults), 15, Color("ffd34d"))
+				if heart:
+					draw_texture_rect(heart, Rect2(x0 + 122, y + 35, 18, 18), false)
+				_t2(Vector2(x0 + 144, y + 50), sub, 15)
+			else:
+				_t2(Vector2(x0, y + 28), num, 20, Color.WHITE, 283, HORIZONTAL_ALIGNMENT_RIGHT)
+				draw_rect(Rect2(x0 + 14, y + 12, 195, 11), Color("17141d"))
+				draw_rect(Rect2(x0 + 16 + 191 * (1 - f), y + 14, 191 * f, 7), Color("d8443e"))
+				_t2(Vector2(x0, y + 50), "궁 %d" % int(u.stats.ults), 15, Color("ffd34d"), 278, HORIZONTAL_ALIGNMENT_RIGHT)
+				if heart:
+					draw_texture_rect(heart, Rect2(x0 + 150, y + 35, 18, 18), false)
+				_t2(Vector2(x0 + 172, y + 50), sub, 15)
 
 
 func _p2_bars() -> void:
 	draw_rect(Rect2(130, 109, 1020, 567), Color("17141d"), false, 8.0)
 	draw_texture(_h("vsbar"), Vector2(126, 105))
-	var sides: Array = _preview()
+	var fighting: bool = phase == "battle" and battle != null
+	var sides: Array = [battle.A, battle.E] if fighting else _preview()
+	var live := [{}, {}]
+	if fighting:
+		for i in 2:
+			for u in sides[i]:
+				if u.alive:
+					live[i][u.slot] = true
 	var BOT = load("res://scripts/core/bot.gd")
 	var pws := [0.0, 0.0]
 	for k in S.cells:
 		var au = _unit(S.cells[k])
-		if au:
+		if au and (not fighting or live[0].has(int(k))):
 			pws[0] += BOT.unit_power(D, au, Rules.hero_level(D, _plv()))
 	for e in st.get("team", []):
-		if not JS.truthy(e.get("mob")):
+		if not JS.truthy(e.get("mob")) and (not fighting or live[1].has(int(e.slot))):
 			var m: Dictionary = _d(e.get("mul"))
 			pws[1] += BOT.unit_power(D, {"id": e.id, "star": e.get("star", 1)}, e.level) * sqrt(float(m.get("hp", 1)) * float(m.get("atk", 1)))
 	pws[0] *= BOT.relic_power_mul(D, S.skills)
 	pws[1] *= BOT.relic_power_mul(D, st.get("skills", []))
 	for i in 2:
 		var hp := 0.0
+		var mx := 0.0
 		var pw: float = roundf(pws[i])
 		for u in sides[i]:
-			hp += u.maxHp
+			mx += u.maxHp
+			hp += u.maxHp if not fighting else (maxf(0.0, u.hp) if u.alive else 0.0)
 		var x := 214.0 if i == 0 else 688.0
 		if hp > 0:
-			draw_rect(Rect2(x + 3, 113, 372, 15), Color("5fc85a") if i == 0 else Color("d8443e"))
-			draw_rect(Rect2(x + 3, 113, 372, 5), Color("8fe57f") if i == 0 else Color("f07065"))
-		_t2(Vector2(x, 128), _comma(int(hp)) if hp > 0 else "???", 17, Color.WHITE, 378, HORIZONTAL_ALIGNMENT_CENTER)
+			var fw := roundf(372 * clampf(hp / maxf(mx, 1.0), 0, 1))
+			var fx0 := x + 3 + (0.0 if i == 0 else 372 - fw)
+			draw_rect(Rect2(fx0, 113, fw, 15), Color("5fc85a") if i == 0 else Color("d8443e"))
+			draw_rect(Rect2(fx0, 113, fw, 5), Color("8fe57f") if i == 0 else Color("f07065"))
+		_t2(Vector2(x, 128), _comma(int(hp)) if mx > 0 else "???", 17, Color.WHITE, 378, HORIZONTAL_ALIGNMENT_CENTER)
 		var c := Color("ffd34d") if i == 0 else Color("ff8a8a")
 		var sx := 146.0 if i == 0 else 1088.0
 		draw_line(Vector2(sx, 115), Vector2(sx + 11, 127), c, 2.0)
 		draw_line(Vector2(sx + 11, 115), Vector2(sx, 127), c, 2.0)
 		_t2(Vector2(sx + 14, 128), str(int(pw)), 19, c)
-	_t2(Vector2(600, 128), "00:00", 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
+	var t := int(battle.t) if fighting else 0
+	_t2(Vector2(600, 128), "%02d:%02d" % [t / 60, t % 60], 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _p2_relics() -> void:
@@ -3582,14 +3756,14 @@ func _p2_relics() -> void:
 				tip = i
 		else:
 			draw_texture(_h("relic_empty"), r.position)
-	if tip >= 0 and drag == null and not _detail_open():
+	if tip >= 0 and drag == null and not _detail_open() and phase in ["prep", "battle"] and not dex_open:
 		var sk: Dictionary = S.skills[tip]
 		var box := Rect2(145, 212, 360, 122)
 		draw_rect(box, Color(0.1, 0.08, 0.14, 0.96))
 		draw_rect(box, GRADE_COL[Rules.skill_grade_now(D, sk) - 1], false, 2.0)
 		_t2(box.position + Vector2(12, 28), "%s  티어 %d" % [_sname(sk.id), Rules.skill_grade_now(D, sk)], 17)
 		draw_multiline_string(font, box.position + Vector2(12, 56), _skill_desc(sk.id), HORIZONTAL_ALIGNMENT_LEFT, 336, 15, 4, Color(0.86, 0.86, 0.88))
-	if not _ev_stage() and _bell_ok():
+	if not _ev_stage() and _bell_ok() and phase == "prep" and not dex_open:
 		var mx := Rules.bell_max(D, S.stage, S.get("event"))
 		var n := mini(int(S.get("bell", 0)), mx)
 		var at := Vector2(645, 150)
@@ -3631,8 +3805,9 @@ func _p2_hud() -> void:
 	_t2(Vector2(578, 70), "%d/%d" % [_field_count(), int(_perk().field)], 24)
 	_ib("h_speed", Vector2(708, 41), "speed")
 	_t2(Vector2(744, 69), "X%d" % int(bspeed), 20, INK, 58, HORIZONTAL_ALIGNMENT_CENTER)
-	_ib("h_skip_dis", Vector2(809, 41), "skip", false)
-	var can: bool = not S.cells.is_empty() and not _ev_stage()
+	var fighting: bool = phase == "battle"
+	_ib("h_skip" if fighting else "h_skip_dis", Vector2(809, 41), "skip", fighting)
+	var can: bool = fighting or (phase == "prep" and not dex_open and not S.cells.is_empty() and not _ev_stage())
 	_ib("h_punch" if can else "h_punch_dis", Vector2(878, 41), "punch", can)
 	var n: int = mini(S.stage, Rules.stage_count(D) - 1)
 	var first := n / 5 * 5
@@ -3659,7 +3834,9 @@ func _p2_side() -> void:
 			_face(b[i].id, r.grow(-4))
 			draw_rect(r.grow(-1.5), GRADE_COL[Rules.hero_grade_at(D, b[i].id, b[i].star) - 1], false, 3.0)
 	_ib("b_dps" if dps_on else "b_dps_off", Vector2(1181 if dps_on else 1187, 105), "dps")
+	var idle: bool = phase == "prep" and not dex_open
 	var y := 191.0
 	for e in [["dex", "dex"], ["shop", "shop"], ["equip", "equip"], ["upgrade", "meta"], ["chapter", "new"], ["save", "slots"], ["mute_off" if sfx.mute else "mute_on", "mute"]]:
-		_ib("b_" + str(e[0]), Vector2(1187, y), e[1])
+		var on: bool = idle or e[1] == "mute"
+		_ib("b_" + str(e[0]) + ("" if on else "_dis"), Vector2(1187, y), e[1], on)
 		y += 60

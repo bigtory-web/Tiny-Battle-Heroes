@@ -98,7 +98,9 @@ func _tex(name: String) -> Texture2D:
 	return tex[name]
 
 
-func draw(ci: CanvasItem, font: Font) -> void:
+## off·z: 전장 좌표를 화면으로 옮기는 값 (1280x720 판 화면)
+func draw(ci: CanvasItem, font: Font, off := Vector2.ZERO, z := 1.0) -> void:
+	ci.draw_set_transform(off, 0, Vector2(z, z))
 	for d in dots:
 		var dc: Color = d.col
 		dc.a = clampf(d.t / d.max * 2.0, 0, 1)
@@ -118,14 +120,15 @@ func draw(ci: CanvasItem, font: Font) -> void:
 		var src := Rect2((fr % int(sh.cols)) * float(sh.w), (fr / int(sh.cols)) * float(sh.h), sh.w, sh.h)
 		var k := float(f.scale) * float(sh.k)
 		var flip := -1.0 if f.flip else 1.0
-		ci.draw_set_transform(f.pos, 0, Vector2(flip, 1))
+		ci.draw_set_transform(off + f.pos * z, 0, Vector2(flip, 1) * z)
 		ci.draw_texture_rect_region(t, Rect2(-float(sh.px) * k, -float(sh.py) * k, float(sh.w) * k, float(sh.h) * k), src)
-		ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	for p in pops:
 		var k: float = 1.0 - p.life / p.max
 		var a := clampf(p.life / (p.max * 0.4), 0, 1)
-		var pos: Vector2 = p.pos + Vector2(0, -22 * k)
+		var pos: Vector2 = off + (p.pos + Vector2(0, -22 * k)) * z
+		var fs := roundi(p.size * (1.0 + (z - 1.0) * 0.5))
 		var col: Color = p.col
 		col.a = a
-		ci.draw_string_outline(font, pos + Vector2(-40, 0), p.s, HORIZONTAL_ALIGNMENT_CENTER, 80, p.size, 4, Color(0.09, 0.08, 0.11, a))
-		ci.draw_string(font, pos + Vector2(-40, 0), p.s, HORIZONTAL_ALIGNMENT_CENTER, 80, p.size, col)
+		ci.draw_string_outline(font, pos + Vector2(-40, 0), p.s, HORIZONTAL_ALIGNMENT_CENTER, 80, fs, 4, Color(0.09, 0.08, 0.11, a))
+		ci.draw_string(font, pos + Vector2(-40, 0), p.s, HORIZONTAL_ALIGNMENT_CENTER, 80, fs, col)
