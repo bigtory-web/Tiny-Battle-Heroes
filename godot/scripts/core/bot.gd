@@ -2,11 +2,14 @@ class_name Bot
 extends RefCounted
 ## 밸런스 봇. 원작 engine.js의 campaign(봇이 한 챕터를 끝까지 도는 것)과 powerCurve(힘 곡선 표)를 그대로 옮겼어요.
 ## 같은 자료·시드·Rules.random이면 원작과 같은 기록이 나와요(tests/bot_test.gd로 확인).
-## 쓰는 법: Bot.campaign(base_c1_easy 자료, { seed, meta: { mode: "meta", nodes: {} }, maxHours, trace, bell })
+## 쓰는 법: Bot.campaign(base_c1_easy 자료, { seed, meta: { mode: "meta", nodes: {} }, maxHours, trace, bell, style })
+## style(성향, 밸런스 툴용): spender 적극 투자(기본, 원작 그대로) · saver 절약형 · core 핵심 루프 집중(영웅 먼저) · lazy 느긋함
+##   성향 규칙은 모두 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘")
 ## 원작 newUnit은 Math.random을 써서 원작도 같은 시드에 결과가 조금씩 달라요. 같게 하려면 Rules.random을 시드 난수로 바꿔 끼워요.
 
 var d: Dictionary
 var opts: Dictionary
+var style := "spender"
 var rng: JS.Rng
 var rnd: Callable
 var C: Dictionary
@@ -73,6 +76,7 @@ static func campaign(data: Dictionary, p_opts: Dictionary = {}) -> Dictionary:
 
 func _run(data: Dictionary, p_opts: Dictionary) -> Dictionary:
 	opts = p_opts
+	style = str(JS.orv(opts.get("style"), "spender"))
 	if opts.get("meta") is Dictionary:
 		var S = opts.meta.get("nodes")
 		if S == null and opts.meta.get("mode") == "meta":
@@ -182,8 +186,31 @@ func _start_hero() -> void:
 		levels[ex[xi]] = d.startLevel
 
 
-## 상점 봇: 진열된 것 중 살 수 있는 걸 앞에서부터 사요. 반환: 산 개수
+## 이 값을 내도 되는지. 절약형은 지금 스테이지 클리어 골드만큼은 남겨요
+## 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘")
+func _can_pay(p: float) -> bool:
+	return gold >= p + _reserve()
+
+
+func _reserve() -> float:
+	return float(Rules.stage_reward(d, stage, plv)) if style == "saver" else 0.0
+
+
+## 이번에 장을 보는지. 느긋함은 3스테이지마다만 봐요
+## 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘")
+func _shop_now() -> bool:
+	return style != "lazy" or stage % 3 == 0
+
+
+## 상점 봇: 유물 → 장비 → 영웅 순으로 살 수 있는 걸 앞에서부터 사요. 반환: 산 개수
+## 핵심 루프 집중은 영웅 → 장비 → 유물 순. 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘")
 func _shopping() -> int:
+	if style == "core":
+		return _buy_heroes() + _buy_equip() + _buy_relics()
+	return _buy_relics() + _buy_equip() + _buy_heroes()
+
+
+func _buy_relics() -> int:
 	var n := 0
 	var again := true
 	while again:
@@ -196,7 +223,7 @@ func _shopping() -> int:
 			var mp := int(cost.mana)
 			if mana < mp:
 				continue
-			if Rules.can_take(d, skills, id, SL) and gold >= p:
+			if Rules.can_take(d, skills, id, SL) and _can_pay(p):
 				_t("buy", {"id": id, "price": p, "mana": mp})
 				gold -= p
 				spent += p
@@ -212,7 +239,7 @@ func _shopping() -> int:
 				var low = _first_min(skills, func(s): return Rules.skill_grade_now(d, s))
 				if low != null and Rules.skill_grade_now(d, low) < Rules.skill_grade(d, id):
 					var sv := Rules.skill_sell_price(d, low, stage)
-					if gold + sv >= p:
+					if gold + sv >= p + _reserve():
 						_t("sell", {"id": low.id, "price": sv, "for": id})
 						_t("buy", {"id": id, "price": p, "mana": mp})
 						sell_skill(skills, low.id)
@@ -227,12 +254,17 @@ func _shopping() -> int:
 						n += 1
 						again = true
 						break
+	return n
+
+
+func _buy_equip() -> int:
+	var n := 0
 	# 장비: 가장 센 영웅의 빈 칸 → 가장 약한 장비와 바꿈(뺀 건 가방) → 가방. 가방이 차면 안 삼
 	# shortcut: 원작처럼 능력치 종류는 안 따지고 v만 봐요, 원작 봇이 고르는 기준을 넣으면 같이 바꿔요
 	var e := 0
 	while e < shop_e.size():
 		var it: Dictionary = shop_e[e]
-		if gold < float(it.price):
+		if not _can_pay(float(it.price)):
 			e += 1
 			continue
 		var nE := int(JS.orv(d.equip.get("slots"), 3))
@@ -279,11 +311,16 @@ func _shopping() -> int:
 		_t("equip", {"id": it.id, "grade": it.grade, "price": it.price})
 		shop_e.remove_at(e)
 		n += 1
+	return n
+
+
+func _buy_heroes() -> int:
+	var n := 0
 	# shortcut: 원작처럼 유물 다음 남은 골드로 영웅을 그냥 사요, 원작 봇에 고르는 기준이 생기면 같이 바꿔요
 	var h := 0
 	while h < shop_h.size():
 		var sh: Dictionary = shop_h[h]
-		if gold >= float(sh.price):
+		if _can_pay(float(sh.price)):
 			_t("buyHero", {"id": sh.id, "price": sh.price})
 			gold -= float(sh.price)
 			spent += float(sh.price)
@@ -443,7 +480,7 @@ func _step() -> bool:
 		var cid = JS.idx(JS.orv(ev.get("ids"), []), 0)
 		var CRx = GameDB.crystal_by_id(d, cid)
 		var E := _ev("crystalShop")
-		if CRx != null and crys.size() > 1 and not JS.truthy(crys[1]) and gold >= float(CRx.price) * 2:
+		if CRx != null and crys.size() > 1 and not JS.truthy(crys[1]) and gold >= float(CRx.price) * 2 and _can_pay(float(CRx.price)):
 			gold -= float(CRx.price)
 			spent += float(CRx.price)
 			crys[1] = cid
@@ -455,7 +492,7 @@ func _step() -> bool:
 		var HOLD: int = Rules.perk(d, plv).potion if d.get("player") != null else 2
 		for pid in JS.orv(ev.get("ids"), []):
 			var P = GameDB.potion_by_id(d, pid)
-			if P != null and potions.size() < HOLD and gold >= float(P.price) * 2:
+			if P != null and potions.size() < HOLD and gold >= float(P.price) * 2 and _can_pay(float(P.price)):
 				gold -= float(P.price)
 				spent += float(P.price)
 				potions.append(pid)
@@ -465,8 +502,8 @@ func _step() -> bool:
 	if kind == "merchant" and Rules.merchant_no_battle(d):
 		# 방랑상인 판: 싸우지 않고 특별 상점만 열고 넘어가요
 		for it in Rules.roll_merchant(d, stage, rnd, plv, skills):
-			var have := float(mana) if it.cur == "mana" else gold
-			if have < float(it.price):
+			var ok_pay := float(mana) >= float(it.price) if it.cur == "mana" else _can_pay(float(it.price))
+			if not ok_pay:
 				continue
 			var ok: bool
 			if it.type == "s":
@@ -688,14 +725,14 @@ func _step() -> bool:
 			else:
 				events.goblin.missed += 1
 		if kind == "merc":
-			if gold >= float(ev.price) and _gain_hero(ev.id, ev.star):
+			if _can_pay(float(ev.price)) and _gain_hero(ev.id, ev.star):
 				_t("buyHero", {"id": ev.id, "price": ev.price, "from": "merc"})
 				gold -= float(ev.price)
 				spent += float(ev.price)
 				events.merc.hired += 1
 		if kind == "merchant":
 			for it in Rules.roll_merchant(d, stage, rnd, plv, []):
-				if gold < float(it.price):
+				if not _can_pay(float(it.price)):
 					continue
 				if it.type == "s" and Rules.can_take(d, skills, it.id, _slots()):
 					_t("buy", {"id": it.id, "price": it.price, "from": "merchant"})
@@ -713,7 +750,7 @@ func _step() -> bool:
 		var pool := Rules.loot_pool(d, st, rnd, plv_at)
 		var cur := Rules.loot_pick(d, pool, plv_at, rnd, stage)
 		var rr := 0
-		while Rules.loot_parse(pool[cur]).type == "g" and pool.any(func(k2): return Rules.loot_parse(k2).type != "g") and rr < Rules.reroll_max(d, plv) and gold >= Rules.loot_reroll_price(d, rr, stage - 1):
+		while Rules.loot_parse(pool[cur]).type == "g" and pool.any(func(k2): return Rules.loot_parse(k2).type != "g") and rr < Rules.reroll_max(d, plv) and _can_pay(Rules.loot_reroll_price(d, rr, stage - 1)):
 			var rp2 := Rules.loot_reroll_price(d, rr, stage - 1)
 			gold -= rp2
 			spent += rp2
@@ -764,7 +801,8 @@ func _step() -> bool:
 		bell_paid_n = 0
 		best = maxi(best, stage)
 		arrived = true
-		_shopping()
+		if _shop_now():
+			_shopping()
 		return false
 	last_hp = 0.0
 	while fails.size() <= stage:
@@ -801,8 +839,8 @@ func _step() -> bool:
 				recruits.loseCampfire = int(JS.num(recruits.get("loseCampfire"))) + 1
 	elif JS.truthy(C.get("loseStepBack")) and stage > 0:
 		stage = maxi(0, stage - int(C.loseStepBack))
-	var bought := _shopping()
-	if JS.g(d.levelCost, "enabled") != false:
+	var bought := _shopping() if _shop_now() else 0
+	if _shop_now() and JS.g(d.levelCost, "enabled") != false:
 		# 골드 레벨업
 		while true:
 			var lowest = JS.jsort(team.duplicate(), func(a, b): return JS.num(levels.get(a.id)) - JS.num(levels.get(b.id)))[0]
@@ -810,7 +848,7 @@ func _step() -> bool:
 			if lv >= int(d.levelCost.maxLevel):
 				break
 			var cost := level_cost(d, lv)
-			if gold < cost:
+			if not _can_pay(cost):
 				break
 			_t("goldLevel", {"id": lowest.id, "price": cost})
 			gold -= cost
@@ -841,17 +879,17 @@ func _step() -> bool:
 			return true
 		var need: float
 		if takeable.size() > 0:
-			need = float(takeable.min()) - gold
+			need = float(takeable.min()) + _reserve() - gold
 		else:
 			var rp := Rules.refresh_price(d, rerolls)
-			if gold >= rp and rerolls < Rules.refresh_max(d):
+			if _shop_now() and _can_pay(rp) and rerolls < Rules.refresh_max(d):
 				_t("refresh", {"price": rp})
 				gold -= rp
 				spent += rp
 				rerolls += 1
 				shop = Rules.roll_shop(d, rnd, plv, skills, _ids(units), -1)
 				return false
-			need = rp - gold
+			need = rp + _reserve() - gold
 		var wait := maxf(60, ceilf(need / per_min) * 60)
 		_t("idle", {"sec": wait, "gold": JS.jround(per_min * wait / 60)})
 		gold += per_min * wait / 60

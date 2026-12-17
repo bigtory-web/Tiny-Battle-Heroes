@@ -101,7 +101,7 @@
     </div>
     <div class="run-drawer" id="runDrawer">
       <div class="between" style="margin-bottom:8px;">
-        <strong style="font-size:12px;">새 테스트 조건 <span class="muted">(봇 성향: <span class="st-tip" data-tip="spender">적극 투자</span>)</span></strong>
+        <strong style="font-size:12px;">새 테스트 조건</strong>
         <div class="row">
           <input type="text" id="memoInput" placeholder="메모 (선택)" style="width:200px;" />
           <button class="btn run" id="btnRun" onclick="startTest()">▶ 실행</button>
@@ -118,6 +118,15 @@
         </div>
         <div class="cond-item"><div class="cond-label">시드 (예: 1-5, 1,3,7)</div><input type="text" id="fSeeds" value="1-5" style="width:120px;" /></div>
         <div class="cond-item"><div class="cond-label">봇 최대 시간(게임 속 시간)</div><input type="number" id="fHours" value="2" min="0.1" max="48" step="0.5" /> 시간</div>
+        <div class="cond-item" style="grid-column:1/-1;"><div class="cond-label">봇 성향 (같은 시드로 돌림)</div>
+          <div class="grp" id="fStyle">
+            <button class="btn active" data-v="all" data-tip="all" onclick="pickStyle(this)">4성향 모두</button>
+            <button class="btn" data-v="spender" data-tip="spender" onclick="pickStyle(this)">적극 투자</button>
+            <button class="btn" data-v="saver" data-tip="saver" onclick="pickStyle(this)">절약형</button>
+            <button class="btn" data-v="core" data-tip="core" onclick="pickStyle(this)">핵심 루프 집중</button>
+            <button class="btn" data-v="lazy" data-tip="lazy" onclick="pickStyle(this)">느긋함</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="prog-bar" id="progBar">
@@ -129,7 +138,12 @@
 
   <div id="mainContent" style="display:none;flex-direction:column;gap:12px;">
     <div class="box">
-      <div class="sec-head"><h2 class="sec-title">요약 <span class="muted">(시드 한 판 평균)</span></h2><span class="muted" id="compareNote"></span></div>
+      <div id="styleCmpWrap" style="display:none;margin-bottom:12px;">
+        <div class="sec-head"><h2 class="sec-title">성향 나란히 <span class="muted">(같은 시드, 시드 한 판 평균)</span></h2></div>
+        <div class="t-wrap"><table><thead id="styleCmpHead"></thead><tbody id="styleCmpBody"></tbody></table></div>
+      </div>
+      <div class="sec-head"><h2 class="sec-title">요약 <span class="muted">(시드 한 판 평균)</span>
+        <select id="styleView" onchange="onStyleView()" title="아래 요약·탭에서 볼 성향" style="display:none;"></select></h2><span class="muted" id="compareNote"></span></div>
       <div class="kpi-grid" id="kpiGrid"></div>
       <div class="alerts" id="alertList"></div>
     </div>
@@ -201,10 +215,18 @@
 
 <script>
 const PALETTE = ['#60a5fa', '#34d399', '#fbbf24', '#c084fc', '#f87171', '#38bdf8', '#fb923c', '#a3e635', '#f472b6', '#94a3b8', '#2dd4bf', '#e879f9'];
-const STYLE_DESC = { spender: ['지금 봇 그대로(bot.gd)', '이기면 상점에서 살 수 있는 것부터 바로 삼', '살 게 없으면 방치 보상을 기다림'] };
+// 성향 규칙은 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘"), 실제 규칙은 scripts/core/bot.gd 맨 위
+const STYLE_DESC = {
+  spender: ['지금 봇 그대로', '이기면 유물 → 장비 → 영웅 순으로 살 수 있는 만큼 바로 삼', '잡는 문제: 골드 바닥, 과투자'],
+  saver: ['무엇을 사도 지금 스테이지 클리어 골드 1번어치는 남김', '사는 순서는 적극 투자와 같음', '잡는 문제: 아끼는 플레이가 너무 느리거나 멈추는지'],
+  core: ['영웅 → 장비 → 유물 순으로 삼(적극 투자의 반대)', '그 밖은 적극 투자와 같음', '잡는 문제: 영웅 위주 플레이의 보상·위험'],
+  lazy: ['3스테이지마다만 상점·새로고침을 봄', '사건·전리품은 그대로', '잡는 문제: 역전(느긋함이 적극 투자보다 잘 큼)'],
+  all: ['같은 시드로 4성향을 다 돌림', '성향 나란히 표와 성향 역전 경고가 켜짐', '시간은 성향 수만큼 더 걸림(동시 실행으로 줄임)']
+};
+const styleKo = k => k === 'all' ? '4성향 모두' : (LB.styles[k] || k || '적극 투자');
 let LB = { chapters: {}, events: {}, sources: {}, diffs: {}, styles: {} };
-let savedList = [], curData = null, baseData = null, flowMode = 'in', pollTimer = null;
-const state = { t: 'easy' };
+let savedList = [], curData = null, baseData = null, curAll = null, baseAll = null, viewStyle = 'spender', flowMode = 'in', pollTimer = null;
+const state = { t: 'easy', style: 'all' };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => n == null ? '-' : Number(n).toLocaleString();
@@ -221,6 +243,7 @@ async function api(url, opts) {
   return j;
 }
 function toggleDrawer(force) { document.getElementById('runDrawer').classList.toggle('open', force); }
+function pickStyle(btn) { state.style = btn.dataset.v; document.querySelectorAll('#fStyle .btn').forEach(b => b.classList.toggle('active', b === btn)); }
 function pickT(btn) { state.t = btn.dataset.v; document.querySelectorAll('#fT .btn').forEach(b => b.classList.toggle('active', b === btn)); }
 function switchTab(id, btn) {
   for (const t of ['ai', 'money', 'stage', 'seed', 'raw']) document.getElementById('tab-' + t).style.display = t === id ? '' : 'none';
@@ -239,9 +262,9 @@ async function loadList(selectId = null) {
   document.getElementById('emptyBox').style.display = empty ? '' : 'none';
   document.getElementById('mainContent').style.display = empty ? 'none' : 'flex';
   if (empty) { renderSelectors(); toggleDrawer(true); return; }
-  const cur = selectId || (curData && savedList.some(r => r.id === curData.id) ? curData.id : savedList[0].id);
+  const cur = selectId || (curAll && savedList.some(r => r.id === curAll.id) ? curAll.id : savedList[0].id);
   // 비교 판: 고른 것 그대로, 없으면 같은 조건의 바로 앞 판
-  let base = baseData && baseData.id !== cur ? baseData.id : null;
+  let base = baseAll && baseAll.id !== cur ? baseAll.id : null;
   if (!base) {
     const c = savedList.find(r => r.id === cur).cond;
     const prev = savedList.find(r => r.id < cur && r.cond.c === c.c && r.cond.t === c.t && r.cond.hours === c.hours && String(r.cond.seeds) === String(c.seeds));
@@ -256,15 +279,31 @@ async function onSelectChange() {
   if (cur) await selectRuns(cur, base);
 }
 async function selectRuns(curId, baseId) {
-  curData = await api('/api/runs/' + curId);
-  baseData = baseId ? await api('/api/runs/' + baseId) : null;
+  curAll = await api('/api/runs/' + curId);
+  baseAll = baseId ? await api('/api/runs/' + baseId) : null;
+  const sts = stylesOf(curAll);
+  if (!sts.includes(viewStyle)) viewStyle = sts[0];
+  applyView();
+}
+// 판 하나에서 성향 하나만 떼어 냄(요약·탭은 성향 하나씩, 비교 판도 같은 성향끼리)
+const stOf = r => r.style || 'spender';
+const stylesOf = d => d.cond.styles || [...new Set(d.runs.map(stOf))];
+function pickView(d, st) {
+  const runs = d.runs.filter(r => stOf(r) === st);
+  if (!runs.length) return null;
+  return { ...d, runs, table: d.tableBy ? d.tableBy[st] : d.table, analysis: d.analysisBy ? d.analysisBy[st] : d.analysis };
+}
+function applyView() {
+  curData = pickView(curAll, viewStyle);
+  baseData = baseAll ? pickView(baseAll, viewStyle) : null;
   renderSelectors();
   renderAll();
 }
+function onStyleView() { viewStyle = document.getElementById('styleView').value; applyView(); }
 function renderSelectors() {
   const opt = (r, sel) => `<option value="${r.id}" ${sel ? 'selected' : ''}>${fmtDate(r.id)} · ${esc(r.cond.c)}장 ${esc(LB.diffs[r.cond.t] || r.cond.t)}${r.memo ? ' · ' + esc(r.memo) : ''}</option>`;
-  document.getElementById('runSelect').innerHTML = savedList.length ? savedList.map(r => opt(r, curData && r.id === curData.id)).join('') : '<option value="">기록 없음</option>';
-  document.getElementById('baseSelect').innerHTML = '<option value="">비교 안 함</option>' + savedList.filter(r => !curData || r.id !== curData.id).map(r => opt(r, baseData && r.id === baseData.id)).join('');
+  document.getElementById('runSelect').innerHTML = savedList.length ? savedList.map(r => opt(r, curAll && r.id === curAll.id)).join('') : '<option value="">기록 없음</option>';
+  document.getElementById('baseSelect').innerHTML = '<option value="">비교 안 함</option>' + savedList.filter(r => !curAll || r.id !== curAll.id).map(r => opt(r, baseAll && r.id === baseAll.id)).join('');
 }
 
 // ───── 묶음 수치 ─────
@@ -291,8 +330,12 @@ function sameCond(a, b) { return a.c === b.c && a.t === b.t && a.hours === b.hou
 
 function renderAll() {
   const c = curData.cond;
-  document.getElementById('condMeta').innerHTML = `${esc(condTxt(c))} · <span class="st-tip" data-tip="${esc(c.style)}">${esc(LB.styles[c.style] || c.style)}</span>`;
-  document.getElementById('compareNote').textContent = baseData ? `${fmtDate(baseData.id)} 대비` + (sameCond(c, baseData.cond) ? '' : ' (조건 다름: 참고만)') : '';
+  document.getElementById('condMeta').innerHTML = `${esc(condTxt(c))} · <span class="st-tip" data-tip="${esc(c.style)}">${esc(styleKo(c.style))}</span>`;
+  document.getElementById('compareNote').textContent = baseData ? `${fmtDate(baseData.id)} 같은 성향 대비` + (sameCond(c, baseData.cond) ? '' : ' (조건 다름: 참고만)') : (baseAll ? '비교 판에 이 성향 없음' : '');
+  const sts = stylesOf(curAll), sv = document.getElementById('styleView');
+  sv.style.display = sts.length > 1 ? '' : 'none';
+  sv.innerHTML = sts.map(st => `<option value="${esc(st)}" ${st === viewStyle ? 'selected' : ''}>${esc(styleKo(st))}</option>`).join('');
+  renderStyleCmp(sts);
   const s = summary(curData), b = baseData ? summary(baseData) : null;
   const kpi = (lbl, v, bv, sub, digits = 1, lowerBetter = false, unit = '') =>
     `<div class="kpi"><div class="kpi-lbl">${lbl}</div><div class="kpi-val">${fmt(Math.round(v * 10 ** digits) / 10 ** digits)}${unit}${b ? deltaHtml(v, bv, digits, lowerBetter) : ''}</div><div class="kpi-sub">${sub}</div></div>`;
@@ -309,10 +352,21 @@ function renderAll() {
   const badge = { err: '위험', warn: '주의', ok: '양호' };
   document.getElementById('alertList').innerHTML = (curData.alerts.length ? curData.alerts : [{ level: 'ok', title: '경고 없음', text: '기준(임시)에 걸린 것이 없습니다.' }])
     .map(a => `<div class="alert ${a.level}"><span class="alert-badge">${badge[a.level] || ''} ${esc(a.title)}</span><span>${esc(a.text)}</span></div>`).join('')
-    + `<div class="muted">경고 기준은 임시값입니다(balance-tool.js 맨 위 TH). 성향 역전 경고는 봇 성향이 2개 이상일 때 켜집니다.</div>`;
+    + `<div class="muted">경고는 이 판의 모든 성향을 함께 봅니다. 기준은 임시값입니다(balance-tool.js 맨 위 TH). 성향 역전은 적극 투자와 느긋함을 같이 돌렸을 때만 봅니다.</div>`;
   renderAi(); renderFlow(); renderStages(); renderSeeds();
   document.getElementById('rawSeed').innerHTML = curData.runs.map(r => `<option value="${r.seed}">${r.seed}</option>`).join('');
   renderRaw();
+}
+
+// 성향 나란히: 열 = 성향, 칸마다 비교 판의 같은 성향 대비 증감
+function renderStyleCmp(sts) {
+  document.getElementById('styleCmpWrap').style.display = sts.length > 1 ? '' : 'none';
+  if (sts.length < 2) return;
+  const S = sts.map(st => summary(pickView(curAll, st))), B = sts.map(st => { const v = baseAll && pickView(baseAll, st); return v ? summary(v) : null; });
+  const rows = [['깬 스테이지', 'cleared', 1], ['첫 판 최고', 'firstBest', 1], ['1-1로 돌아감', 'resets', 1, true], ['끝 골드', 'gold', 0], ['총수입', 'inT', 0], ['총지출', 'outT', 0], ['지출률(%)', 'rate', 0], ['최다 도전', 'maxTries', 0, true]];
+  document.getElementById('styleCmpHead').innerHTML = '<tr><th>항목</th>' + sts.map(st => `<th class="num"><span class="st-tip" data-tip="${esc(st)}">${esc(styleKo(st))}</span></th>`).join('') + '</tr>';
+  document.getElementById('styleCmpBody').innerHTML = rows.map(([lbl, k, dg, lower]) => `<tr><td>${lbl}</td>` +
+    S.map((s, i) => `<td class="num">${fmt(Math.round(s[k] * 10 ** dg) / 10 ** dg)}${B[i] ? deltaHtml(s[k], B[i][k], dg, lower) : ''}</td>`).join('') + '</tr>').join('');
 }
 
 function renderAi() {
@@ -405,11 +459,12 @@ async function copyAiPrompt() {
   const fl = side => { const t = flowTotals(curData, side); return Object.entries(t).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${srcKo(k)} ${Math.round(v)}`).join(', '); };
   const lines = [
     `## 타이니 배틀 히어로즈 밸런스 요약 (${fmtDate(curData.id)})`,
-    `- 조건: ${condTxt(c)} · 봇 ${LB.styles[c.style] || c.style}${curData.memo ? ' · ' + curData.memo : ''}`,
+    `- 조건: ${condTxt(c)} · 봇 ${styleKo(viewStyle)}${stylesOf(curAll).length > 1 ? ` (이 판 성향: ${stylesOf(curAll).map(styleKo).join(', ')})` : ''}${curData.memo ? ' · ' + curData.memo : ''}`,
     `- 시드 한 판 평균: 깬 스테이지 ${s.cleared.toFixed(1)}/${s.total} · 첫 판 최고 ${s.firstBest.toFixed(1)} · 1-1로 ${s.resets.toFixed(1)}번 · 끝 골드 ${Math.round(s.gold)}G`,
     `- 수입 ${Math.round(s.inT)}G: ${fl('in')}`,
     `- 지출 ${Math.round(s.outT)}G (지출률 ${Math.round(s.rate)}%): ${fl('out')}`,
-    `- 경고: ${curData.alerts.map(a => `[${a.title}] ${a.text}`).join(' / ') || '없음'}`,
+    `- 경고(모든 성향): ${curData.alerts.map(a => `[${a.title}] ${a.text}`).join(' / ') || '없음'}`,
+    ...(stylesOf(curAll).length > 1 ? [`- 성향별(깬 스테이지·첫 판 최고·1-1로·끝 골드): ${stylesOf(curAll).map(st => { const v = summary(pickView(curAll, st)); return `${styleKo(st)} ${v.cleared.toFixed(1)}·${v.firstBest.toFixed(1)}·${v.resets.toFixed(1)}·${Math.round(v.gold)}G`; }).join(' | ')}`] : []),
     `- 스테이지(첫 도전 승률·평균 도전·힘 비율): ${curData.table.map(t => `${t.name} ${t.firstWin ?? '-'}%·${t.tries ?? '-'}·${t.ratio ?? '-'}`).join(' | ')}`
   ];
   if (baseData) {
@@ -427,7 +482,7 @@ async function copyAiPrompt() {
 
 async function startTest() {
   try {
-    const body = { c: Number(document.getElementById('fC').value), t: state.t, seeds: document.getElementById('fSeeds').value, hours: Number(document.getElementById('fHours').value), style: 'spender', memo: document.getElementById('memoInput').value.trim() };
+    const body = { c: Number(document.getElementById('fC').value), t: state.t, seeds: document.getElementById('fSeeds').value, hours: Number(document.getElementById('fHours').value), style: state.style, memo: document.getElementById('memoInput').value.trim() };
     await api('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     document.getElementById('memoInput').value = '';
     toggleDrawer(false);
@@ -441,7 +496,7 @@ function beginPolling() {
     document.getElementById('btnRun').disabled = st.running;
     document.getElementById('progBar').style.display = st.running ? 'block' : 'none';
     if (st.running) {
-      document.getElementById('progTitle').textContent = `실행 중: ${condTxt(st.cond)} — 시드 ${st.done}/${st.total} 끝남`;
+      document.getElementById('progTitle').textContent = `실행 중: ${condTxt(st.cond)} · ${styleKo(st.cond.style)} — ${st.done}/${st.total}개 끝남 (동시 ${st.parallel}개)`;
       document.getElementById('progTime').textContent = `${st.elapsedSec}초`;
     } else {
       clearInterval(pollTimer); pollTimer = null;
@@ -475,7 +530,7 @@ function beginPolling() {
     if (!el || el === curEl) return;
     curEl = el;
     const k = el.dataset.tip;
-    tip.innerHTML = `<div class="h">${esc(LB.styles[k] || k)}</div><ul>${(STYLE_DESC[k] || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+    tip.innerHTML = `<div class="h">${esc(styleKo(k))}</div><ul>${(STYLE_DESC[k] || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
     tip.style.display = 'block';
     move(e);
   });

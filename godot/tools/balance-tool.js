@@ -1,7 +1,7 @@
 // 타이니 배틀 히어로즈 밸런스 툴 서버 (Node 기본 모듈만). 모험가 길드 balance-tool.js를 옮겨 고침.
 // 실행(저장소 맨 위에서): node godot/tools/balance-tool.js  → http://127.0.0.1:8071
 // 자기 확인: node godot/tools/balance-tool.js --self-test
-// 봇 기록 글자는 tools/harness.gd가 냄(형식은 그 파일 맨 위).
+// 봇 기록 글자는 tools/harness.gd가 냄(형식은 그 파일 맨 위). 시드×성향마다 Godot 하나, CPU 수 − 1개까지 동시에 돌림.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -24,12 +24,14 @@ const TH = {
   resetPerSeed: 1,      // 임시 // 시드 한 판에서 1-1로 돌아간 횟수가 이 이상이면 경고
   stallTries: 4,        // 임시 // 같은 스테이지 도전 수가 이 이상이면 진행 정체
   concentration: 0.8,   // 임시 // 한 수입원이 전체 수입의 이 비율 이상이면 편중
-  reversal: 0.15        // 임시 // 성향 역전(느긋함이 적극 투자보다 이만큼 앞섬). 성향이 2개 이상일 때만
+  reversal: 0.15        // 임시(2026-12-17, 기획이 정함: 사용자 "너가임의로해줘") // 성향 역전: 느긋함이 적극 투자보다 첫 판 최고 또는 끝 골드가 이 비율 이상 앞섬
 };
+const STYLES = ['spender', 'saver', 'core', 'lazy']; // 규칙은 scripts/core/bot.gd 맨 위
+const MAX_PAR = Math.max(1, os.cpus().length - 1); // 동시에 띄우는 Godot 수
 
 // ───── 한글 이름 ─────
 const DIFF_KO = { easy: '쉬움', normal: '보통', hard: '어려움' };
-const STYLE_KO = { spender: '적극 투자' };
+const STYLE_KO = { spender: '적극 투자', saver: '절약형', core: '핵심 루프 집중', lazy: '느긋함' };
 const SRC_KO = {
   reward: '클리어 보상', kill: '처치 골드', bell: '종', consolation: '위로금', loot: '전리품 골드', goblin: '고블린',
   chest: '보물상자', mimic: '미믹', mobs: '몹', sell: '유물 판매', idle: '방치 보상', bonus: '영웅 덤',
@@ -116,7 +118,8 @@ function parseOutText(text, errText = '', seed = 0) {
 // ───── 경고 ─────
 function buildAlerts(runs) {
   const alerts = [];
-  const seedName = r => `시드 ${r.seed}`;
+  const mixed = new Set(runs.map(r => r.style)).size > 1;
+  const seedName = r => `시드 ${r.seed}` + (mixed ? `(${STYLE_KO[r.style] || r.style})` : '');
   const errs = runs.filter(r => r.errors.length);
   if (errs.length) alerts.push({ level: 'err', title: '오류', text: errs.map(r => `${seedName(r)}: ${r.errors[0].slice(0, 80)}`).join(' · ') });
   const inc = runs.filter(r => !r.end && !r.errors.length);
@@ -148,12 +151,13 @@ function buildAlerts(runs) {
   if (top && inTot > 0 && top[1] / inTot >= TH.concentration) {
     alerts.push({ level: 'warn', title: '수입 편중', text: `${srcKo(top[0])}이(가) 수입의 ${Math.round(top[1] / inTot * 100)}%` });
   }
-  // 5. 성향 역전: 성향이 하나뿐이라 지금은 안 켜짐
-  // shortcut: 성향이 spender 하나라 역전 경고는 꺼진 상태, bot.gd에 lazy가 생기면 아래 조건이 저절로 살아남
+  // 5. 성향 역전: 느긋함이 적극 투자보다 첫 판 최고(깬 스테이지) 또는 끝 골드가 TH.reversal 이상 앞서면
   const sp = runs.filter(r => r.style === 'spender'), lz = runs.filter(r => r.style === 'lazy');
   if (sp.length && lz.length) {
-    const avg = a => a.reduce((x, r) => x + (r.metrics.cleared || 0), 0) / a.length;
-    if (avg(lz) > avg(sp) * (1 + TH.reversal)) alerts.push({ level: 'err', title: '성향 역전', text: `느긋함 평균 ${avg(lz).toFixed(1)}판 > 적극 투자 ${avg(sp).toFixed(1)}판` });
+    const avg = (a, k) => a.reduce((x, r) => x + (r.metrics[k] || 0), 0) / a.length;
+    const rev = [['firstBest', '첫 판 최고', '판'], ['gold', '끝 골드', 'G']].filter(([k]) => avg(lz, k) > avg(sp, k) && avg(lz, k) >= avg(sp, k) * (1 + TH.reversal))
+      .map(([k, ko, u]) => `${ko} 느긋함 ${avg(lz, k).toFixed(1)}${u} vs 적극 투자 ${avg(sp, k).toFixed(1)}${u}`);
+    if (rev.length) alerts.push({ level: 'err', title: '성향 역전', text: rev.join(' · ') });
   }
   return alerts;
 }
@@ -200,16 +204,21 @@ function buildAnalysis(runs, table) {
 // ───── 저장된 판 ─────
 function parseRunDir(dirPath, id) {
   const meta = readJson(path.join(dirPath, 'cond.json')) || {};
-  const files = fs.readdirSync(dirPath).filter(f => /^out\d+\.txt$/.test(f)).sort((a, b) => parseInt(a.slice(3)) - parseInt(b.slice(3)));
-  const runs = files.map(f => {
-    const seed = parseInt(f.slice(3));
-    const ef = path.join(dirPath, `err${seed}.txt`);
-    return parseOutText(fs.readFileSync(path.join(dirPath, f), 'utf8'), fs.existsSync(ef) ? fs.readFileSync(ef, 'utf8') : '', seed);
+  // 파일: out{시드}.txt(예전 한 성향) 또는 out{시드}_{성향}.txt
+  const files = fs.readdirSync(dirPath).map(f => f.match(/^out(\d+)(?:_([a-z]+))?\.txt$/)).filter(Boolean)
+    .sort((a, b) => STYLES.indexOf(a[2] || 'spender') - STYLES.indexOf(b[2] || 'spender') || a[1] - b[1]);
+  const runs = files.map(m => {
+    const ef = path.join(dirPath, m[0].replace(/^out/, 'err'));
+    return parseOutText(fs.readFileSync(path.join(dirPath, m[0]), 'utf8'), fs.existsSync(ef) ? fs.readFileSync(ef, 'utf8') : '', Number(m[1]));
   });
   const c0 = runs[0] ? runs[0].cond : {};
-  const cond = { c: meta.c ?? c0.c, t: meta.t ?? c0.t, hours: meta.hours ?? c0.hours, style: meta.style ?? c0.style, seeds: runs.map(r => r.seed) };
+  const styles = [...new Set(runs.map(r => r.style || 'spender'))];
+  const cond = { c: meta.c ?? c0.c, t: meta.t ?? c0.t, hours: meta.hours ?? c0.hours, style: meta.style ?? c0.style, styles, seeds: [...new Set(runs.map(r => r.seed))] };
   const table = stageTable(runs);
-  return { id, createdAt: meta.createdAt || id, memo: meta.memo || '', cond, labels: LABELS, thresholds: TH, alerts: buildAlerts(runs), analysis: buildAnalysis(runs, table), table, runs };
+  // 성향별 스테이지 표(대시보드는 성향 하나씩 봄)
+  const tableBy = Object.fromEntries(styles.map(st => [st, stageTable(runs.filter(r => (r.style || 'spender') === st))]));
+  const analysisBy = Object.fromEntries(styles.map(st => [st, buildAnalysis(runs.filter(r => (r.style || 'spender') === st), tableBy[st])]));
+  return { id, createdAt: meta.createdAt || id, memo: meta.memo || '', cond, labels: LABELS, thresholds: TH, alerts: buildAlerts(runs), analysis: buildAnalysis(runs, table), analysisBy, table, tableBy, runs };
 }
 
 function listSavedRuns() {
@@ -220,7 +229,7 @@ function listSavedRuns() {
 }
 
 // ───── 실행 ─────
-let activeJob = null; // { startedAt, cond, done, total, child }
+let activeJob = null; // { startedAt, cond, done, total, children }
 const pad2 = n => String(n).padStart(2, '0');
 function makeRunId(d = new Date()) {
   return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
@@ -242,35 +251,48 @@ function startRun(body) {
   const c = Number(body.c), t = String(body.t), style = String(body.style || 'spender');
   if (![1, 2, 3].includes(c)) throw new Error('챕터는 1~3');
   if (!DIFF_KO[t]) throw new Error('난이도는 easy·normal·hard');
-  if (!STYLE_KO[style]) throw new Error('성향은 spender만');
+  if (style !== 'all' && !STYLE_KO[style]) throw new Error('성향은 spender·saver·core·lazy·all');
+  const styles = style === 'all' ? STYLES : [style];
   const hours = Math.max(0.1, Math.min(48, Number(body.hours) || 2));
   const seeds = parseSeeds(body.seeds);
   const id = makeRunId();
   const work = path.join(SCRATCH, id);
   fs.mkdirSync(work, { recursive: true });
-  const cond = { c, t, hours, style, seeds, memo: String(body.memo || '').slice(0, 120) };
-  activeJob = { id, startedAt: Date.now(), cond, done: 0, total: seeds.length, child: null };
-  const next = i => {
-    if (i >= seeds.length) {
-      const dst = path.join(RUNS_DIR, id);
-      fs.mkdirSync(dst, { recursive: true });
-      for (const f of fs.readdirSync(work)) fs.copyFileSync(path.join(work, f), path.join(dst, f));
-      fs.writeFileSync(path.join(dst, 'cond.json'), JSON.stringify({ ...cond, createdAt: new Date().toISOString() }, null, 2), 'utf8');
-      fs.rmSync(work, { recursive: true, force: true });
-      activeJob = null;
-      return;
-    }
-    const sd = seeds[i];
-    const out = fs.openSync(path.join(work, `out${sd}.txt`), 'w');
-    const err = fs.openSync(path.join(work, `err${sd}.txt`), 'w');
-    const child = spawn(GODOT, ['--headless', '--path', ROOT, '-s', 'tools/harness.gd', '--', `c=${c}`, `t=${t}`, `seed=${sd}`, `hours=${hours}`, `style=${style}`],
+  const cond = { c, t, hours, style, styles, seeds, memo: String(body.memo || '').slice(0, 120) };
+  // 일 하나 = 시드 × 성향. 같은 시드를 성향마다 돌려 나란히 비교
+  const jobs = styles.flatMap(st => seeds.map(sd => ({ sd, st })));
+  activeJob = { id, startedAt: Date.now(), cond, done: 0, total: jobs.length, children: new Set() };
+  let started = 0;
+  const finish = () => {
+    const dst = path.join(RUNS_DIR, id);
+    fs.mkdirSync(dst, { recursive: true });
+    for (const f of fs.readdirSync(work)) fs.copyFileSync(path.join(work, f), path.join(dst, f));
+    fs.writeFileSync(path.join(dst, 'cond.json'), JSON.stringify({ ...cond, createdAt: new Date().toISOString() }, null, 2), 'utf8');
+    fs.rmSync(work, { recursive: true, force: true });
+    activeJob = null;
+  };
+  const launch = () => {
+    const { sd, st } = jobs[started++];
+    const name = `${sd}_${st}.txt`;
+    const out = fs.openSync(path.join(work, 'out' + name), 'w');
+    const err = fs.openSync(path.join(work, 'err' + name), 'w');
+    const child = spawn(GODOT, ['--headless', '--path', ROOT, '-s', 'tools/harness.gd', '--', `c=${c}`, `t=${t}`, `seed=${sd}`, `hours=${hours}`, `style=${st}`],
       { cwd: ROOT, windowsHide: true, stdio: ['ignore', out, err] });
-    activeJob.child = child;
-    const fin = () => { fs.closeSync(out); fs.closeSync(err); if (activeJob) activeJob.done = i + 1; next(i + 1); };
-    child.on('error', e => { fs.appendFileSync(path.join(work, `err${sd}.txt`), `ERROR: Godot 실행 못 함 ${e.message}\n`); });
+    activeJob.children.add(child);
+    let closed = false;
+    const fin = () => {
+      if (closed) return; // 'error'와 'close'가 둘 다 와도 한 번만 셈
+      closed = true;
+      fs.closeSync(out); fs.closeSync(err);
+      activeJob.children.delete(child);
+      activeJob.done++;
+      if (started < jobs.length) launch();
+      else if (activeJob.done === jobs.length) finish();
+    };
+    child.on('error', e => { fs.appendFileSync(path.join(work, 'err' + name), `ERROR: Godot 실행 못 함 ${e.message}\n`); fin(); });
     child.on('close', fin);
   };
-  next(0);
+  for (let i = 0; i < Math.min(MAX_PAR, jobs.length); i++) launch();
   return { id, ...cond };
 }
 
@@ -322,6 +344,23 @@ function runSelfTest() {
   assert.ok(LABELS.chapters[1], '챕터 이름(data/chapters.json)');
   assert.ok(LABELS.events.mimic, '사건 이름(base_c1_easy events.info)');
   assert.deepStrictEqual(parseSeeds('1-3,7'), [1, 2, 3, 7]);
+  // 성향 역전: 느긋함이 첫 판 최고나 끝 골드로 TH.reversal 이상 앞서면 켜짐, 같으면 안 켜짐
+  const lazyOf = (k, mul) => ({ ...p, style: 'lazy', metrics: { ...p.metrics, [k]: p.metrics[k] * mul + 1 } });
+  const rev = rs2 => buildAlerts(rs2).some(a => a.title === '성향 역전');
+  assert.ok(!rev([p, { ...p, style: 'lazy' }]), '같으면 역전 아님');
+  assert.ok(rev([p, lazyOf('firstBest', 1 + TH.reversal)]), '첫 판 최고 역전');
+  assert.ok(rev([p, lazyOf('gold', 1 + TH.reversal)]), '끝 골드 역전');
+  assert.ok(!rev([lazyOf('gold', 3)]), '적극 투자가 없으면 안 켜짐');
+  // 저장 폴더: 예전 out1.txt(적극 투자)와 out1_lazy.txt를 같이 읽고 성향별 표를 만듦
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tiny_bt_'));
+  fs.writeFileSync(path.join(tmp, 'out1.txt'), txt);
+  fs.writeFileSync(path.join(tmp, 'out1_lazy.txt'), txt.replace(/^STYLE spender/m, 'STYLE lazy').replace(/style=spender/, 'style=lazy'));
+  const pd = parseRunDir(tmp, 'x');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  assert.deepStrictEqual(pd.cond.styles, ['spender', 'lazy']);
+  assert.deepStrictEqual(pd.cond.seeds, [1]);
+  assert.ok(pd.tableBy.lazy.length && pd.analysisBy.spender.length);
+  assert.ok(pd.alerts.every(a => a.title !== '성향 역전'), '같은 기록이면 역전 아님');
   console.log('SELF-TEST OK', { stages: p.stages.length, resets: p.resets.length, alerts: alerts.map(a => a.title) });
 }
 
@@ -338,7 +377,7 @@ const server = http.createServer(async (req, res) => {
       res.end(fs.readFileSync(HTML_PATH, 'utf8'));
       return;
     }
-    if (req.method === 'GET' && url.pathname === '/api/labels') return sendJson(res, 200, { labels: LABELS, thresholds: TH });
+    if (req.method === 'GET' && url.pathname === '/api/labels') return sendJson(res, 200, { labels: LABELS, thresholds: TH, styles: STYLES, parallel: MAX_PAR });
     if (req.method === 'GET' && url.pathname === '/api/runs') return sendJson(res, 200, { runs: listSavedRuns() });
     if (req.method === 'GET' && url.pathname.startsWith('/api/runs/')) {
       const id = decodeURIComponent(url.pathname.slice('/api/runs/'.length));
@@ -349,7 +388,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && url.pathname === '/api/status') {
       const j = activeJob;
-      return sendJson(res, 200, { running: Boolean(j), id: j ? j.id : null, cond: j ? j.cond : null, done: j ? j.done : 0, total: j ? j.total : 0, elapsedSec: j ? Math.round((Date.now() - j.startedAt) / 1000) : 0 });
+      return sendJson(res, 200, { running: Boolean(j), id: j ? j.id : null, cond: j ? j.cond : null, done: j ? j.done : 0, total: j ? j.total : 0, parallel: j ? j.children.size : 0, elapsedSec: j ? Math.round((Date.now() - j.startedAt) / 1000) : 0 });
     }
     if (req.method === 'POST' && url.pathname === '/api/run') return sendJson(res, 200, { ok: true, run: startRun(await readBody(req)) });
     sendJson(res, 404, { error: 'Not found' });

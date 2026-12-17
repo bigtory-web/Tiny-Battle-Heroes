@@ -1,14 +1,14 @@
 extends SceneTree
 ## 밸런스 툴 하니스: 봇(Bot.campaign) 한 판을 돌려 공통 가이드의 표준 기록 글자로 내요. 서버(tools/balance-tool.js)가 이 글자를 읽어요.
 ## 실행(저장소 맨 위에서): godot --headless --path godot -s tools/harness.gd -- c=1 t=easy seed=1 hours=0.5 style=spender
-##   c = 챕터(1~3), t = easy·normal·hard, hours = 봇 최대 시간, style = 봇 성향(지금은 spender 하나)
+##   c = 챕터(1~3), t = easy·normal·hard, hours = 봇 최대 시간, style = 봇 성향(spender 적극 투자 · saver 절약형 · core 핵심 루프 집중 · lazy 느긋함, 규칙은 bot.gd 맨 위)
 ##   check=3 → 시드 1~3을 돌려 기록 맞춤(갈래 합 = 수입−지출, 잔고 이어짐, 끝 골드 같음, 설명 못 한 골드 없음)만 확인하고 OK/FAIL
 ## 한 줄 = 한 판(run) 안의 한 스테이지(사건·도전 여러 번을 묶음). 형식:
 ##   S03 run=0 in=40 out=20 wallet=120 lo=80 name=1-3 boss=0 tries=2 first=0 win=1 hp=42 myPow=.. foePow=.. plv=2 life=9 hearts=1 owned=3 relics=2 | reward 30, kill 10, relic -20 | ev fairy
 ##   RESET run=0 best=7 lost=55 wallet=100   (체력이 0이 되어 1-1로. lost = 잃은 골드, wallet = 새로 시작하는 골드)
 ## 골드 갈래: 봇 기록(trace)의 g(그때 골드) 차이를 기록 종류로 나눠요. 금액이 안 적히는 것(미믹·몹·다시 돌리기·덤·종)은 차이로 채워요.
 
-const STYLES := ["spender"] # 성향은 사용자가 고른 뒤 bot.gd에 더해요
+const STYLES := ["spender", "saver", "core", "lazy"]
 
 # 기록 종류별 골드: [기록 전에 바뀜(pre)/기록 뒤에 바뀜(post), 갈래, 부호, 금액 칸]
 const FLOW := {
@@ -37,7 +37,7 @@ func _init() -> void:
 	if int(a.check) > 0:
 		quit(_check(data, a))
 		return
-	var res := _play(data, int(a.seed), float(a.hours))
+	var res := _play(data, int(a.seed), float(a.hours), a.style)
 	var out := _lines(data, res)
 	print("STYLE ", a.style)
 	print("COND c=%s t=%s seed=%s hours=%s style=%s wallet0=%d" % [a.c, a.t, a.seed, a.hours, a.style, _start_gold(data)])
@@ -48,8 +48,8 @@ func _init() -> void:
 	quit(0)
 
 
-func _play(data: Dictionary, sd: int, hours: float) -> Dictionary:
-	return Bot.campaign(data, {"seed": sd, "meta": {"mode": "meta", "nodes": {}}, "trace": true, "maxHours": hours})
+func _play(data: Dictionary, sd: int, hours: float, style: String) -> Dictionary:
+	return Bot.campaign(data, {"seed": sd, "meta": {"mode": "meta", "nodes": {}}, "trace": true, "maxHours": hours, "style": style})
 
 
 func _start_gold(d: Dictionary) -> int:
@@ -60,7 +60,7 @@ func _start_gold(d: Dictionary) -> int:
 func _check(data: Dictionary, a: Dictionary) -> int:
 	var bad := 0
 	for sd in range(1, int(a.check) + 1):
-		var res := _play(data, sd, float(a.hours))
+		var res := _play(data, sd, float(a.hours), a.style)
 		var out := _lines(data, res)
 		var w := _start_gold(data)
 		var n := 0
