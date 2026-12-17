@@ -39,7 +39,12 @@ static func num(v) -> String:
 			return "NaN"
 		if v == floorf(v) and absf(v) < 1e21:
 			return str(int(v))
-		return str(v)
+		var s := var_to_str(v)   # str()은 14자리라 JS(가장 짧은 자리)와 끝자리가 달라요
+		var e := s.find("e")
+		if e >= 0:   # 1.5e-07 → JS 꼴 1.5e-7
+			var sg := s.substr(e + 1, 1)
+			return s.substr(0, e) + "e" + ("-" if sg == "-" else "+") + str(int(s.substr(e + 2 if sg in ["-", "+"] else e + 1)))
+		return s
 	return str(v)
 
 
