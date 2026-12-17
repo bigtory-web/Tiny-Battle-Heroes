@@ -3639,8 +3639,8 @@ func _p2_cell(i: int, sel: bool, price: int, sold: bool, border: Color, pic: Cal
 
 
 ## 가진 것 줄의 작은 칸 (고르면 아래 버튼이 판매가 돼요)
-func _p2_own(k: int, idx: int, border: Color, pic: Callable) -> void:
-	var r := Rect2(727 + k * 64, 433, 58, 58)
+func _p2_own(k: int, idx: int, border: Color, pic: Callable, at := Vector2(727, 433)) -> void:
+	var r := Rect2(at + Vector2(k * 64, 0), Vector2(58, 58))
 	draw_rect(r, Color("17141d"))
 	pic.call(r.grow(-4))
 	draw_rect(r.grow(-1), border, false, 2.0)
@@ -3653,6 +3653,20 @@ func _pic_text(label: String, col: Color) -> Callable:
 	return func(r: Rect2) -> void:
 		draw_rect(r, Color(col.darkened(0.72)))
 		draw_multiline_string(font_b, r.position + Vector2(3, r.size.y * 0.4), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 6, 15 if r.size.x > 60 else 13, 3, col.lightened(0.35))
+
+
+const CRYCOL := {"hp": "5fe08c", "def": "b98a55", "care": "ff8fc4", "atk": "ff9a3c", "aspd": "7fd8ff", "crit": "b58cff", "energy": "ffe14d", "move": "f2f0ff", "reach": "4aa8ff"}
+
+
+## 물약·수정 그림 (없으면 이름 글자)
+func _pic_item(id, cry: bool, label: String, col: Color) -> Callable:
+	var t := _tex("res://assets/ui/item/%s%s.png" % ["ui_cry_" if cry else "pot_", str(id).trim_prefix("p_")])
+	if t == null:
+		return _pic_text(label, col)
+	return func(r: Rect2) -> void:
+		draw_rect(r, Color("17141d"))
+		var side := roundf(r.size.x * 0.78)
+		draw_texture_rect(t, Rect2((r.get_center() - Vector2(side, side) / 2).round(), Vector2(side, side)), false)
 
 
 func _pic_hero(id) -> Callable:
@@ -3757,14 +3771,16 @@ func _p2_pshop() -> void:
 	win_sel = clampi(win_sel, 0, maxi(0, n + slots.size() - 1))
 	for i in n:
 		var it := _pshop_item(ev, i)
-		_p2_cell(i, i == win_sel, int(it.price), ev.bought.has(i), col, _pic_text(str(it.name), col))
+		var ic: Color = Color(str(CRYCOL.get(str(it.id), "4aa8ff"))) if cry else col
+		_p2_cell(i, i == win_sel, int(it.price), ev.bought.has(i), ic, _pic_item(it.id, cry, str(it.name), ic))
 	if cry:
-		_t2(Vector2(727, 426), "수정 슬롯", 16, Color("9fd0ff"))
+		_t2(Vector2(310, 524), "수정 슬롯", 16, Color("9fd0ff"))
 		for k in slots.size():
 			var c = slots[k]
-			_p2_own(k, n + k, col if c != null else Color("4a4259"), _pic_text(_cry_name(c) if c != null else "빈 칸", col if c != null else Color("6f6a80")))
+			var sc: Color = Color(str(CRYCOL.get(str(c), "4aa8ff"))) if c != null else Color("4a4259")
+			_p2_own(k, n + k, sc, _pic_item(c, true, _cry_name(c), sc) if c != null else _pic_text("", Color("6f6a80")), Vector2(310, 536))
 	else:
-		_t2(Vector2(727, 426), "물약 %d/%d" % [S.potions.size(), int(_perk().get("potion", 2))], 16, Color("a8e08a"))
+		_t2(Vector2(310, 588), "물약 %d/%d" % [S.potions.size(), int(_perk().get("potion", 2))], 16, Color("a8e08a"))
 	if win_sel < n:
 		var it := _pshop_item(ev, win_sel)
 		var body := "\n".join(it.lines) if cry else _pot_desc(it.id) + "\n\n산 물약은 준비 화면 아래에서 마셔요. 마신 그 전투에서만 힘이 돼요."
