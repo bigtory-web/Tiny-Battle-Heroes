@@ -60,7 +60,6 @@ var pick_c := 1
 var pick_d := "easy"
 var ch_why := ""
 var base_cache := {}
-var meta_tab := 0
 var meta_back := "chsel"
 const GAME_SIZE := Vector2i(880, 496)   # 판 화면: 왼쪽 백팩 + 전장 720 + 오른쪽 버튼 줄
 const GAME_POS := Vector2(80, 14)       # 전장 좌표계(0, FY)가 놓이는 자리
@@ -181,7 +180,7 @@ func _slot_open(n: int) -> void:
 	PROG_PATH = _slot_file(n, "progress.json")
 	last_gold = -1
 	last_lv = -1
-	meta_tab = 0
+	up_pan = Vector2.ZERO
 	meta_back = "chsel"
 	bspeed = 1.0
 	phase = "prep"
@@ -1046,6 +1045,8 @@ func _drop(pos: Vector2) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if phase == "meta" and _up_input(ev):
+		return
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = make_input_local(ev).position
 		if ev.pressed:
@@ -1177,6 +1178,10 @@ func _press(id: String) -> void:
 		"meta":
 			meta_back = phase
 			phase = "meta"
+			up_pan = Vector2.ZERO
+			up_list = false
+			up_scroll = 0.0
+		"upmenu": up_list = not up_list
 		"mclose": phase = meta_back
 		"pclose": phase = "prep"
 		"evopen": _open_event()
@@ -1226,13 +1231,14 @@ func _press(id: String) -> void:
 					pick_d = t
 				else:
 					ch_why = "이 챕터의 %s 열려요." % ("NORMAL을 깨면 HARD가" if t == "hard" else "EASY를 깨면 NORMAL이")
-			elif id.begins_with("mt"):
-				meta_tab = int(id.substr(2))
 			elif id.begins_with("mu"):
 				var m := _prog()
 				var st0 := {"medals": m.medals, "nodes": m.nodes}
 				var nid := id.substr(2)
-				if Rules.meta_buy(D, st0, nid):
+				var bought := Rules.meta_buy(D, st0, nid)
+				if bought or Rules.meta_status(D, m.nodes, nid) != "max":
+					up_fx = {"id": nid, "t": Time.get_ticks_msec(), "ok": bought}
+				if bought:
 					m.medals = st0.medals
 					m.nodes = st0.nodes
 					_prog_save(m)
@@ -1790,31 +1796,6 @@ func _pay_medals() -> void:
 	_prog_save(m)
 	S.medalPaid = n
 	_save()
-
-
-const META_TABS := [["기본", ["start", "bag"]], ["상점", ["shop"]], ["이벤트", ["event"]], ["영웅", ["h_"]]]
-const META_COL := {"start": "9a5a24", "bag": "7a5230", "shop": "1f6e6a", "event": "8a3f58", "h_guardian": "46657f", "h_warrior": "8c3b30",
-	"h_assassin": "5b3a5e", "h_archer": "5e6b2a", "h_mage": "35417f", "h_bard": "8a6a1e", "h_all": "6b5f78"}
-## 고도판에 아직 없는 기능(다시 돌리기)에 쓰는 강화
-const META_NOT_YET := []   # 모든 노드가 효과가 있어요(리셋은 9단계에서 옮김)
-
-
-func _meta_desc(N: Dictionary, n: int) -> String:
-	var u := str(N.get("unit", ""))
-	var add := float(N.add)
-	var fmt := func(v: float) -> String:
-		return str(int(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.01))
-	if N.get("hero") != null:
-		return "능력 +%s%%" % fmt.call(add * n * 100) + ("" if n >= N.cost.size() else " (다음 +%s%%)" % fmt.call(add * 100))
-	if N.get("gradeUp") != null:
-		return "+%s%%p" % fmt.call(add * n) + ("" if n >= N.cost.size() else " (다음 +%s%%p)" % fmt.call(add))
-	var base = Rules.meta_base(D, N)
-	var t := "+%s%s" % [fmt.call(add * n), u] if n > 0 else ""
-	if n < N.cost.size():
-		t += " (다음 +%s%s)" % [fmt.call(add), u]
-	if base != null:
-		t += " 기존 %s%s" % [fmt.call(JS.num(base)), u]
-	return t.strip_edges()
 
 
 # ───── 분노(종) ─────
@@ -3619,66 +3600,297 @@ func _p2_chsel() -> void:
 	_t2(Vector2(667, 716), "입장하면 지금 판은 새 판으로 바뀌어요.", 13, Color("8d84a6"), 592, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
+# ───── 업그레이드: 가운데(모닥불)에서 뻗는 거미줄 망 (HTML판 upRender) ─────
+const UP_K := 4.0 / 3.0   # HTML판 960x540 -> 1280x720
+const UP_C := Vector2(585, 332)
+const UP_CELL := Vector2(82, 74) * UP_K
+## 칸 자리(가로 칸, 세로 칸). 데이터에 새 칸이 생기면 여기에 자리를 더해요
+const UP_POS := {"mercCost": [5, 2], "rg2": [6, 2], "rg3": [7, 2], "rg4": [8, 2], "sg2": [-4, 0], "sg3": [-5, 0], "sg4": [-6, 0], "mg2": [-4, 1], "mg3": [-5, 1], "mg4": [-6, 1], "lg2": [5, 0], "lg3": [6, 0], "lg4": [7, 0], "hg2": [4, 2], "hg3": [4, 3], "hg4": [4, 4], "gg2": [1, 2], "gg3": [1, 3], "gg4": [1, 4], "start": [0, 0], "bag": [0, -1], "relic": [-1, -1], "potion": [0, -2], "shopSlot": [-2, 0], "shopReset": [-3, 0], "merchSlot": [-2, 1], "merchHero": [-3, 1], "swampSlot": [-2, 2], "merchOff": [-1, 1], "merchOffMin": [-1, 2], "startGold": [2, 0], "life": [2, -1], "clearGold": [3, 0], "lootReset": [4, 0], "campfire": [2, 1], "eventReset": [3, 1], "daisReset": [4, 1], "groll": [1, 1], "mimic": [2, 2], "mBlueUp": [2, 3], "mKingUp": [3, 3], "fairyReset": [3, 2], "merchReset": [-3, 2], "swampReset": [-2, 3], "crystalSlot": [-4, 2], "crystalReset": [-4, 3], "grollCost": [1, -1], "t_hp": [0, 5], "t_atk": [0, 6], "g_hp": [-3, 6], "g_def": [-3, 7], "w_atk": [-2, 6], "w_hp": [-2, 7], "a_atk": [-1, 6], "a_crit": [-1, 7], "r_atk": [1, 6], "r_crit": [1, 7], "m_atk": [2, 6], "m_hp": [2, 7], "b_hp": [3, 6], "b_def": [3, 7]}
+var up_pan := Vector2.ZERO
+var up_press = null   # { id, start, pan, moved }
+var up_mouse := Vector2(-999, -999)
+var up_list := false
+var up_scroll := 0.0
+var up_list_h := 0.0
+var up_fx := {}
+var up_bg: Texture2D
+
+
+func _up_nodes(nodes: Dictionary) -> Dictionary:
+	var out := {}
+	var extra := 0
+	for L in D.meta.lines:
+		for N in L.nodes:
+			if Rules.meta_status(D, nodes, N.id) == "locked":
+				continue
+			var p: Array = [-3 + extra % 8, 8]
+			if UP_POS.has(str(N.id)):
+				p = UP_POS[str(N.id)]
+			else:
+				extra += 1
+			out[str(N.id)] = {"N": N, "L": L, "at": UP_C + up_pan + Vector2(p[0], p[1]) * UP_CELL, "n": mini(int(nodes.get(N.id, 0)), N.cost.size())}
+	return out
+
+
+## 열린 칸이 전부 화면 안으로 끌려 올 수 있는 만큼만 움직여요
+func _up_clamp(p: Vector2) -> Vector2:
+	var lo := Vector2(-120, -120)
+	var hi := Vector2(120, 120)
+	var V := _up_nodes(_prog().nodes)
+	for id in V:
+		var at: Vector2 = V[id].at - up_pan
+		lo = lo.min(Vector2(1180, 630) - at)
+		hi = hi.max(Vector2(100, 170) - at)
+	return p.clamp(lo, hi)
+
+
+func _up_input(ev: InputEvent) -> bool:
+	if ev is InputEventMouseMotion:
+		up_mouse = make_input_local(ev).position
+	if ev is InputEventMouseButton:
+		var pos: Vector2 = make_input_local(ev).position
+		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if ev.pressed and up_list and pos.x > 640:
+				up_scroll = clampf(up_scroll + (60 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -60), 0, maxf(0, up_list_h - 635))
+			return true
+		if ev.button_index != MOUSE_BUTTON_LEFT:
+			return false
+		if ev.pressed:
+			if pos.y < 85 or (up_list and pos.x > 640):
+				return false
+			# 칸은 누른 채 끌면 이동, 그대로 떼면 강화
+			var id := ""
+			for b in btns:
+				if b.rect.has_point(pos):
+					id = b.id
+					break
+			up_press = {"id": id, "start": pos, "pan": up_pan, "moved": false}
+			return true
+		if up_press != null:
+			var p: Dictionary = up_press
+			up_press = null
+			if not p.moved and p.id != "":
+				_press(p.id)
+			return true
+	elif ev is InputEventMouseMotion and up_press != null:
+		var pos: Vector2 = make_input_local(ev).position
+		if up_press.start.distance_to(pos) > 6:
+			up_press.moved = true
+		if up_press.moved:
+			up_pan = _up_clamp(up_press.pan + pos - up_press.start)
+		return true
+	return false
+
+
+## 도트 바탕: 점 1개 = 4px, 색 띠를 계단처럼 끊고 경계는 체크 점 섞기
+func _up_bg() -> Texture2D:
+	if up_bg == null:
+		var C := ["7a5058", "634264", "4d3566", "3a2a57", "2a2045", "1c1631"]
+		var B := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+		var im := Image.create(300, 260, false, Image.FORMAT_RGBA8)
+		for j in 260:
+			for i in 300:
+				var d := Vector2((i - 150) * 3, (j - 130) * 3 * 1.15).length() / 62.0
+				var b := int(d)
+				var f := d - b
+				if f > 0.62 and (f - 0.62) / 0.38 > (B[(j % 4) * 4 + i % 4] + 0.5) / 16.0:
+					b += 1
+				if b < C.size():
+					im.set_pixel(i, j, Color(C[b]))
+		up_bg = ImageTexture.create_from_image(im)
+	return up_bg
+
+
+## 설명 한 줄 [앞, 초록(다음 단계에서 더), 뒤] (HTML판 upDesc)
+func _up_desc(N: Dictionary, L: Dictionary, n: int) -> Array:
+	var more: bool = n < N.cost.size()
+	var u := str(N.unit) if N.get("unit") != null else ""
+	var sp := "" if n > 0 else " "
+	var base = Rules.meta_base(D, N)
+	if base != null:
+		var add := JS.num(N.add)
+		return [str(N.name).replace(" +1", "") + ((" +%s%s" % [_num(add * n), u]) if n > 0 else ""), ("%s(+%s%s)" % [sp, _num(add), u]) if more else "", " (기존 %s%s)" % [_num(base), u]]
+	if JS.truthy(N.get("shift")) or JS.truthy(N.get("gradeUp")):
+		var su := u if u != "" else "단계"
+		var sa := JS.num(N.get("add")) if JS.truthy(N.get("add")) else 1.0
+		return [str(N.name) + ((" +%s%s" % [_num(sa * n), su]) if n > 0 else ""), ("%s(+%s%s)" % [sp, _num(sa), su]) if more else "", ""]
+	var hero: bool = JS.truthy(N.get("hero"))
+	var unit := "%" if hero else u
+	var add2 := roundf(JS.num(N.add) * 100) if hero else JS.num(N.add)
+	var who := str(N.name)
+	if hero:
+		who = str(L.name) + " 영웅의 " + str({"atk": "공격력", "hp": "체력", "def": "방어력", "crit": "치명타 확률"}.get(N.hero, ""))
+	var c := who.unicode_at(who.length() - 1)
+	var j := "이" if c >= 0xAC00 and c <= 0xD7A3 and (c - 0xAC00) % 28 != 0 else "가"
+	return [who + j + " " + ((_num(add2 * n) + unit) if n > 0 else ""), ("(+%s%s)" % [_num(add2), unit]) if more else "", "씩 오른다."]
+
+
+func _up_w(t: String, size: int) -> float:
+	return font_b.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+func _up_line(p: Vector2, parts: Array, size: int, col: Color) -> void:
+	for k in 3:
+		if parts[k] != "":
+			_t2(p, parts[k], size, Color("7ee08a") if k == 1 else col, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+			p.x += _up_w(parts[k], size)
+
+
+func _up_cell(r: Rect2, id: String, on: bool, b: float) -> void:
+	draw_rect(r.grow(b + 2), Color("17141d"))
+	draw_rect(r.grow(b), Color("ffd34d") if on else Color.WHITE)
+	draw_rect(r, Color("3a2a57") if on else Color("0f0c15"))
+	var t := _tex("res://assets/ui/up/%s.png" % id)
+	if t:
+		var w := 48.0 * r.size.x / 75.0 if r.size.x > 60 else 48.0
+		draw_texture_rect(t, Rect2(r.get_center() - Vector2(w, w) / 2, Vector2(w, w)), false)
+
+
+func _up_medal(p: Vector2, sz: float) -> void:
+	draw_rect(Rect2(p, Vector2(sz, sz)), Color("17141d"))
+	draw_rect(Rect2(p + Vector2(3, 3), Vector2(sz - 6, sz - 6)), Color("ffd34d"))
+
+
 func _p2_meta() -> void:
-	_p2_page("업그레이드")
-	draw_set_transform(Vector2(640, 402), 0, Vector2(1.25, 1))
-	for k in 7:
-		draw_circle(Vector2.ZERO, 560 - k * 72, Color("634264").lerp(Color("1d1530"), 1.0 - k / 6.0))
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	_p2_page("")
+	draw_texture_rect(_up_bg(), Rect2(UP_C + up_pan - Vector2(600, 520), Vector2(1200, 1040)), false)
+	var m := _prog()
+	var V := _up_nodes(m.nodes)
+	# 연결선: 가로·세로만. 어두운 테 먼저, 색은 그 위에
+	for pass_i in 2:
+		var w := 5.0 if pass_i == 0 else 2.0
+		for id in V:
+			var it: Dictionary = V[id]
+			var col := Color("17141d")
+			if pass_i == 1:
+				col = Color("d9b45a") if it.n > 0 else (Color("d8d0ee") if m.medals >= int(it.N.cost[it.n]) else Color("8a7fb0"))
+			for q in _arr_req(it.N):
+				if not V.has(str(q)):
+					continue
+				var a: Vector2 = V[str(q)].at
+				var b: Vector2 = it.at
+				var pts := [a, b]
+				if not (is_equal_approx(a.x, b.x) or is_equal_approx(a.y, b.y)):
+					var my := b.y - UP_CELL.y / 2
+					pts = [a, Vector2(a.x, my), Vector2(b.x, my), b]
+				for k in pts.size() - 1:
+					var lo: Vector2 = pts[k].min(pts[k + 1]) - Vector2(w, w) / 2
+					var hi: Vector2 = pts[k].max(pts[k + 1]) + Vector2(w, w) / 2
+					draw_rect(Rect2(lo.round(), (hi - lo).round()), col)
+	var mouse := up_mouse
+	var area := Rect2(0, 85, 640 if up_list else 1280, 635)
+	var hover := ""
+	var now := Time.get_ticks_msec()
+	for id in V:
+		var it: Dictionary = V[id]
+		var r := Rect2((it.at - Vector2(37, 37)).round(), Vector2(75, 75))
+		var hit := r.intersection(area)
+		if hit.has_area():
+			btns.append({"rect": hit, "id": "mu" + id})
+			if hit.has_point(mouse) and up_press == null:
+				hover = id
+		var fx_t := -1.0
+		if up_fx.get("id") == id:
+			fx_t = (now - int(up_fx.t)) / 1000.0
+			if up_fx.ok and fx_t < 0.28:
+				var sc: float = [0.86, 0.95, 1.07, 1.18, 1.09, 1.0][int(fx_t / 0.047) % 6]
+				r = Rect2(r.get_center() - r.size * sc / 2, r.size * sc)
+			elif not up_fx.ok and fx_t < 0.26:
+				r.position.x += [0, -8, 8, -4, 0][int(fx_t / 0.052) % 5]
+		draw_rect(Rect2(r.position + Vector2(-5, 3), r.size + Vector2(10, 10)), Color(0, 0, 0, 0.35))
+		_up_cell(r, id, it.n > 0, 3)
+		if _tex("res://assets/ui/up/%s.png" % id) == null:
+			draw_multiline_string(font_b, r.position + Vector2(3, 32), str(it.N.name), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 6, 14, 3, Color.WHITE)
+		if hover == id:
+			draw_rect(r, Color(1, 1, 1, 0.08))
+		if it.n >= it.N.cost.size():
+			var e := Rect2(r.end - Vector2(41, 18), Vector2(40, 17))
+			draw_rect(e.grow(1), Color("8a8296"))
+			draw_rect(e, Color("17141d"))
+			_t2(Vector2(e.position.x, e.position.y + 14), "MAX", 12, INK, 40, HORIZONTAL_ALIGNMENT_CENTER, false)
+		elif it.N.cost.size() > 1 and it.n > 0:
+			var e := Rect2(r.end - Vector2(21, 20), Vector2(20, 19))
+			draw_rect(e.grow(1), Color("17141d"))
+			draw_rect(e, Color("ffd34d"))
+			_t2(Vector2(e.position.x, e.position.y + 16), str(it.n), 15, Color("4a2f0a"), 20, HORIZONTAL_ALIGNMENT_CENTER, false)
+		if fx_t >= 0 and fx_t < 0.42 and up_fx.ok:
+			# 도트 폭죽 한 발 (화면규칙 아5)
+			var q := floorf(fx_t / 0.42 * 7) / 7
+			for k in 8:
+				var p: Vector2 = it.at + Vector2.from_angle(PI / 4 * k) * lerpf(35, 61, q) + Vector2(0, 8 * q)
+				draw_rect(Rect2(p - Vector2(5, 5), Vector2(10, 10)), Color(0.09, 0.08, 0.11, 1 - q))
+				draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color(Color("ffd34d") if k % 2 else Color.WHITE, 1 - q))
+	if up_list:
+		_up_list_draw(V)
+	elif hover != "":
+		var it: Dictionary = V[hover]
+		var parts := _up_desc(it.N, it.L, it.n)
+		var dw := _up_w(parts[0] + parts[1] + parts[2], 16)
+		var w := maxf(453, dw + 28)
+		var x: float = it.at.x + 49
+		if x + w > 1275:
+			x = it.at.x - 49 - w
+		var b := Rect2(roundf(x), roundf(clampf(it.at.y - 37, 90, 630)), w, 82)
+		draw_rect(b.grow(3), Color("17141d"))
+		draw_rect(b, Color("b99a5a"))
+		draw_rect(b.grow(-3), Color("221b36"))
+		var nm: String = str(it.N.name).replace(" +1", "")
+		_t2(b.position + Vector2(14, 34), nm, 20, Color("ffd34d"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var mx: bool = it.n >= it.N.cost.size()
+		_t2(b.position + Vector2(24 + _up_w(nm, 20), 34), "MAX" if mx else "LV %d/%d" % [it.n, it.N.cost.size()], 16, Color("9d94ab"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		if not mx:
+			var cost := str(int(it.N.cost[it.n]))
+			var cx := b.end.x - 14 - _up_w(cost, 19)
+			_t2(Vector2(cx, b.position.y + 34), cost, 19, Color("ff8a80") if m.medals < int(cost) else INK, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+			_up_medal(Vector2(cx - 27, b.position.y + 15), 21)
+		_up_line(b.position + Vector2(14, 64), parts, 16, Color("d9d0e6"))
 	draw_rect(Rect2(0, 0, 1280, 82), Color("241c38"))
 	draw_rect(Rect2(0, 81, 1280, 4), GOLD_LINE)
 	_t2(Vector2(0, 58), "업그레이드", 40, Color("ffe9a8"), 1280, HORIZONTAL_ALIGNMENT_CENTER)
-	var m := _prog()
-	draw_rect(Rect2(1071, 29, 26, 28), Color("17141d"))
-	draw_rect(Rect2(1074, 32, 20, 22), Color("ffd34d"))
-	_t2(Vector2(1106, 56), str(m.medals), 30, INK)
 	_t2(Vector2(22, 54), "찍은 강화는 다음 판부터 적용돼요", 16, Color("bdb2d6"))
+	var ms := str(m.medals)
+	var mw := _up_w(ms, 30)
+	_t2(Vector2(1132 - mw, 56), ms, 30, INK)
+	_up_medal(Vector2(1097 - mw, 29), 27)
+	var menu := Rect2(1151, 17, 50, 50)
+	draw_rect(menu, Color("17141d"))
+	draw_rect(menu.grow(-3), Color("5a5068") if up_list else Color("3b3546"))
+	var mt := _tex("res://assets/ui/up/_menu.png")
+	if mt:
+		draw_texture_rect(mt, Rect2(menu.get_center() - Vector2(24, 24), Vector2(48, 48)), false)
+	btns.append({"rect": menu, "id": "upmenu"})
 	_x2(Vector2(1210, 17), "mclose")
-	for i in META_TABS.size():
-		var tr := Rect2(22 + i * 158, 96, 150, 38)
-		draw_rect(tr, Color("17141d"))
-		draw_rect(tr.grow(-3), Color("ffd34d") if i == meta_tab else Color("2a2533"))
-		_t2(Vector2(tr.position.x, 123), META_TABS[i][0], 19, Color("2a1d05") if i == meta_tab else Color("c9bfae"), 150, HORIZONTAL_ALIGNMENT_CENTER, false)
-		btns.append({"rect": tr, "id": "mt%d" % i})
-	var rows := []
+	if not up_list:
+		_t2(Vector2(648, 706), "누르기: 강화 · 끌기: 이동", 16, Color("bdb2d6"), 600, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _arr_req(N: Dictionary) -> Array:
+	return N.req if N.get("req") is Array else []
+
+
+## ≡ 목록: 갈래별로 한눈에. 망처럼 안 열린 칸은 숨겨요. 머리줄보다 먼저 그려서 위로 넘친 줄은 가려짐
+func _up_list_draw(V: Dictionary) -> void:
+	draw_rect(Rect2(640, 85, 640, 635), Color("1b1530"))
+	draw_rect(Rect2(640, 85, 4, 635), GOLD_LINE)
+	var y := 93.0 - up_scroll
 	for L in D.meta.lines:
-		var ok := false
-		for pre in META_TABS[meta_tab][1]:
-			if str(L.id) == pre or (pre == "h_" and str(L.id).begins_with("h_")):
-				ok = true
-		if ok:
-			for N in L.nodes:
-				rows.append({"N": N, "L": L})
-	var per := 16
-	for i in rows.size():
-		var N: Dictionary = rows[i].N
-		var L: Dictionary = rows[i].L
-		var r := Rect2(22 + (i / per) * 622, 144 + (i % per) * 36, 612, 33)
-		var n := mini(int(m.nodes.get(N.id, 0)), N.cost.size())
-		var stt = Rules.meta_status(D, m.nodes, N.id)
-		var col := Color(META_COL.get(str(L.id), "555060"))
-		var lock: bool = stt == "locked"
-		draw_rect(r, Color(0.07, 0.055, 0.11, 0.82))
-		draw_rect(Rect2(r.position, Vector2(7, r.size.y)), col if not lock else Color("4a4a4a"))
-		var head := "%s  %d/%d" % [str(N.name), n, N.cost.size()]
-		_t2(r.position + Vector2(16, 23), head, 17, Color("8d869c") if lock else INK)
-		var hw := font_b.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var sub := ""
-		if lock:
-			var need := []
-			for q in N.get("req", []):
-				var qn = Rules.meta_node(D, q)
-				need.append(str(qn.name) if qn != null else str(q))
-			sub = "먼저: " + " 또는 ".join(need)
-		else:
-			sub = _meta_desc(N, n)
-		if META_NOT_YET.has(N.id):
-			sub = "고도판에 아직 없는 기능 · " + sub
-		var room := 612 - hw - 30 - (0 if lock else 122)
-		draw_string(font, r.position + Vector2(28 + hw, 22), sub, HORIZONTAL_ALIGNMENT_LEFT, room, 13, Color("bdb2d6"))
-		var br := Rect2(r.end.x - 116, r.position.y + 1, 114, 31)
-		if stt == "max":
-			_t2(Vector2(br.position.x, br.position.y + 23), "MAX", 17, Color("ffd34d"), br.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		elif not lock:
-			var cost := int(N.cost[n])
-			_btn2(br, "%d 훈장" % cost, "mu" + str(N.id), m.medals >= cost, "green", 15)
+		var ids := []
+		for N in L.nodes:
+			if V.has(str(N.id)):
+				ids.append(str(N.id))
+		if ids.is_empty():
+			continue
+		_t2(Vector2(660, y + 30), str(L.name), 17, Color("ffe9a8"), -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+		y += 42
+		for id in ids:
+			var it: Dictionary = V[id]
+			var on: bool = it.n > 0
+			var r := Rect2(658, y, 606, 61)
+			draw_rect(r, Color("ffd34d") if on else Color.WHITE)
+			draw_rect(r.grow(-3), Color("3a2a57") if on else Color("0f0c15"))
+			_up_cell(Rect2(r.position + Vector2(8, 6), Vector2(49, 49)), id, on, 2)
+			_t2(r.position + Vector2(72, 27), str(it.N.name).replace(" +1", ""), 16, Color.WHITE, -1, HORIZONTAL_ALIGNMENT_LEFT, false)
+			_t2(r.position + Vector2(72, 27), "MAX" if it.n >= it.N.cost.size() else "LV %d/%d" % [it.n, it.N.cost.size()], 15, INK, 520, HORIZONTAL_ALIGNMENT_RIGHT, false)
+			_up_line(r.position + Vector2(72, 49), _up_desc(it.N, it.L, it.n), 14, Color("bdb2d6"))
+			y += 68
+	up_list_h = y + up_scroll - 85 + 16
