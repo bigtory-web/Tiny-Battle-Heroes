@@ -1447,9 +1447,6 @@ func _draw() -> void:
 	_draw_hud()
 	_draw_panel()
 	match phase:
-		"altar": _draw_altar()
-		"evloot": _draw_evloot()
-		"merc": _draw_merc()
 		"chsel":
 			btns = []   # 뒤에 깔린 버튼은 안 눌리게
 			_draw_chsel()
@@ -1545,29 +1542,32 @@ func _eid(e) -> String:
 	return str(e.id)
 
 
+## 이벤트 캐릭터: HTML판처럼 적 쪽 가운데 칸에 서고 머리 위에 말풍선
 func _draw_npc() -> void:
 	var ev: Dictionary = S.event
-	var foot := Vector2(W - 170, FY + 300)
+	var foot := _cell_pos(3)
+	foot.x = 1280 - foot.x
+	foot.y += 14
 	var t := _tex("res://assets/events/%s.png" % NPC.get(ev.kind, ""))
+	var sz := 77.0 if ev.kind in ["dais", "altar"] else 96.0
+	var flip: bool = ev.kind in ["merchant", "swampShop", "crystalShop"]
+	var dst := Rect2(foot.x - sz / 2, foot.y - sz, sz, sz)
+	if flip:
+		dst.size.x = -sz
 	if t and str(NPC.get(ev.kind, "")).ends_with("_anim"):
-		# 원작: 8칸 그림을 2초에 한 바퀴. 상인·늪·수정 상인은 좌우를 뒤집음
 		var h := float(t.get_height())
-		var fr := int(Time.get_ticks_msec() / 250) % 8
-		var sz: float = 64.0 if ev.kind == "dais" else 96.0
-		var flip: bool = ev.kind in ["merchant", "swampShop", "crystalShop"]
-		var dst := Rect2(foot.x - sz / 2, foot.y - sz, sz, sz)
-		if flip:
-			dst = Rect2(foot.x + sz / 2, foot.y - sz, -sz, sz)
+		var fr := int(Time.get_ticks_msec() / 250) % 8   # 8칸을 2초에 한 바퀴
 		draw_texture_rect_region(t, dst, Rect2(fr * h, 0, h, h))
 	elif t:
-		draw_texture_rect(t, Rect2(foot.x - 48, foot.y - 96, 96, 96), false)
-	_txt(Vector2(foot.x - 90, foot.y + 18), _ev_name(ev.kind), 14, Color("ffe27a"), 180, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_texture_rect(t, dst, false)
 	var line := str(ev.get("line", ""))
-	if line != "":
-		var w := 200.0
-		var r := Rect2(foot.x - w / 2, foot.y - 140, w, 30)
-		draw_rect(r, Color(1, 1, 1, 0.9))
-		draw_string(font, Vector2(r.position.x, r.position.y + 20), line, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color("2a2230"))
+	if line != "" and phase == "prep":
+		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 38
+		var r := Rect2(roundf(minf(foot.x - w / 2, 1140 - w)), roundf(foot.y - sz - 58), w, 46)
+		draw_rect(r, Color("17141d"))
+		draw_rect(r.grow(-4), Color("fff8e6"))
+		draw_colored_polygon(PackedVector2Array([Vector2(foot.x - 10, r.end.y - 1), Vector2(foot.x + 10, r.end.y - 1), Vector2(foot.x, r.end.y + 11)]), Color("17141d"))
+		_t2(Vector2(r.position.x, r.position.y + 31), line, 19, Color("3a2410"), w, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
 func _draw_battle() -> void:
@@ -2014,73 +2014,6 @@ func _fireworks(c: Vector2, age: float) -> void:
 			var col := Color.WHITE if n % 2 else Color("ffe14d")
 			col.a = 1.0 - p
 			draw_rect(Rect2((at + v).round(), Vector2(3, 3)), col)
-
-
-func _panel(title: String) -> void:
-	draw_rect(Rect2(20, FY + 20, W - 40, 360), Color(0.1, 0.08, 0.14, 0.95))
-	_txt(Vector2(0, FY + 50), title, 18, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _altar_row(y: float, title: String, units: Array, pick: int, prefix: String, skip: int) -> void:
-	_txt(Vector2(40, y), title, 12)
-	for i in units.size():
-		var u: Dictionary = units[i]
-		var r := Rect2(40 + i * 64, y + 8, 58, 62)
-		var on := int(u.uid) == pick
-		draw_rect(r, Color("6a5a20") if on else Color("2c2438"))
-		draw_rect(r, Color("ffe27a") if on else Color(1, 1, 1, 0.25), false, 2.0 if on else 1.0)
-		_hero_sprite(u.id, r.position + Vector2(29, 56), false, 48)
-		_tier_tag(r.position + Vector2(1, 1), u.id, u.star)
-		if not _d(u.get("tr")).is_empty():
-			_txt(r.position + Vector2(36, 12), "초월", 9, Color("c07bff"))
-		if int(u.uid) != skip:
-			btns.append({"rect": r, "id": prefix + str(int(u.uid))})
-
-
-func _draw_altar() -> void:
-	var ev: Dictionary = S.event
-	_panel("초월 제단")
-	var field := []
-	for k in S.cells:
-		field.append(_unit(S.cells[k]))
-	_altar_row(FY + 76, "본체 (전장 영웅)", field, int(ev.get("a", 0)), "am", -1)
-	_altar_row(FY + 166, "재료 (백팩 영웅, 사라져요)", _bench(), int(ev.get("m", 0)), "at", int(ev.get("a", 0)))
-	var info := _altar_info()
-	var t := ""
-	if info.ok:
-		var a = _unit(ev.a)
-		var m = _unit(ev.m)
-		t = "%s에게 %s의 스킬을 %s" % [_hname(a.id), _hname(m.id), "한 번 더 줘요" if info.kind == "up" else "더해요"]
-	else:
-		t = info.why
-	_txt(Vector2(0, FY + 270), t, 13, Color.WHITE if info.ok else Color(0.8, 0.8, 0.8), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 70, FY + 280, 140, 34), "초월하기", "tr", info.ok, "yellow")
-	_button(Rect2(W / 2 - 130, FY + 322, 120, 34), "닫기", "close", true, "gray")
-	_button(Rect2(W / 2 + 10, FY + 322, 120, 34), "떠나기", "leave", true, "blue", "icon/ui_exit")
-
-
-func _draw_evloot() -> void:
-	var L: Dictionary = _d(S.get("evLoot"))
-	_panel(str(L.get("title", "")))
-	var items: Array = L.get("items", [])
-	if items.is_empty():
-		_txt(Vector2(0, FY + 140), "얻은 것이 없어요", 14, Color.WHITE, W, HORIZONTAL_ALIGNMENT_CENTER)
-	for i in items.size():
-		_txt(Vector2(0, FY + 110 + i * 24), str(items[i]), 14, Color("ffd54a"), W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 60, FY + 320, 120, 36), "확인", "evok", true, "yellow")
-
-
-func _draw_merc() -> void:
-	var o: Dictionary = S.evOffer
-	_panel("떠돌이 용병이 함께 가고 싶어해요")
-	var t := _tex("res://assets/events/ev_merc.png")
-	if t:
-		draw_texture_rect(t, Rect2(W / 2 - 90, FY + 90, 32, 32), false)
-	_hero_sprite(o.id, Vector2(W / 2, FY + 200), false, 96)
-	var g := Rules.hero_grade_at(D, o.id, o.star)
-	_txt(Vector2(0, FY + 230), "%s · 티어 %d" % [_hname(o.id), g], 15, GRADE_COL[g - 1], W, HORIZONTAL_ALIGNMENT_CENTER)
-	_button(Rect2(W / 2 - 150, FY + 300, 140, 40), "%d G 영입" % int(o.price), "hire", S.gold >= int(o.price), "green")
-	_button(Rect2(W / 2 + 10, FY + 300, 140, 40), "거절", "nohire", true, "gray")
 
 
 # ───── 장비 ─────
@@ -3221,9 +3154,9 @@ func _p2_popup() -> void:
 		"equip": _p2_equip()
 		"merch": _p2_merch()
 		"groll": _p2_groll()
-		"altar": _old(_draw_altar)
-		"evloot": _old(_draw_evloot)
-		"merc": _old(_draw_merc)
+		"altar": _p2_altar()
+		"evloot": _p2_evloot()
+		"merc": _p2_merc()
 		"pshop": _p2_pshop()
 		"over": _p2_end("패배", "스테이지 %s" % Rules.stage_name(D, S.stage))
 		"clear": _p2_end("완료!", "%d장 %s %s" % [S.ch, _chap(S.ch).get("name", ""), str(S.diff).to_upper()])
@@ -3281,9 +3214,7 @@ func _p2_board(dragging: bool) -> void:
 	for x in list:
 		_spr2(x.id, x.foot, x.flip, x.g, x.sz)
 	if _ev_stage():
-		draw_set_transform(Vector2(130, 109 - FY * AK.y), 0, AK)
 		_draw_npc()
-		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	fx.draw(self, font, BT, BK)
 	_p2_front()
 	for x in list:
@@ -3721,7 +3652,7 @@ func _p2_groll() -> void:
 	var ev: Dictionary = S.event
 	var pool: Array = ev.pool
 	var at := int(Time.get_ticks_msec() / 900) % maxi(1, pool.size())
-	_p2_rbox("골드 칸이 나오면 낸 골드의 2배를 받아요", pool, at, 0.0, [], "")
+	_p2_rbox("골드 칸은 낸 골드의 2배", pool, at, 0.0, [], "")
 	var cost := Rules.groll_cost(D, S.stage, _plv())
 	var left := int(ev.left)
 	_btn2(Rect2(543, 549, 193, 48), "돌리기 %dG" % cost, "spin", left > 0 and S.gold >= cost)
@@ -4007,3 +3938,85 @@ func _p2_equip() -> void:
 			btns.append({"rect": sr, "id": "es%d_%d" % [int(u.uid), sl]})
 	if list.size() > 6:
 		_t2(Vector2(310, 604), "앞 6명만 보여요", 13, Color("8d869c"))
+
+
+# ───── 초월: 단상 두 개 (본체 · 재료) ─────
+func _altar_row2(y: float, units: Array, pick: int, prefix: String, skip: int) -> void:
+	for i in units.size():
+		var u: Dictionary = units[i]
+		var r := Rect2(400 + i * 64, y, 58, 58)
+		if r.end.x > 975:
+			break
+		draw_rect(r, Color("17141d"))
+		_face(u.id, r.grow(-3))
+		draw_rect(r.grow(-1), GRADE_COL[Rules.hero_grade_at(D, u.id, u.star) - 1], false, 2.0)
+		if int(u.uid) == pick:
+			draw_rect(r.grow(1), Color("ffd34d"), false, 3.0)
+		if int(u.uid) == skip:
+			draw_rect(r, Color(0, 0, 0, 0.6))
+		else:
+			btns.append({"rect": r, "id": prefix + str(int(u.uid))})
+
+
+func _p2_altar() -> void:
+	var ev: Dictionary = S.event
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
+	_panel2(Rect2(281, 122, 718, 493))
+	_t2(Vector2(281, 156), "초월 제단", 24, INK, 718, HORIZONTAL_ALIGNMENT_CENTER)
+	var ped := _tex("res://assets/ui/pedestal.png")
+	for k in 2:
+		var b := Rect2(306 + k * 340, 174, 328, 212)
+		var u = _unit(ev.get("a" if k == 0 else "m", 0))
+		draw_rect(b.grow(3), Color("17141d"))
+		draw_rect(b, Color(0.17, 0.11, 0.25))
+		for j in 6:
+			draw_rect(b.grow_individual(-20 - j * 22, -10 - j * 15, -20 - j * 22, -10 - j * 15), Color(0.5, 0.33, 0.75, 0.07))
+		draw_rect(b.grow(-2), GRADE_COL[Rules.hero_grade_at(D, u.id, u.star) - 1] if u else Color("5d5470"), false, 4.0)
+		if ped:
+			draw_texture_rect(ped, Rect2(b.get_center().x - 96, b.position.y + 112, 192, 66), false)
+		if u:
+			var t := _tex("res://assets/heroes/%s.png" % u.id)
+			if t:
+				draw_texture_rect(t, Rect2(b.get_center().x - 64, b.position.y + 14, 128, 128), false)
+		_t2(Vector2(b.position.x, b.end.y - 12), ("본체" if k == 0 else "재료") + ("  " + _hname(u.id) if u else ""), 19, INK, b.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var field := []
+	for c in S.cells:
+		field.append(_unit(S.cells[c]))
+	_t2(Vector2(306, 430), "본체", 19, Color("a99f90"))
+	_altar_row2(394, field, int(ev.get("a", 0)), "am", -1)
+	_t2(Vector2(306, 494), "재료", 19, Color("a99f90"))
+	_altar_row2(460, _bench(), int(ev.get("m", 0)), "at", int(ev.get("a", 0)))
+	var info := _altar_info()
+	var t := ""
+	if info.ok:
+		t = "%s에게 %s의 스킬을 %s" % [_hname(_unit(ev.a).id), _hname(_unit(ev.m).id), "한 번 더 줘요" if info.kind == "up" else "더해요"]
+	else:
+		t = info.why
+	_t2(Vector2(281, 540), t, 17, INK if info.ok else Color("a99f90"), 718, HORIZONTAL_ALIGNMENT_CENTER)
+	_btn2(Rect2(552, 550, 176, 52), "초월하기", "tr", info.ok)
+	_x2(Vector2(233, 122), "close")
+	_ib("leave", Vector2(757, 622), "leave")
+
+
+func _p2_evloot() -> void:
+	var L: Dictionary = _d(S.get("evLoot"))
+	var items: Array = L.get("items", [])
+	draw_rect(Rect2(112, 97, 1056, 591), Color(0.04, 0.03, 0.055, 0.5))
+	var h := 180.0 + maxi(1, items.size()) * 32
+	var r := Rect2(390, roundf(392 - h / 2), 500, h)
+	_panel2(r)
+	_t2(Vector2(r.position.x, r.position.y + 48), str(L.get("title", "")), 24, Color("ffe27a"), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	if items.is_empty():
+		_t2(Vector2(r.position.x, r.position.y + 110), "얻은 것이 없어요", 19, INK, 500, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in items.size():
+		_t2(Vector2(r.position.x, r.position.y + 106 + i * 32), str(items[i]), 19, Color("ffd34d"), 500, HORIZONTAL_ALIGNMENT_CENTER)
+	_btn2(Rect2(563, r.end.y - 76, 155, 52), "확인", "evok")
+
+
+func _p2_merc() -> void:
+	var o: Dictionary = S.evOffer
+	var star := int(o.get("star", 1))
+	_p2_rbox("떠돌이 용병이 함께 가고 싶어해요", ["h:" + str(o.id) + (":%d" % star if star > 1 else "")], 0, 0.0, [], "")
+	draw_rect(Rect2(415, 458, 452, 72), Color(0.165, 0.145, 0.2, 1))
+	_btn2(Rect2(471, 547, 165, 52), "영입 %dG" % int(o.price), "hire", S.gold >= int(o.price), "yellow", 19)
+	_btn2(Rect2(644, 547, 165, 52), "거절", "nohire", true, "gray")
