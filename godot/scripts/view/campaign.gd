@@ -51,6 +51,8 @@ var last_lv := -1
 var drag = null         # { uid, from, pos }
 var sel_uid := 0
 var rel_sel := -1       # 상세 창을 연 내 유물 칸
+var walk_t := -1.0      # 다음 판으로 걸어가는 연출이 시작되고 지난 시간 (-1 = 없음)
+var walk_stage := -1
 var eq_sel := -1        # 장비 가방에서 고른 칸
 var tex := {}
 var font: Font
@@ -993,6 +995,15 @@ func _process(delta: float) -> void:
 		_roul_tick(delta)
 	if phase != "battle":
 		fx.update(delta)
+	if phase == "prep" or phase == "slots" or phase == "chsel":
+		var now_stage: int = int(S.stage) if phase == "prep" else -1
+		if walk_stage >= 0 and now_stage == walk_stage + 1:
+			walk_t = 0.0
+		walk_stage = now_stage
+	if walk_t >= 0:
+		walk_t += delta
+		if walk_t > 1.6 + 0.1 * st.get("team", []).size():
+			walk_t = -1.0
 	queue_redraw()
 
 
@@ -1095,6 +1106,8 @@ func _cheat() -> void:
 
 
 func _press(id: String) -> void:
+	if walk_t >= 0 and walk_t < 0.7 and id in ["fight", "evopen", "leave"]:
+		return
 	sfx.play("click", -6.0)
 	if id.begins_with("rx"):
 		if id == "rxsell" and _rel_open():
@@ -2466,7 +2479,7 @@ func _draw_prep2() -> void:
 	var prep: bool = phase == "prep" and not dex_open
 	var fighting: bool = phase == "battle" and battle != null
 	draw_texture(_h("chrome"), Vector2.ZERO)
-	draw_texture(_h("field%d" % clampi(int(S.ch), 1, 3)), Vector2(130, 109))
+	_p2_field()
 	var dragging: bool = drag != null and drag.start.distance_to(drag.pos) > 6
 	if fighting:
 		_p2_battle()
@@ -2534,7 +2547,59 @@ func _p2_cry_pot() -> void:
 		btns[i].rect.position += sh
 
 
+func _walking() -> bool:
+	return walk_t >= 0 and walk_t < 0.7
+
+
+func _p2_field() -> void:
+	var t := _h("field%d" % clampi(int(S.ch), 1, 3))
+	if not _walking():
+		draw_texture(t, Vector2(130, 109))
+		return
+	var sz := t.get_size()
+	var x := roundf(sz.x * _bez(walk_t / 0.7))
+	draw_texture_rect_region(t, Rect2(130, 109, sz.x - x, sz.y), Rect2(x, 0, sz.x - x, sz.y))
+	if x > 0:
+		draw_texture_rect_region(t, Rect2(130 + sz.x - x, 109, x, sz.y), Rect2(0, 0, x, sz.y))
+
+
+## CSS cubic-bezier(.6,0,.25,1)
+func _bez(k: float) -> float:
+	var lo := 0.0
+	var hi := 1.0
+	var u := k
+	for i in 16:
+		u = (lo + hi) / 2
+		if bezier_interpolate(0.0, 0.6, 0.25, 1.0, u) < k:
+			lo = u
+		else:
+			hi = u
+	return bezier_interpolate(0.0, 0.0, 1.0, 1.0, u)
+
+
+func _p2_whoosh() -> void:
+	var k := walk_t / 0.7
+	var a := 0.9 * minf(k / 0.3, (1.0 - k) / 0.3)
+	var w := 1020.0 * lerpf(0.4, 1.4, k)
+	var cx := 640.0 + 1020.0 * lerpf(0.6, -0.6, k)
+	var y := 138.0
+	var i := 0
+	while y < 676:
+		var la := a * (0.55 if i % 2 == 0 else 0.3)
+		var x0 := cx - w / 2
+		var xs := [x0, x0 + w * 0.2, x0 + w * 0.7, x0 + w]
+		for j in 3:
+			var p: float = clampf(xs[j], 130, 1150)
+			var q: float = clampf(xs[j + 1], 130, 1150)
+			if q - p > 1:
+				draw_polyline_colors(PackedVector2Array([Vector2(p, y), Vector2(q, y)]), PackedColorArray([Color(1, 1, 1, 0.0 if j == 0 else la), Color(1, 1, 1, 0.0 if j == 2 else la)]), 2.7 if i % 2 == 0 else 1.4)
+		y += 27 if i % 2 == 0 else 28
+		i += 1
+
+
 func _p2_board(dragging: bool) -> void:
+	var wk := walk_t >= 0
+	var grid_a := 1.0 if not wk else floorf(clampf((walk_t - 0.7) / 0.3, 0, 1) * 3) / 3.0
 	var lines: Array = D.battle.arena.lines
 	var team: Array = st.get("team", [])
 	var foe_on := {}
@@ -2547,18 +2612,21 @@ func _p2_board(dragging: bool) -> void:
 				fp.x = 1280 - fp.x
 			var fill: Color = HEX_LINE[int(lines[c])]
 			var occ: bool = S.cells.has(str(c)) if side == 0 else foe_on.has(c)
-			if not occ:
-				_hex2(fp, Color(0.06, 0.04, 0.02, 0.36), Color(1, 0.93, 0.75, 0.28))
-				fill.a *= 0.65
-			_hex2(fp, fill, Color(1, 0.93, 0.75, 0.5 if side == 0 else 0.35))
+			if grid_a > 0:
+				if not occ:
+					_hex2(fp, Color(0.06, 0.04, 0.02, 0.36 * grid_a), Color(1, 0.93, 0.75, 0.28 * grid_a))
+					fill.a *= 0.65
+				fill.a *= grid_a
+				_hex2(fp, fill, Color(1, 0.93, 0.75, (0.5 if side == 0 else 0.35) * grid_a))
 			if side == 0:
-				if S.pads.has(str(c)):
+				if S.pads.has(str(c)) and not wk:
 					var pc := _pad_col(S.pads[str(c)])
 					_hex2(fp, Color(pc, 0.4), pc, 2.0)
 					_t2(fp + Vector2(-50, 34), _pad_name(S.pads[str(c)]), 13, pc.lightened(0.3), 100, HORIZONTAL_ALIGNMENT_CENTER)
 				if dragging and fp.distance_to(drag.pos) < 46:
 					_hex2(fp, Color(1, 0.9, 0.4, 0.22), Color("ffe27a"), 2.0)
-	_draw_marks()
+	if not wk:
+		_draw_marks()
 	var list := []
 	for k in S.cells:
 		var u = _unit(S.cells[k])
@@ -2569,15 +2637,46 @@ func _p2_board(dragging: bool) -> void:
 		fp.x = 1280 - fp.x
 		list.append({"id": _eid(e), "g": 0 if JS.truthy(e.get("mob")) else Rules.hero_grade_at(D, _eid(e), e.get("star", 1)), "foot": fp, "flip": true, "sz": 115.0 if JS.truthy(e.get("boss")) else 77.0})
 	list.sort_custom(func(a, b): return a.foot.y < b.foot.y)
+	var order := list.filter(func(x): return x.flip)
+	order.sort_custom(func(a, b): return a.foot.x < b.foot.x)
+	var na := 0
 	for x in list:
-		_spr2(x.id, x.foot, x.flip, x.g, x.sz)
-	if _ev_stage():
+		x.bar = true
+		var at: Vector2 = x.foot
+		var sq := Vector2.ONE
+		if wk and x.flip:
+			# 적: 칸이 나온 뒤 왼쪽부터 0.1초 간격으로 위에서 떨어져 납작해졌다 펴짐
+			var k: float = (walk_t - 1.05 - 0.1 * order.find(x)) / 0.45
+			x.bar = k >= 1
+			if k < 0.08:
+				continue
+			if k < 0.6:
+				at.y -= 0.65 * x.sz * (1.0 - pow(k / 0.6, 2))
+			elif k < 0.8:
+				sq = Vector2(1.14, 0.84).lerp(Vector2(0.96, 1.05), (k - 0.6) / 0.2)
+			elif k < 1:
+				sq = Vector2(0.96, 1.05).lerp(Vector2.ONE, (k - 0.8) / 0.2)
+		elif _walking():
+			x.bar = false
+			var k := floorf(walk_t / 0.7 * 14) / 14
+			at.x += roundf(35.0 * (k / 0.35 if k < 0.35 else (1.0 - k) / 0.65))
+			var h: float = (walk_t - 0.07 * (na % 2)) / 0.27
+			if h > 0 and h < 3:
+				at.y -= roundf(5.0 * sin(fposmod(h, 1.0) * PI))
+			na += 1
+		draw_set_transform(at.round(), 0, sq)
+		_spr2(x.id, Vector2.ZERO, x.flip, x.g, x.sz)
+		draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	if _ev_stage() and not _walking():
 		_draw_npc()
+	if _walking():
+		_p2_whoosh()
 	fx.draw(self, font, BT, BK, 1.0 / 1.2)
 	_p2_front()
 	for x in list:
-		_feet_bar(x.foot, not x.flip)
-	if not dragging and phase == "prep" and not dex_open:
+		if x.bar:
+			_feet_bar(x.foot, not x.flip)
+	if not dragging and phase == "prep" and not dex_open and not wk:
 		var seen := {}
 		for a in _aims():
 			var key := "%s%d" % [a.side, a.slot]
