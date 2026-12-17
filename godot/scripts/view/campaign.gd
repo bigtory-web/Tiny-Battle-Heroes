@@ -10,12 +10,16 @@ const FOOT := 26.0
 const BGUP := 58.0
 const SZ := 48.0        # 캐릭터 그림 크기
 const PY := 440.0       # 아래 판 시작
-const SAVE_PATH := "user://campaign_save.json"
+var SAVE_PATH := ""   # 고른 저장 칸의 판 진행 (user://slotN/campaign_save.json)
 const GRADE_COL := [Color("b9c3cf"), Color("5fb0ff"), Color("c07bff"), Color("ffb347")]
 const NPC := {"fairy": "ev_fairy", "merchant": "ev_trader_anim", "groll": "ev_dealer_anim", "altar": "ev_seeress_anim", "dais": "ev_sheep_anim",
 	"swampShop": "ev_swampshop_anim", "crystalShop": "ev_cryshop_anim"}
 const EV_PHASE := {"merchant": "merch", "groll": "groll", "altar": "altar", "swampShop": "pshop", "crystalShop": "pshop"}
-const PROG_PATH := "user://progress.json"   # 챕터·난이도 클리어 기록(판이 바뀌어도 남아요)
+var PROG_PATH := ""   # 고른 저장 칸의 챕터·훈장·영구 강화 (user://slotN/progress.json)
+const SET_PATH := "user://settings.json"   # 소리 설정은 칸과 상관없이 하나
+const SLOTS := 3
+var slot_info: Array = []
+var slot_del := 0   # 지울지 묻고 있는 칸 (0 = 없음)
 const DIFFS := ["easy", "normal", "hard"]
 const EQ_STAT := {"atk": "공격력", "hp": "체력", "def": "방어", "spd": "공격 속도"}
 
@@ -62,12 +66,12 @@ var meta_back := "chsel"
 
 func _ready() -> void:
 	add_child(sfx)
-	sfx.mute = JS.truthy(_prog().get("mute", true))   # 기본은 소리 끔
+	var cfg = GameDB.load_json(SET_PATH) if FileAccess.file_exists(SET_PATH) else null
+	sfx.mute = JS.truthy(cfg.get("mute", true)) if cfg is Dictionary else true   # 기본은 소리 끔
 	AudioServer.set_bus_mute(0, sfx.mute)
 	font = load("res://fonts/Galmuri11.woff2") if ResourceLoader.exists("res://fonts/Galmuri11.woff2") else ThemeDB.fallback_font
 	CHI = GameDB.load_json("res://data/chapters.json")
-	if not _load():
-		_new_run(1, "easy")
+	_to_slots()
 
 
 # ───── 데이터·저장 ─────
@@ -90,6 +94,121 @@ func _chap(c: int) -> Dictionary:
 		if int(x.no) == c:
 			return x
 	return {}
+
+
+# ───── 저장 칸 ─────
+func _slot_file(n: int, file: String) -> String:
+	return "user://slot%d/%s" % [n, file]
+
+
+func _to_slots() -> void:
+	S = {}
+	D = {}
+	R = {}
+	st = {}
+	battle = null
+	drag = null
+	sel_uid = 0
+	eq_sel = -1
+	msg_t = 0.0
+	_fx_reset()
+	slot_del = 0
+	slot_info = []
+	for n in range(1, SLOTS + 1):
+		slot_info.append(_slot_read(n))
+	phase = "slots"
+
+
+## 칸 화면에 보여 줄 것만 읽어요. 빈 칸이면 {}
+func _slot_read(n: int) -> Dictionary:
+	var sp := _slot_file(n, "campaign_save.json")
+	var pp := _slot_file(n, "progress.json")
+	var v = GameDB.load_json(sp) if FileAccess.file_exists(sp) else null
+	if not (v is Dictionary and v.get("S") is Dictionary):
+		return {}
+	var s: Dictionary = v.S
+	var c := int(s.get("ch", 1))
+	var t := str(s.get("diff", "easy"))
+	var d: Dictionary = GameDB.load_json("res://data/base_c%d_%s.json" % [c, t])
+	var p = GameDB.load_json(pp) if FileAccess.file_exists(pp) else null
+	var ids := []
+	for u in s.get("units", []):
+		if ids.size() < 3:
+			ids.append(u.id)
+	return {"ch": c, "diff": t, "ids": ids, "life": int(s.get("life", 0)), "max": int(d.life.max),
+		"stage": Rules.stage_name(d, mini(int(s.get("stage", 0)), Rules.stage_count(d) - 1)),
+		"medals": int(p.get("medals", 0)) if p is Dictionary else 0}
+
+
+func _slot_open(n: int) -> void:
+	DirAccess.make_dir_recursive_absolute("user://slot%d" % n)
+	SAVE_PATH = _slot_file(n, "campaign_save.json")
+	PROG_PATH = _slot_file(n, "progress.json")
+	last_gold = -1
+	last_lv = -1
+	meta_tab = 0
+	meta_back = "chsel"
+	bspeed = 1.0
+	phase = "prep"
+	if not _load():
+		_new_run(1, "easy")
+
+
+func _slot_delete(n: int) -> void:
+	for file in ["campaign_save.json", "progress.json"]:
+		if FileAccess.file_exists(_slot_file(n, file)):
+			DirAccess.remove_absolute(_slot_file(n, file))
+	DirAccess.remove_absolute("user://slot%d" % n)
+	_to_slots()
+
+
+func _draw_slots() -> void:
+	draw_rect(Rect2(0, 0, W, 680), Color("12101a"))
+	_txt(Vector2(0, 92), "저장 칸", 26, Color("ffe27a"), W, HORIZONTAL_ALIGNMENT_CENTER)
+	for i in SLOTS:
+		var n := i + 1
+		var q: Dictionary = slot_info[i]
+		var r := Rect2(20 + i * 232, 130, 216, 330)
+		var pic := Rect2(r.position + Vector2(10, 42), Vector2(196, 120))
+		if q.is_empty():
+			draw_rect(r, Color("0c0b12"))
+			draw_rect(r, Color("2a2533"), false, 2.0)
+			draw_rect(pic, Color("08070c"))
+			_txt(Vector2(pic.position.x, pic.position.y + 84), "+", 64, Color(1, 1, 1, 0.12), pic.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			_txt(Vector2(r.position.x, r.position.y + 28), "칸 %d" % n, 16, Color("6f6a80"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			_txt(Vector2(r.position.x, r.position.y + 224), "빈 칸", 16, Color("6f6a80"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		else:
+			draw_rect(r, Color("2a2533"))
+			draw_rect(r, Color("ffd34d"), false, 2.0)
+			_txt(Vector2(r.position.x, r.position.y + 28), "칸 %d" % n, 16, Color("fff8e6"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			var t := _tex("res://assets/bg/%s" % str(_chap(q.ch).get("bg", "bg_field.png")).get_file())
+			if t:
+				var tw := float(t.get_width())
+				var sh := tw * pic.size.y / pic.size.x
+				draw_texture_rect_region(t, pic, Rect2(0, t.get_height() - sh, tw, sh))
+			var ids: Array = q.ids
+			for k in ids.size():
+				_hero_sprite(ids[k], Vector2(pic.get_center().x + (k - (ids.size() - 1) / 2.0) * 58, pic.end.y - 10), false, 64)
+			var lines := [
+				["%d장 %s" % [q.ch, _chap(q.ch).get("name", "")], Color("fff8e6")],
+				["%s  ·  스테이지 %s" % [str(q.diff).to_upper(), q.stage], Color("a3a8c6")],
+				["체력 %d/%d" % [q.life, q.max], Color("ff8a8f")],
+				["훈장 %d" % q.medals, Color("ffd34d")],
+			]
+			for k in lines.size():
+				_txt(Vector2(r.position.x, r.position.y + 198 + k * 30), lines[k][0], 13, lines[k][1], r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_button(Rect2(r.position.x, r.end.y + 14, 216, 48), "시작하기" if q.is_empty() else "이어 하기", "slot%d" % n, true, "yellow")
+		_button(Rect2(r.position.x + 48, r.end.y + 76, 120, 34), "지우기", "sdel%d" % n, not q.is_empty(), "red")
+	if slot_del > 0:
+		btns = []   # 뒤에 깔린 버튼은 안 눌리게
+		draw_rect(Rect2(0, 0, W, 680), Color(0, 0, 0, 0.7))
+		var b := Rect2(W / 2 - 190, 240, 380, 190)
+		draw_rect(b, Color("2a2533"))
+		draw_rect(b, Color("17141d"), false, 2.0)
+		_txt(Vector2(b.position.x, b.position.y + 56), "칸 %d을 지울까요?" % slot_del if slot_del != 2 else "칸 2를 지울까요?", 20, Color("fff8e6"), b.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(Vector2(b.position.x, b.position.y + 94), "진행, 훈장, 영구 강화가 모두 없어져요.", 13, Color("a3a8c6"), b.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_button(Rect2(b.position.x + 40, b.position.y + 124, 140, 42), "지우기", "sdelok", true, "red")
+		_button(Rect2(b.position.x + 200, b.position.y + 124, 140, 42), "취소", "sdelno", true, "gray")
 
 
 # ───── 챕터·난이도 해금 (원작 chOk·diffOk) ─────
@@ -954,6 +1073,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 			drag = null
 	elif ev is InputEventMouseMotion and drag != null:
 		drag.pos = ev.position
+	elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9 and phase == "prep" and OS.is_debug_build():
+		_cheat()
+
+
+## 치트(개발 실행에서만): 저장 칸을 바로 구분해 볼 수 있게 스테이지 +1, 훈장 +10
+func _cheat() -> void:
+	S.stage = mini(int(S.stage) + 1, Rules.stage_count(D) - 1)
+	S.erase("event")
+	_refresh_stage()
+	_save()
+	var m := _prog()
+	m.medals += 10
+	_prog_save(m)
+	_say("치트: 스테이지 +1, 훈장 +10")
 
 
 func _press(id: String) -> void:
@@ -962,9 +1095,14 @@ func _press(id: String) -> void:
 		"mute":
 			sfx.mute = not sfx.mute
 			AudioServer.set_bus_mute(0, sfx.mute)
-			var mp := _prog()
-			mp.mute = sfx.mute
-			_prog_save(mp)
+			var cf := FileAccess.open(SET_PATH, FileAccess.WRITE)
+			if cf:
+				cf.store_string(JSON.stringify({"mute": sfx.mute}))
+		"slots":
+			_save()
+			_to_slots()
+		"sdelok": _slot_delete(slot_del)
+		"sdelno": slot_del = 0
 		"fight":
 			sfx.play("fight")
 			_start_battle()
@@ -1012,7 +1150,11 @@ func _press(id: String) -> void:
 		"roulre": _roul_reroll()
 		"merchre": _merch_reroll()
 		_:
-			if id.begins_with("buy"):
+			if id.begins_with("slot"):
+				_slot_open(int(id.substr(4)))
+			elif id.begins_with("sdel"):
+				slot_del = int(id.substr(4))
+			elif id.begins_with("buy"):
 				_buy(int(id.substr(3)))
 			elif id.begins_with("sk"):
 				_sell_skill(int(id.substr(2)))
@@ -1192,6 +1334,9 @@ func _draw_bg() -> void:
 
 func _draw() -> void:
 	btns = []
+	if phase == "slots":
+		_draw_slots()
+		return
 	if D.is_empty():
 		return
 	_draw_bg()
@@ -1429,6 +1574,7 @@ func _draw_panel() -> void:
 		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, "blue")
 		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, "gray")
 		_mute_btn(Rect2(108, PY + 190, 80, 30))
+		_button(Rect2(194, PY + 190, 70, 30), "저장 칸", "slots", true, "gray")
 	elif phase == "prep":
 		_draw_bell()
 		_button(Rect2(500, PY + 180, 208, 48), "미믹 잡기" if _ev_kind() == "mimic" else "전투 시작", "fight", not S.cells.is_empty(), "yellow")
@@ -1436,6 +1582,7 @@ func _draw_panel() -> void:
 		_button(Rect2(268, PY + 180, 108, 48), "장비", "equip", true, "blue")
 		_button(Rect2(12, PY + 190, 90, 30), "새로 시작", "new", true, "gray")
 		_mute_btn(Rect2(108, PY + 190, 80, 30))
+		_button(Rect2(194, PY + 190, 70, 30), "저장 칸", "slots", true, "gray")
 
 
 func _mute_btn(r: Rect2) -> void:
