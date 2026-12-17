@@ -4377,7 +4377,7 @@ func _p2_chsel() -> void:
 		var rows := []
 		for b in BL:
 			rows.append("%d단계 %s · %s" % [int(b.tier), str(b.name), str(b.desc)])
-		items.append({"icon": "res://assets/chapter/%s" % str(BL[0].get("tierIcon", "")).get_file(), "name": "분노", "desc": "\n".join(rows)})
+		items.append({"icon": "res://assets/chapter/%s" % str(BL[0].get("tierIcon", "")).get_file(), "name": str(I.get("rageName", "분노")), "desc": "\n".join(rows)})
 	if items.is_empty():
 		_t2(Vector2(688, 316), "기본 챕터예요.", 17, Color("c9bfae"))
 	else:
