@@ -12,7 +12,7 @@ var heroes := []
 
 func _arg(k: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--" + k + "="):
+		if a.begins_with("--" + k + "=") or a.begins_with(k + "="):   # 다른 스크립트처럼 키=값도 받아요
 			return a.substr(k.length() + 3)
 	return d
 
@@ -155,7 +155,7 @@ func _init() -> void:
 		for x in id.split("+"):
 			names.append(_rel(x).name)
 		print("| %s | %s | %s | %s | %s | %s | %s |" % [" + ".join(names), BalRec.num(d.max), _r1(g.g), _r1(d.max / g.g) if g.g else "∞", _pct(_value(id, 0, team_rand)), _pct(_value(id, 0.5, team_rand)), _pct(_value(id, -1, team_rand))])
-	if not OS.get_cmdline_user_args().has("--nohero") and not ONLY.size():
+	if not (OS.get_cmdline_user_args().has("--nohero") or OS.get_cmdline_user_args().has("nohero")) and not ONLY.size():
 		var stk := ids.filter(func(id): return _rel(id).get("kind") == "stack")
 		var hn := []
 		for id in stk:

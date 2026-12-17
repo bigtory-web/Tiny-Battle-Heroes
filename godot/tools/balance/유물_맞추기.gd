@@ -20,7 +20,7 @@ var covered_n := 0
 
 func _arg(k: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--" + k + "="):
+		if a.begins_with("--" + k + "=") or a.begins_with(k + "="):   # 다른 스크립트처럼 키=값도 받아요
 			return a.split("=")[1]
 	return d
 
@@ -138,7 +138,7 @@ func _init() -> void:
 	avg_gf /= heroes.size()
 	var md := "# 유물 맞추기 (" + Time.get_date_string_from_system(true) + ")\n\n- 목표: 같은 등급 영웅 0.5명분 = 팀 5명 능력치 +(0.5 × 등급 배율 ÷ (5 × 65명 평균 등급 배율 " + BalRec.num(_r3(avg_gf)) + ")). 판 " + str(SEEDS) + "개 × 양쪽.\n- 값 = 유물 없는 쪽 5명 체력·공격·방어를 몇 % 올려야 비기나.\n\n"
 	var ids := Array(_arg("ids", "").split(",", false))
-	var CHECK := OS.get_cmdline_user_args().has("--check")
+	var CHECK := (OS.get_cmdline_user_args().has("--check") or OS.get_cmdline_user_args().has("check"))
 	var CNT := _arg("count", "")
 	if ids.size():
 		md += "| 유물 | 등급 | 목표 | amount 전 → 후 | 잰 값 | 평균 붙은 인원 |\n|---|---|---|---|---|---|\n"

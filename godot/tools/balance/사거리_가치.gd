@@ -15,7 +15,7 @@ var reach_info := {}
 
 func _arg(k: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--" + k + "="):
+		if a.begins_with("--" + k + "=") or a.begins_with(k + "="):   # 다른 스크립트처럼 키=값도 받아요
 			return a.split("=")[1]
 	return d
 
