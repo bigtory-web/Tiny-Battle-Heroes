@@ -10,7 +10,8 @@ description: 사용자가 직접 플레이 테스트를 요청했을 때 쓴다.
 ## 시작 전
 
 - `화면규칙.md`를 다시 확인한다(컴팩트 뒤에는 읽은 내용이 빠질 수 있다).
-- 미리 보기 `testbed-qa`(preview_start 이름, http://localhost:8766)에서만 플레이한다. `localhost:8765`는 사용자의 저장 데이터라 열지 않는다.
+- Godot 판(`godot/`)을 플레이한다. 게임 창은 `타이니_규칙.md`대로 사용자 화면을 가리지 않게 띄우고, 띄우기 전에 사용자 저장(`%APPDATA%/Godot/app_userdata/Tiny Battle Heroes/`)을 백업하고 끝나면 되돌린다(새 저장 기능이 생기면 그 방법으로 바꾼다).
+- (HTML판, 예전) 미리 보기 `testbed-qa`(http://localhost:8766)에서만 플레이했다. `localhost:8765`는 사용자의 저장 데이터라 열지 않는다.
 
 ## 기본 범위 (요청에 따로 없으면)
 

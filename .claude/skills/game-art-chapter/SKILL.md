@@ -67,7 +67,7 @@ description: 새 챕터에 필요한 그림 목록을 준비하거나, 챕터 �
 
 ### 게임 화면에 얹어 보기 (파일·저장 상태를 안 건드림)
 
-`testbed-qa`(8766)에서 아래를 실행하고 화면을 찍는다.
+(HTML판, 예전) `testbed-qa`(8766)에서 아래를 실행하고 화면을 찍는다. Godot 판에서 보는 방법은 정해지면 바꿔 적는다.
 
 ```js
 const im=new Image(); im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,-58);x.translate(0,im.height);x.scale(1,-1);x.drawImage(im,0,im.height-58,im.width,58,0,0,im.width,58);const s=document.createElement('style');s.textContent='.field{background:url('+c.toDataURL()+') 50% 50% / 100% 100.5% no-repeat !important}';document.head.appendChild(s)}; im.src='img/codex/<작업>/<그림>.png';

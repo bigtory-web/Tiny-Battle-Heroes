@@ -1,9 +1,11 @@
 ---
 name: game-ui-playlink-deploy
-description: 플레이 링크(전투 테스트베드 아티팩트)를 배포할 때 쓴다.
+description: HTML판 플레이 링크(전투 테스트베드 아티팩트)를 배포할 때 쓴다. Godot 판에서는 쓰지 않는다.
 ---
 
-# 플레이 링크 배포
+# 플레이 링크 배포 (HTML판, 예전)
+
+> 2026-12-17부터 게임은 Godot 판이라 HTML판은 고치지 않는다. 그래서 이 배포도 하지 않는다. 사용자가 HTML판 링크를 다시 원할 때만 쓴다.
 
 주소: https://claude.ai/artifact/SWRCk5W1xyJfTmzjWdDNXB
 

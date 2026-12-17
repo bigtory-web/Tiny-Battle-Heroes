@@ -16,9 +16,9 @@ description: 새 챕터를 만들거나 챕터 순서·기믹을 바꿀 때 쓴�
 - 적 레벨 차이(lvPlus)
 - 특별 출현 4명(등급별 1명): 사용자가 정하거나 "골라 보여 줘"면 기획이 외형을 보고 골라 그림과 함께 보여 준다
 
-## 2. data.js
+## 2. 데이터 (`data/game_data.json`)
 
-`campaign.chapterDefs[번호-1]`에 넣는다. 순서를 바꾸면 화면 코드에 챕터 번호로 박힌 곳이 없는지 UI에 확인한다.
+Godot 판 기준(폴더는 `타이니_규칙.md`). `campaign.chapterDefs[번호-1]`에 넣는다. 챕터 고르기 화면 글(이름·이야기·특징)은 `data/chapters.json`에 있다. 순서를 바꾸면 화면 코드에 챕터 번호로 박힌 곳이 없는지 UI에 확인한다.
 
 ```
 { featured: [등급1, 등급2, 등급3, 등급4], featuredMul: 3, name, foeName, foeIcon: '게임/img/p/ui_<x>foe',
@@ -30,13 +30,12 @@ description: 새 챕터를 만들거나 챕터 순서·기믹을 바꿀 때 쓴�
 - 챕터 이벤트는 `events.stageKinds`, `events.info`(이름·설명), 대사(enter/done).
 - foeIcon은 그림 파일 6장이 생긴 뒤에 넣는다.
 
-## 3. engine.js
+## 3. 규칙 (`scripts/core/`)
 
-- `chapterData`: 기믹 키를 `d.campaign`으로 넘긴다.
-- 기믹 규칙(전투 `createBattle` opts, `stageTeam`, 챕터 시작 때 정하는 것은 별도 함수 → 화면이 `S`에 저장).
-- `chapterInfo`: 특징(feats: 이름·아이콘·설명), 분노, 이벤트 글. 설명 글은 엔진이 만든다.
+- 기믹 규칙: 전투는 `battle.gd`, 스테이지 적 팀·보상은 `rules.gd`. 챕터 시작 때 정하는 것은 `rules.gd` 함수 → 화면이 저장.
+- 특징(이름·아이콘·설명)·분노·이벤트 글은 `data/chapters.json`에 넣는다(HTML판은 `chapterInfo`가 만들었다).
 - 봇이 같은 규칙으로 돌게.
-- 시험: 장 데이터, 기믹 효과 수치, 이벤트 그룹 확률, 봇 오류 없음.
+- 시험: `tests/chapters_test.gd`(장 데이터·기믹 수치), `tests/events_test.gd`(이벤트 그룹 확률), 봇 오류 없음.
 
 ## 4. 넘기기 (`game-plan-handoff`)
 
