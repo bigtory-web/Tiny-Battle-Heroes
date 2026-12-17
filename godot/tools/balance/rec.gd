@@ -111,7 +111,7 @@ static func save(name: String, values: Dictionary, settings: Dictionary = {}) ->
 	var rec := {"name": name, "at": _stamp(), "commit": _commit(), "settings": settings, "values": values}
 	if prev is Dictionary and json(prev.values) == json(values) and json(prev.settings) == json(settings):
 		return {"prev": prev, "rec": rec, "file": L[-1] + " (지난번과 같아서 새로 안 남김)"}
-	var f: String = name + "_" + rec.at + "_" + str(rec.commit).replace("+", "-") + ".json"
+	var f: String = name + "_" + rec.at + "_" + str(rec.commit).replace("+", "-").replace("?", "nogit") + ".json"   # "?"는 윈도우 파일 이름에 못 써요
 	var fa := FileAccess.open(dir.path_join(f), FileAccess.WRITE)
 	fa.store_string(json(rec, 1))
 	return {"prev": prev, "rec": rec, "file": f}
