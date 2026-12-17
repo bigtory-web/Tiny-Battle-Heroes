@@ -26,6 +26,7 @@ func _init() -> void:
 		var k := "%d_%s" % [int(c.c), c.t]
 		if not cache.has(k):
 			cache[k] = GameDB.load_json("res://data/base_c%s.json" % k)
+			cache[k].events.off.erase("merc")   # 2026-12-17 게임에선 용병을 껐지만(사용자: "떠돌이 용병은 기믹에서 일단 안나오게 해줘"), 이 시험은 원작 자료와 옮긴 규칙을 비교해요
 		var d := Rules.meta_data(cache[k], c.nodes)
 		var got := {"player": d.player, "shop": d.shop, "life": d.life, "recruit": d.recruit, "startGold": d.campaign.get("startGold"), "events": d.events, "heroBoost": d.heroBoost}
 		_check("metaData c%s %s %d nodes" % [k, c.t, c.nodes.size()], c.res, got)

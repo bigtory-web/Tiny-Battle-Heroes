@@ -4736,7 +4736,7 @@
    "1": "fairy"
   },
   "fork": false,
-  "off": [],
+  "off": ["merc"],
   "forceEvery": 0,
   "from": 2,
   "chance": 0.4,
