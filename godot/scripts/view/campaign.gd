@@ -1119,6 +1119,9 @@ func _drop(pos: Vector2) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.ctrl_pressed and (ev.keycode == KEY_C or ev.physical_keycode == KEY_C) and OS.is_debug_build():
+		_screenshot()
+		return
 	if phase == "meta" and _up_input(ev):
 		return
 	if _det_input(ev):
@@ -1158,6 +1161,36 @@ func _unhandled_input(ev: InputEvent) -> void:
 				return
 	elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9 and phase == "prep" and OS.is_debug_build():
 		_cheat()
+
+
+## 개발 실행에서만: Ctrl+C = 지금 화면을 프로젝트의 스크린샷/ 폴더에 PNG로 저장하고 클립보드에도 넣는다
+func _screenshot() -> void:
+	var img := get_viewport().get_texture().get_image()
+	var dir := ProjectSettings.globalize_path("res://").path_join("../스크린샷").simplify_path()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var t := Time.get_datetime_dict_from_system()
+	var path := "%s/%04d-%02d-%02d_%02d%02d%02d_%03d.png" % [dir, t.year, t.month, t.day, t.hour, t.minute, t.second, Time.get_ticks_msec() % 1000]
+	var ok := img.save_png(path) == OK
+	if ok and OS.get_name() == "Windows":
+		# Godot에는 그림 클립보드 쓰기가 없어 윈도우에 맡긴다(기다리지 않음)
+		OS.create_process("powershell", ["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; [Windows.Forms.Clipboard]::SetImage([Drawing.Image]::FromFile('%s'))" % path.replace("'", "''")])
+	# 따로 띄우는 글: 어느 화면에서든 보이고 다음 캡처 전에 사라진다
+	var lay := CanvasLayer.new()
+	lay.layer = 128
+	var l := Label.new()
+	l.text = " 찰칵! 스크린샷/%s " % path.get_file() if ok else " 화면 저장 실패 "
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", 12)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0, 0, 0, 0.8)
+	l.add_theme_stylebox_override("normal", box)
+	l.position = Vector2(6, 6)
+	lay.add_child(l)
+	add_child(lay)
+	var tw := lay.create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(lay.queue_free)
 
 
 ## 치트(개발 실행에서만): 저장 칸을 바로 구분해 볼 수 있게 스테이지 +1, 훈장 +10

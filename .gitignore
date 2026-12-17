@@ -24,3 +24,6 @@ img/codex/**/zoom*.png
 # Godot 판: 받은 zip 원본과 Godot 캐시는 안 넣음
 godot/*.zip
 godot/**/.godot/
+
+# Ctrl+C로 찍는 게임 화면 캡처(Godot 개발 실행)
+/스크린샷/
