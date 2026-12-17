@@ -49,6 +49,7 @@ var last_gold := -1         # 골드가 늘었는지 줄었는지 보고 소리�
 var last_lv := -1
 var drag = null         # { uid, from, pos }
 var sel_uid := 0
+var rel_sel := -1       # 상세 창을 연 내 유물 칸
 var eq_sel := -1        # 장비 가방에서 고른 칸
 var tex := {}
 var font: Font
@@ -1057,6 +1058,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if phase == "prep" and not dex_open:
 				if _detail_open() and Rect2(783, 174, 368, 505).has_point(pos):
 					return
+				if _rel_open() and _rel_rect().has_point(pos):
+					return
+				rel_sel = -1
 				var h := _hit_unit(pos)
 				sel_uid = 0
 				if not h.is_empty():
@@ -1091,6 +1095,16 @@ func _cheat() -> void:
 
 func _press(id: String) -> void:
 	sfx.play("click", -6.0)
+	if id.begins_with("rx"):
+		if id == "rxsell" and _rel_open():
+			_sell_skill(rel_sel)
+			rel_sel = -1
+		else:
+			rel_sel = int(id.substr(2)) if id != "rxclose" else -1
+			sel_uid = 0
+		return
+	if id != "":
+		rel_sel = -1
 	if id.begins_with("chf"):
 		ch_feat = int(id.substr(3))
 		return
@@ -2432,6 +2446,8 @@ func _draw_prep2() -> void:
 			var mine := btns.slice(n0)
 			btns.resize(n0)
 			btns = mine + btns
+		if _rel_open():
+			_p2_relic_detail()
 		if dragging and _unit(drag.uid):
 			_spr2(_unit(drag.uid).id, drag.pos + Vector2(0, 36), false, 0)
 	else:
@@ -2683,6 +2699,33 @@ func _p2_bars() -> void:
 	_t2(Vector2(600, 128), "%02d:%02d" % [t / 60, t % 60], 19, INK, 80, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+func _rel_open() -> bool:
+	return phase == "prep" and not dex_open and rel_sel >= 0 and rel_sel < S.skills.size()
+
+
+func _rel_rect() -> Rect2:
+	return Rect2(783, 174, 368, 338)
+
+
+## 내 유물 상세 창: 머리 칸 + 설명 + 판매 (HTML판 relInfoHtml)
+func _p2_relic_detail() -> void:
+	var sk: Dictionary = S.skills[rel_sel]
+	var g := Rules.skill_grade_now(D, sk)
+	var o := _rel_rect().position
+	var n0 := btns.size()
+	_panel2(_rel_rect(), Color("221e2b"))
+	_relic_icon(sk.id, Rect2(o + Vector2(19, 19), Vector2(67, 67)), g)
+	_t2(o + Vector2(95, 46), _sname(sk.id), 21, Color("ff9a3a"))
+	_t2(o + Vector2(95, 77), "티어%d" % g, 15, GRADE_COL[g - 1])
+	draw_rect(Rect2(o + Vector2(19, 100), Vector2(331, 160)), Color("17141d"))
+	draw_multiline_string(font_b, o + Vector2(33, 134), _skill_desc(sk.id), HORIZONTAL_ALIGNMENT_LEFT, 303, 17, 6, Color("c9bfae"))
+	_btn2(Rect2(o + Vector2(19, 271), Vector2(331, 52)), "판매 %dG" % Rules.skill_sell_price(D, sk, S.stage), "rxsell", true, "red", 20)
+	_x2(o + Vector2(-48, 0), "rxclose")
+	var mine := btns.slice(n0)
+	btns.resize(n0)
+	btns = mine + btns
+
+
 func _p2_relics() -> void:
 	var mouse := get_local_mouse_position()
 	var tip := -1
@@ -2690,11 +2733,13 @@ func _p2_relics() -> void:
 		var r := Rect2(roundf(145 + i * 58.6), 150, 53, 53)
 		if i < S.skills.size():
 			_relic_icon(S.skills[i].id, r, Rules.skill_grade_now(D, S.skills[i]))
+			if phase == "prep" and not dex_open:
+				btns.append({"rect": r, "id": "rx%d" % i})
 			if r.has_point(mouse):
 				tip = i
 		else:
 			draw_texture(_h("relic_empty"), r.position)
-	if tip >= 0 and drag == null and not _detail_open() and phase in ["prep", "battle"] and not dex_open:
+	if tip >= 0 and drag == null and not _detail_open() and not _rel_open() and phase in ["prep", "battle"] and not dex_open:
 		var sk: Dictionary = S.skills[tip]
 		var box := Rect2(145, 212, 360, 122)
 		draw_rect(box, Color(0.1, 0.08, 0.14, 0.96))
@@ -3068,7 +3113,7 @@ func _p2_shop() -> void:
 	_p2_win("상점", "close")
 	var stock: Array = S.shop.stock
 	var n := stock.size()
-	win_sel = clampi(win_sel, 0, maxi(0, n + S.skills.size() - 1))
+	win_sel = clampi(win_sel, 0, maxi(0, n - 1))
 	for i in n:
 		var id = stock[i]
 		var g := Rules.skill_grade(D, id)
@@ -3076,10 +3121,6 @@ func _p2_shop() -> void:
 		if own != null:
 			g = mini(4, Rules.skill_grade_now(D, own) + 1)
 		_p2_cell(i, i == win_sel, int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold), S.shop.sold.has(i), GRADE_COL[g - 1], _pic_relic(id, g))
-	_t2(Vector2(727, 426), "가진 유물", 16, Color("a99f90"))
-	for k in S.skills.size():
-		var g := Rules.skill_grade_now(D, S.skills[k])
-		_p2_own(k, n + k, GRADE_COL[g - 1], _pic_relic(S.skills[k].id, g))
 	if win_sel < n:
 		var id = stock[win_sel]
 		var own = Rules._owned(S.skills, id)
@@ -3090,10 +3131,6 @@ func _p2_shop() -> void:
 		_p2_info(_sname(id), badge, _skill_desc(id))
 		var price := int(Rules.skill_buy_price(D, id, S.stage, S.skills).gold)
 		_p2_buy("buy%d" % win_sel, price, not S.shop.sold.has(win_sel) and S.gold >= price)
-	elif win_sel - n < S.skills.size():
-		var sk: Dictionary = S.skills[win_sel - n]
-		_p2_info(_sname(sk.id), "티어%d" % Rules.skill_grade_now(D, sk), _skill_desc(sk.id))
-		_p2_sell("sk%d" % (win_sel - n), Rules.skill_sell_price(D, sk, S.stage))
 	var smx := Rules.refresh_max(D)
 	if smx > 0:
 		var rn := int(S.shop.get("rerolls", 0))
